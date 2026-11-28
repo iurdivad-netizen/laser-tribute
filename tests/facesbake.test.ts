@@ -20,6 +20,15 @@ describe('the generated face data', () => {
     expect(flat(HIRES)).toEqual(flat(prepareHires()));
   });
 
+  it('puts the shared background all round Chen, also between the loose hair and the face', () => {
+    const at = (x: number, y: number) => get(PORTRAITS.chen, x, y);
+    // around the head, then the pockets the loose strands close off: left, right, and above the left shoulder
+    for (const [x, y] of [[0, 0], [63, 0], [5, 20], [55, 30], [12, 35], [45, 44], [20, 52]]) expect(at(x, y), `${x},${y}`).toEqual([...BACKGROUND]);
+    // hair, forehead, a shine in the hair that has the old background's colour, and the slate blue collar stay
+    for (const [x, y] of [[31, 4], [31, 20], [26, 5], [20, 60], [44, 60]]) expect(at(x, y), `${x},${y}`).not.toEqual([...BACKGROUND]);
+    expect(at(20, 60)).toEqual([0x30, 0x3d, 0x48]);
+  });
+
   it('refuses a picture with more colours than the format holds', () => {
     const portraits = preparePortraits();
     for (let i = 0; i < 63; i++) portraits.chen.rgba.set([i, 0, 0, 255], i * 4);
