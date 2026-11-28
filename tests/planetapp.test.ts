@@ -40,7 +40,7 @@ function setup(opts: AppOptions = {}) {
     ...opts,
   });
   const click = (p: { x: number; y: number }) => { t += 500; app.click(p); };
-  click(mid(TITLE.story));
+  click(mid(TITLE.newStory));
   click(mid(DIFFICULTY_SCREEN.calm));
   return { app, click };
 }

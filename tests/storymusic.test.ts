@@ -86,7 +86,7 @@ const ALL_BUT = (...keep: string[]) => SCENES.map((s) => s.id).filter((id) => !k
 describe('the story chooses its music', () => {
   it('gives the planet theme to the difficulty screen and the map, and the base theme to the base side', () => {
     const { app, click, press, last } = setup();
-    click(mid(TITLE.story));
+    click(mid(TITLE.newStory));
     expect(last()).toBe('planet');
     click(mid(DIFFICULTY_SCREEN.calm));
     expect(app.screen).toBe('planet');
@@ -104,7 +104,7 @@ describe('the story chooses its music', () => {
 
   it('prepares a fight with the base theme, plays the mission as calm, and returns to the planet theme', () => {
     const { app, click, last, finish } = setup();
-    click(mid(TITLE.story));
+    click(mid(TITLE.newStory));
     click(mid(DIFFICULTY_SCREEN.calm));
     click(region(1));
     click(mid(PLANET.act));
@@ -132,7 +132,7 @@ describe('the story chooses its music', () => {
 
   it('never changes the music for a scene', () => {
     const { app, click, last } = setup({ scenes: true });
-    click(mid(TITLE.story));
+    click(mid(TITLE.newStory));
     click(mid(DIFFICULTY_SCREEN.calm));
     expect(app.screen).toBe('scene');
     expect(last()).toBe('planet'); // the landing scene came up over the planet theme
@@ -151,7 +151,7 @@ describe('the story chooses its music', () => {
 
 describe('the story endings play their stinger', () => {
   const toCapital = (s: ReturnType<typeof setup>) => {
-    s.click(mid(TITLE.story));
+    s.click(mid(TITLE.newStory));
     s.click(mid(DIFFICULTY_SCREEN.calm));
     s.app.story = { ...hold(s.app.story!, CAPITAL_GATES.slice(0, 2)), seen: ALL_BUT('victory', 'defeat') };
     s.click(region(CAPITAL_REGION));
@@ -161,7 +161,7 @@ describe('the story endings play their stinger', () => {
 
   it('plays the victory stinger once, when the victory scene starts, and ends on the planet theme', () => {
     const s = setup({ scenes: true });
-    s.click(mid(TITLE.story));
+    s.click(mid(TITLE.newStory));
     s.click(mid(DIFFICULTY_SCREEN.calm));
     for (let i = 0; i < 8 && s.app.screen === 'scene'; i++) s.click(NEXT); // the landing scene
     s.stingers.length = 0;
@@ -183,7 +183,7 @@ describe('the story endings play their stinger', () => {
 
   it('plays the defeat stinger when the planet is lost', () => {
     const s = setup({ scenes: true });
-    s.click(mid(TITLE.story));
+    s.click(mid(TITLE.newStory));
     s.click(mid(DIFFICULTY_SCREEN.calm));
     for (let i = 0; i < 8 && s.app.screen === 'scene'; i++) s.click(NEXT);
     s.stingers.length = 0;
@@ -200,7 +200,7 @@ describe('the story endings play their stinger', () => {
 
   it('plays no stinger for an ordinary scene, or when scenes are off', () => {
     const on = setup({ scenes: true });
-    on.click(mid(TITLE.story));
+    on.click(mid(TITLE.newStory));
     on.click(mid(DIFFICULTY_SCREEN.calm));
     expect(on.app.screen).toBe('scene'); // the landing
     expect(on.stingers).toEqual([]);
@@ -214,7 +214,7 @@ describe('the story endings play their stinger', () => {
 
   it('works with a sound player that has no stinger method', () => {
     const s = setup({ scenes: true }, false);
-    s.click(mid(TITLE.story));
+    s.click(mid(TITLE.newStory));
     s.click(mid(DIFFICULTY_SCREEN.calm));
     for (let i = 0; i < 8 && s.app.screen === 'scene'; i++) s.click(NEXT);
     s.app.story = { ...hold(s.app.story!, CAPITAL_GATES.slice(0, 2)), seen: ALL_BUT('victory', 'defeat') };

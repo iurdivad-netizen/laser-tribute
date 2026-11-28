@@ -154,7 +154,7 @@ export class App {
   private noticeUntil = 0;
   private usedLoadout: Loadout = [];
   private newArmedUntil = 0;
-  private armedMode: Mode | null = null;
+  private armedMode: Mode | 'story' | null = null;
   private saves: { tutorial: Save | null; campaign: Save | null } = { tutorial: null, campaign: null };
   /** The story being played, or null while the tutorial or the campaign is. */
   story: World | null = null;
@@ -467,7 +467,27 @@ export class App {
     this.lock();
   }
 
-  /** STORY on the title: continue the saved story, or choose a difficulty for a new one. */
+  /** NEW STORY on the title: over a saved story it arms first. The save stays until a difficulty is picked. */
+  private pressNewStory(): void {
+    if (this.storySave && !(this.armedMode === 'story' && this.clock() < this.newArmedUntil)) {
+      this.arm('story');
+      return;
+    }
+    this.newArmedUntil = 0;
+    this.screen = 'difficulty';
+    this.hover = null;
+    this.lock();
+    this.sound.play('click', 0.9);
+  }
+
+  private arm(what: Mode | 'story'): void {
+    this.armedMode = what;
+    this.newArmedUntil = this.clock() + NEW_CONFIRM_MS;
+    this.lock(); // a held key or a double click must not count as the second press
+    this.sound.play('click', 0.9);
+  }
+
+  /** CONTINUE STORY and the S key: continue the saved story, or choose a difficulty when there is none. */
   private pressStory(): void {
     const save = this.storySave;
     this.newArmedUntil = 0;
@@ -829,10 +849,7 @@ export class App {
       this.begin(mode);
       return;
     }
-    this.armedMode = mode;
-    this.newArmedUntil = this.clock() + NEW_CONFIRM_MS;
-    this.lock(); // a held key or a double click must not count as the second press
-    this.sound.play('click', 0.9);
+    this.arm(mode);
   }
 
   /** Back to the title from the end screen, where either mode can be started again. */
@@ -895,11 +912,12 @@ export class App {
     const mp = this.toMenu(p);
     switch (this.screen) {
       case 'title': {
-        const hit = titleHit(mp.x, mp.y, this.continueMode() !== null, pointer === 'touch' ? 5 : 0);
+        const hit = titleHit(mp.x, mp.y, this.continueMode() !== null, this.storySave !== null, pointer === 'touch' ? 5 : 0);
         if (hit === 'continue') this.continueFromTitle();
         else if (hit === 'campaign') this.pressStart('campaign');
         else if (hit === 'tutorial') this.pressStart('tutorial');
         else if (hit === 'story') this.pressStory();
+        else if (hit === 'newStory') this.pressNewStory();
         return;
       }
       case 'difficulty': {

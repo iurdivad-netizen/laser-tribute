@@ -44,7 +44,7 @@ function setup(storage = memory(), opts: AppOptions = {}) {
   const click = (p: { x: number; y: number }) => { t += 500; app.click(p); };
   const press = (k: string) => { t += 500; return app.key(k); };
   const newStory = () => {
-    click(mid(TITLE.story));
+    click(mid(TITLE.newStory));
     click(mid(DIFFICULTY_SCREEN.calm));
   };
   const playing = () => (app as unknown as { scenePlay: { scene: { id: string }; phase: string; index: number } | null }).scenePlay;

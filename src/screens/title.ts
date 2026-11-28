@@ -5,42 +5,52 @@ import { defaultFont, drawText } from '../ui/text';
 import { drawBackdrop, drawFaces, type TitleArtId } from './titleart';
 
 export interface TitleView {
-  /** The game CONTINUE would resume, or null when there is no save. */
+  /** The game the left continue button would resume, or null when there is no save. */
   continue: { mode: Mode; missionNumber: number; missionCount: number; soldiers: number; budget: number } | null;
   /** The first press of a button that would replace a save happened; a second one replaces it. */
-  armed: Mode | null;
+  armed: Mode | 'story' | null;
   /** A story that can continue: its day and the regions held. Null or absent when there is none. */
   story?: { day: number; held: number } | null;
 }
 
 export const TITLE = {
-  card: { x: 90, y: 50, w: 300, h: 260 },
-  cont: { x: 160, y: 130, w: 160, h: 28 },
-  campaign: { x: 160, y: 170, w: 160, h: 28 },
-  tutorial: { x: 160, y: 210, w: 160, h: 28 },
-  story: { x: 160, y: 250, w: 160, h: 28 },
+  card: { x: 78, y: 50, w: 324, h: 260 },
+  cont: { x: 78, y: 120, w: 156, h: 46 },
+  /** Continue the saved story. */
+  story: { x: 246, y: 120, w: 156, h: 46 },
+  campaign: { x: 78, y: 178, w: 156, h: 28 },
+  newStory: { x: 246, y: 178, w: 156, h: 28 },
+  tutorial: { x: 162, y: 218, w: 156, h: 28 },
 } as const;
 
 const inside = (b: { x: number; y: number; w: number; h: number }, px: number, py: number, slop = 0): boolean =>
   px >= b.x - slop && px < b.x + b.w + slop && py >= b.y - slop && py < b.y + b.h + slop;
 
+export type TitleHit = 'continue' | 'story' | 'campaign' | 'newStory' | 'tutorial';
+
 /** The slop widens each button by that many pixels all round (a finger is wider than a button); the gap between buttons is 12, so keep it under 6. */
-export function titleHit(px: number, py: number, hasContinue: boolean, slop = 0): 'continue' | 'campaign' | 'tutorial' | 'story' | null {
+export function titleHit(px: number, py: number, hasContinue: boolean, hasStory: boolean, slop = 0): TitleHit | null {
   if (hasContinue && inside(TITLE.cont, px, py, slop)) return 'continue';
+  if (hasStory && inside(TITLE.story, px, py, slop)) return 'story';
   if (inside(TITLE.campaign, px, py, slop)) return 'campaign';
+  if (inside(TITLE.newStory, px, py, slop)) return 'newStory';
   if (inside(TITLE.tutorial, px, py, slop)) return 'tutorial';
-  if (inside(TITLE.story, px, py, slop)) return 'story';
   return null;
 }
 
-/** The continue button's label: the saved game it resumes and how far it got, like the story button. */
-export function continueLabel(c: NonNullable<TitleView['continue']>): string {
-  const mode = c.mode === 'campaign' ? 'CAMPAIGN' : 'TUTORIAL';
-  return `${mode}: MISSION ${c.missionNumber} OF ${c.missionCount}`;
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** The continue button's three lines: the saved game it resumes, how far it got and what it holds. */
+export function continueLines(c: NonNullable<TitleView['continue']>): string[] {
+  return [
+    `CONTINUE ${c.mode === 'campaign' ? 'CAMPAIGN' : 'TUTORIAL'}`,
+    `MISSION ${c.missionNumber} OF ${c.missionCount}`,
+    `${count(c.soldiers, 'SOLDIER', 'SOLDIERS')}, ${c.budget} CR`,
+  ];
 }
 
-export function titleSummary(c: NonNullable<TitleView['continue']>): string {
-  return `${c.soldiers} ${c.soldiers === 1 ? 'SOLDIER' : 'SOLDIERS'}, ${c.budget} CR`;
+export function storyLines(s: NonNullable<TitleView['story']>): string[] {
+  return ['CONTINUE STORY', `DAY ${s.day}`, `${count(s.held, 'REGION', 'REGIONS')} HELD`];
 }
 
 export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<TitleArtId> = NO_ART): void {
@@ -61,17 +71,12 @@ export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<
   defaultFont.draw(ctx, 'TURN-BASED SQUAD TACTICS', mid + 1, 79, UI.dark, 'center');
   drawText(ctx, 'TURN-BASED SQUAD TACTICS', mid, 78, UI.text, 'center');
 
-  // dark strips behind the loose lines of text, so they read over the painting
-  const strip = (y: number, h: number): void => {
-    ctx.fillStyle = 'rgba(8,9,16,0.8)';
-    ctx.fillRect(c.x + 8, y, c.w - 16, h);
+  const resume = (b: { x: number; y: number; w: number; h: number }, lines: string[]): void => {
+    drawFrame(ctx, b.x, b.y, b.w, b.h, 'raised');
+    lines.forEach((line, i) => drawText(ctx, line, b.x + b.w / 2, b.y + 8 + i * 12, i === 0 ? UI.text : UI.dim, 'center'));
   };
-  if (v.continue) {
-    strip(c.y + 54, 19);
-    drawText(ctx, titleSummary(v.continue), c.x + c.w / 2, c.y + 60, UI.text, 'center');
-    const k = TITLE.cont;
-    drawButton(ctx, { x: k.x, y: k.y, w: k.w, h: k.h }, continueLabel(v.continue), 'raised');
-  }
+  if (v.continue) resume(TITLE.cont, continueLines(v.continue));
+  if (v.story) resume(TITLE.story, storyLines(v.story));
   const button = (b: { x: number; y: number; w: number; h: number }, label: string, armed: boolean): void => {
     if (armed) {
       drawFrame(ctx, b.x, b.y, b.w, b.h, 'raised');
@@ -81,11 +86,11 @@ export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<
     }
   };
   button(TITLE.campaign, 'NEW CAMPAIGN', v.armed === 'campaign');
+  button(TITLE.newStory, 'NEW STORY', v.armed === 'story');
   button(TITLE.tutorial, 'TUTORIAL', v.armed === 'tutorial');
-  drawButton(
-    ctx, { ...TITLE.story }, v.story ? `STORY: DAY ${v.story.day}, ${v.story.held} HELD` : 'STORY', 'raised',
-  );
-  strip(c.y + 232, 14);
+  // a dark strip behind the loose line of text, so it reads over the painting
+  ctx.fillStyle = 'rgba(8,9,16,0.8)';
+  ctx.fillRect(c.x + 8, c.y + 232, c.w - 16, 14);
   drawText(
     ctx, `${v.continue ? 'ENTER CONTINUE   ' : ''}N NEW CAMPAIGN   T TUTORIAL`, c.x + c.w / 2, c.y + 238, UI.hint, 'center',
   );

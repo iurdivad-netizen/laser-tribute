@@ -444,7 +444,7 @@ describe('loot after a mission', () => {
   });
 });
 
-const CONTINUE_T = { x: 240, y: 144 }; // CONTINUE on the title screen
+const CONTINUE_T = { x: 156, y: 143 }; // CONTINUE on the title screen
 const NEW_T = { x: 240, y: 224 }; // TUTORIAL on the title screen (the saved game in these tests is the tutorial, so it is the button that replaces the save)
 
 function memoryStorage(initial?: string) {

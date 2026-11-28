@@ -9,9 +9,9 @@ import {
 import type { GameState } from '../src/core/types';
 import { corridorRows, makeState } from './helpers';
 
-const CONTINUE = { x: 240, y: 144 };
-const CAMPAIGN = { x: 240, y: 184 };
-const TUTORIAL = { x: 240, y: 224 };
+const CONTINUE = { x: 156, y: 143 };
+const CAMPAIGN = { x: 156, y: 192 };
+const TUTORIAL = { x: 240, y: 232 };
 const START = { x: 240, y: 345 };
 const RESULT_CONTINUE = { x: 240, y: 235 };
 
