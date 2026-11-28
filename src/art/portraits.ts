@@ -1,12 +1,17 @@
-import { DIGITS, FACES, canvas, set, type BakedPortrait, type FaceName, type Portrait } from './facemix';
-import { FACE_DATA } from './faces.generated';
+import { DIGITS, FACES, canvas, set, type BakedFace, type BakedPortrait, type FaceName, type Pixels, type Portrait } from './facemix';
+import { FACE_DATA, HIRE_DATA } from './faces.generated';
 
-function decode({ palette, rows, ...measures }: BakedPortrait): Portrait {
+function decode({ palette, rows }: BakedFace): Pixels {
   const colours = palette.map((hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)));
-  const { rgba } = canvas(64, 64, [0, 0, 0]);
-  rows.forEach((row, y) => [...row].forEach((digit, x) => set({ rgba }, x, y, colours[DIGITS.indexOf(digit)])));
-  return { ...measures, rgba };
+  const face = canvas(64, 64, [0, 0, 0]);
+  rows.forEach((row, y) => [...row].forEach((digit, x) => set(face, x, y, colours[DIGITS.indexOf(digit)])));
+  return face;
 }
 
+const portrait = ({ palette, rows, ...measures }: BakedPortrait): Portrait => ({ ...measures, rgba: decode({ palette, rows }).rgba });
+
 /** The six portraits faces are mixed from. */
-export const PORTRAITS = Object.fromEntries(FACES.map((name) => [name, decode(FACE_DATA[name])])) as Record<FaceName, Portrait>;
+export const PORTRAITS = Object.fromEntries(FACES.map((name) => [name, portrait(FACE_DATA[name])])) as Record<FaceName, Portrait>;
+
+/** The painted faces the hires wear. */
+export const HIRES: Pixels[] = HIRE_DATA.map(decode);

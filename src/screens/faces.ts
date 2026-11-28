@@ -1,6 +1,6 @@
 import { mixFace, shrinkFace, type Pixels } from '../art/facemix';
-import { facePick } from '../art/facepick';
-import { PORTRAITS } from '../art/portraits';
+import { hireFace, originalPick } from '../art/facepick';
+import { HIRES, PORTRAITS } from '../art/portraits';
 
 type Make = (p: Pixels) => CanvasImageSource | null;
 
@@ -20,14 +20,15 @@ const canvasMake: Make = (p) => {
 
 const made = new WeakMap<Make, Map<string, CanvasImageSource | null>>();
 
-/** A soldier's face, composed from the name and kept (so it is made once). Without a DOM (node tests) there is none: `null`. */
+/** A soldier's face, chosen by the name and kept (so it is made once). Without a DOM (node tests) there is none: `null`. */
 export function faceImage(name: string, small: boolean, make: Make = canvasMake): CanvasImageSource | null {
   if (make === canvasMake && typeof document === 'undefined') return null; // no canvas: no face, even one made earlier
   let cache = made.get(make);
   if (!cache) made.set(make, (cache = new Map()));
   const key = `${small ? 16 : 64}:${name}`;
   if (!cache.has(key)) {
-    const face = mixFace(PORTRAITS, facePick(name));
+    const own = originalPick(name);
+    const face = own ? mixFace(PORTRAITS, own) : HIRES[hireFace(name, HIRES.length)];
     cache.set(key, make(small ? shrinkFace(face) : face));
   }
   return cache.get(key) ?? null;

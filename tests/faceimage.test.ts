@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mixFace, shrinkFace, type Pixels } from '../src/art/facemix';
-import { PORTRAITS } from '../src/art/portraits';
+import { hireFace } from '../src/art/facepick';
+import { HIRES, PORTRAITS } from '../src/art/portraits';
 import { newWorld } from '../src/core/world/world';
 import { drawPanel } from '../src/screens/basepanels';
 import { faceImage } from '../src/screens/faces';
@@ -29,6 +30,15 @@ describe('faceImage', () => {
     faceImage('Chen', true, make);
     const chen = mixFace(PORTRAITS, { head: 'chen', eyes: 'chen', mouth: 'chen', clothes: 'chen' });
     expect(seen).toEqual([chen, shrinkFace(chen)]);
+  });
+
+  it('draws a hire\'s own painted face, unmixed', () => {
+    const seen: Pixels[] = [];
+    const make = (p: Pixels) => { seen.push(p); return tagged(p); };
+    faceImage('Abbott', false, make);
+    faceImage('Abbott', true, make);
+    const abbott = HIRES[hireFace('Abbott', HIRES.length)];
+    expect(seen).toEqual([abbott, shrinkFace(abbott)]);
   });
 
   it('gives null when nothing can be made', () => {
