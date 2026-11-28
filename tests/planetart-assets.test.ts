@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { decodePng } from '../scripts/figures-lib.mjs';
 import { FOOTPRINT, PLANET_ART_IDS, type EmblemId } from '../src/screens/planetart';
 
 const files = import.meta.glob('../art-src/planet/*.png', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
@@ -25,6 +26,14 @@ describe('the planet art files', () => {
       if (id.startsWith('stamp_')) expect([w, h], id).toEqual([48, 48]);
       else expect([w, h], id).toEqual([FOOTPRINT[id as EmblemId], FOOTPRINT[id as EmblemId]]);
     }
+  });
+
+  it('paints the land warm like the title and base, with only a little cold water', () => {
+    const uri = byId('backdrop')!;
+    const { rgba } = decodePng(Uint8Array.from(atob(uri.slice(uri.indexOf(',') + 1)), (c) => c.charCodeAt(0)));
+    let cold = 0;
+    for (let i = 0; i < rgba.length; i += 4) if (rgba[i + 2] > rgba[i] + 8) cold++;
+    expect(cold / (rgba.length / 4)).toBeLessThan(0.1);
   });
 
   it('stays under 250 KB in all, as it ships (base64 text in the bundle)', () => {

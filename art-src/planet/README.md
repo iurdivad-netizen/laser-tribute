@@ -8,7 +8,7 @@ Common settings: `view: high top-down`, no text. Emblems and stamps `no_backgrou
 
 | File | Size | Prompt (shortened) | PixelLab job id |
 |---|---|---|---|
-| `backdrop.png` | 330 x 372 (generated 332 x 372, cropped; 48 colours) | top-down painted frontier colony land: dust flats south, marsh and steppe west, grey industrial wasteland east, glass barrens centre, dark ground north; no buildings, roads or text. lineless, medium detail, opaque | `7cceae52-2522-4c58-ab4d-f3f1bf1744b7` |
+| `backdrop.png` | 330 x 372 (generated 332 x 372, 1 px cut from each side; 48 colours) | repainted 2026-11-28, full prompt below. high top-down, lineless, highly detailed, opaque | `37440ec6-0199-4e50-b484-a9697440061e` |
 | `outpost_enemy.png` | 20 | enemy military outpost: grey watchtower and canvas tent with a red flag | `75128bbc-e60d-4d0a-8d66-388e4d65ef29` |
 | `outpost_taken.png` | 20 | captured outpost: ruined stone walls with a green banner | `e76068f1-6044-46cd-ba04-d4694df95033` |
 | `settlement_neutral.png` | 20 | tiny frontier village: three houses with orange clay roofs and a well (second attempt) | `74f153df-f01f-4254-b03c-1143dc63b2cf` |
@@ -22,6 +22,16 @@ Common settings: `view: high top-down`, no text. Emblems and stamps `no_backgrou
 | `stamp_scorch.png` | 48 | soft round patch of scorched black earth (edges softened and darkened after) | `e5ea3ce2-be76-4eba-9374-2dd86799cc23` |
 | `stamp_cleared.png` | 48 | soft round patch of cleared green grass (edges softened, desaturated after) | `9f20ea77-9672-4b4b-9abb-96da4038950f` |
 | `stamp_fields.png` | 48 | soft round patch of tilled fields (edges softened after) | `f7dbb17c-a54e-4517-abdb-ed132ffec775` |
+
+Backdrop prompt, so the map matches the warm look of the title and base:
+
+> seamless painted terrain map of a frontier colony world seen from high above, warm dusk light, earthy browns and burnt
+> orange: cratered dusty flats in the south, olive marsh with winding water and dry steppe in the west, rusty brown rocky
+> wasteland with scrap rubble in the east, pale sandy salt flats in the centre, dark burnt rock highlands in the north, one
+> continuous landscape with areas blending softly, shaded ridges and rocks, no buildings, no roads, no text
+
+A test keeps cold (blue) pixels under a tenth of the picture. The first backdrop (job
+`7cceae52-2522-4c58-ab4d-f3f1bf1744b7`, in git history) had thick tan cell borders, ice white and purple.
 
 Raw downloads: `GET https://api.pixellab.ai/mcp/images/<job id>/download`. The processing script (crop to 330 x 372, median-cut
 to 48 colours for the backdrop and 24 for sprites with hard alpha, smoothstep alpha falloff on the stamps) was a one-off
