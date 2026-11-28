@@ -1,6 +1,7 @@
 import type { World } from './world';
 
 /** Surnames for Story-mode hires: ASCII only, at most 10 letters, none of the originals or the old fixed list. */
+// Add new surnames at the end only: a hire's face follows the surname's place in this list (src/art/facepick.ts).
 export const RECRUIT_SURNAMES: readonly string[] = [
   'Abbott', 'Adeyemi', 'Aguilar', 'Akhtar', 'Alder', 'Amari', 'Andrade', 'Arkwright', 'Baptiste', 'Barros',
   'Bellamy', 'Bianchi', 'Bishop', 'Blake', 'Bondar', 'Brennan', 'Calder', 'Carvalho', 'Castillo', 'Cohen',

@@ -8,8 +8,9 @@ export interface Pixels { w: number; h: number; rgba: Uint8ClampedArray }
 export interface Measures { skin: number[]; eyes: number; mouth: number; jaw: number[][]; locks?: number }
 /** A cleaned 64 x 64 portrait. */
 export interface Portrait extends Measures { rgba: Uint8ClampedArray }
-/** A portrait as stored: colours as 'rrggbb', and 64 rows of 64 indexes into them. */
-export interface BakedPortrait extends Measures { palette: string[]; rows: string[] }
+/** A picture as stored: colours as 'rrggbb', and 64 rows of 64 indexes into them. */
+export interface BakedFace { palette: string[]; rows: string[] }
+export interface BakedPortrait extends Measures, BakedFace {}
 
 export const BACKGROUND = [20, 18, 19] as const;
 /** The palette indexes of a stored portrait. */
@@ -68,12 +69,12 @@ function jaw({ jaw: points }: Portrait, x: number): number {
 }
 
 /** Moves a colour from the donor's skin tone to the base's. Darkening scales; lightening uses a gamma so nothing clips. */
-const tone = (colour: number[], base: Portrait, donor: Portrait): number[] => colour.map((v, i) => {
+export const tone = (colour: number[], base: Pick<Measures, 'skin'>, donor: Pick<Measures, 'skin'>): number[] => colour.map((v, i) => {
   const gain = base.skin[i] / donor.skin[i];
   return Math.round(gain < 1 ? v * gain : 255 * (v / 255) ** (Math.log(base.skin[i] / 255) / Math.log(donor.skin[i] / 255)));
 });
 
-const isSkin = ([r, g, b]: number[]): boolean => r > 50 && r > g * 1.2 && r > b * 1.3;
+export const isSkin = ([r, g, b]: number[]): boolean => r > 50 && r > g * 1.2 && r > b * 1.3;
 
 /** Puts the head (everything down to its jaw) over another portrait's body. */
 function dress(head: Pixels, base: Portrait, donor: Portrait): Pixels {
