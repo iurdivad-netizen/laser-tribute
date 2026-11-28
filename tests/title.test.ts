@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TITLE, drawTitle, titleHit, titleSummary, type TitleView } from '../src/screens/title';
+import { TITLE, continueLabel, drawTitle, titleHit, titleSummary, type TitleView } from '../src/screens/title';
 import { FACE_ROW } from '../src/screens/titleart';
 import { textWidth, unsupportedChars } from '../src/ui/font';
 import { onText, type TextRun } from '../src/ui/text';
@@ -38,18 +38,23 @@ describe('title screen', () => {
     expect(titleHit(240, 224, false)).toBe('tutorial');
   });
 
-  it('summarises the saved game with its mode', () => {
-    expect(titleSummary(saved)).toBe('CAMPAIGN: MISSION 4 OF 10, 4 SOLDIERS, 215 CR');
-    expect(titleSummary({ ...saved, mode: 'tutorial', missionNumber: 2, missionCount: 3, soldiers: 1 })).toBe(
-      'TUTORIAL: MISSION 2 OF 3, 1 SOLDIER, 215 CR',
-    );
+  it('names the saved game and its mission on the continue button', () => {
+    expect(continueLabel(saved)).toBe('CAMPAIGN: MISSION 4 OF 10');
+    expect(continueLabel({ ...saved, mode: 'tutorial', missionNumber: 2, missionCount: 3 })).toBe('TUTORIAL: MISSION 2 OF 3');
+    expect(textWidth(continueLabel({ ...saved, missionNumber: 10 }))).toBeLessThanOrEqual(TITLE.cont.w - 4);
+  });
+
+  it('summarises the squad and the money of the saved game', () => {
+    expect(titleSummary(saved)).toBe('4 SOLDIERS, 215 CR');
+    expect(titleSummary({ ...saved, soldiers: 1 })).toBe('1 SOLDIER, 215 CR');
   });
 
   it('draws the heading, the summary, the three buttons and the hint when a save exists', () => {
     const t = texts(view()).map((r) => r.text);
     expect(t).toContain('LASER TRIBUTE');
-    expect(t).toContain('CAMPAIGN: MISSION 4 OF 10, 4 SOLDIERS, 215 CR');
-    expect(t).toContain('CONTINUE');
+    expect(t).toContain('4 SOLDIERS, 215 CR');
+    expect(t).toContain('CAMPAIGN: MISSION 4 OF 10');
+    expect(t).not.toContain('CONTINUE');
     expect(t).toContain('NEW CAMPAIGN');
     expect(t).toContain('TUTORIAL');
     expect(t.some((s) => s.includes('ENTER') && s.includes('N ') && s.includes('T '))).toBe(true);
@@ -57,7 +62,7 @@ describe('title screen', () => {
 
   it('draws no CONTINUE, no summary and no ENTER hint without a save', () => {
     const t = texts(view({ continue: null })).map((r) => r.text);
-    expect(t).not.toContain('CONTINUE');
+    expect(t.some((s) => s.includes('SOLDIER'))).toBe(false);
     expect(t.some((s) => s.includes('MISSION'))).toBe(false);
     expect(t.some((s) => s.includes('ENTER'))).toBe(false);
     expect(t).toContain('NEW CAMPAIGN');
