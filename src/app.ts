@@ -1389,8 +1389,17 @@ export class App {
       drawText(ctx, this.noticeText, rightEdge - 11, 5, UI.accent, 'right');
     } else if (persistent) {
       if (this.screen === 'title' && this.sound.waiting) drawText(ctx, 'CLICK OR PRESS A KEY FOR MUSIC', rightEdge - 6, VIEW.height - 12, UI.accent, 'right');
-      // the planet map fills the bottom of the screen, so there the hint goes in the top bar
-      else drawText(ctx, 'M: sound on/off   - =: volume', rightEdge - 6, this.screen === 'planet' ? 8 : VIEW.height - 12, UI.hint, 'right');
+      else {
+        // the planet map and the painted base fill the bottom of the screen, so there the hint goes in the top bar
+        const text = 'M: sound on/off   - =: volume';
+        if (this.screen === 'base') {
+          // between the header's two ends, on a strip so it reads over the painting
+          const w = textWidth(text) + 10;
+          const x = Math.round((rightEdge - w) / 2);
+          drawFrame(ctx, x, 9, w, 13, 'inset');
+          drawText(ctx, text, x + 5, 12, UI.hint, 'left');
+        } else drawText(ctx, text, rightEdge - 6, this.screen === 'planet' ? 8 : VIEW.height - 12, UI.hint, 'right');
+      }
     }
   }
 
