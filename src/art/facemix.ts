@@ -18,9 +18,10 @@ export const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTU
 export const FACES: readonly FaceName[] = ['chen', 'dubois', 'woman', 'veteran', 'man', 'blonde'];
 
 // Swaps that looked wrong when judged by eye. A face may always keep its own parts.
-const EYE_DONORS: FaceName[] = ['dubois', 'man', 'blonde']; // chen: blank with a dark bar; woman: black eyes; veteran: red nose mark
-const MOUTH_DONORS: FaceName[] = ['woman', 'veteran', 'man']; // chen: black stroke by the lips; dubois: dripping grin; blonde: blood mark
-const NEVER_STUBBLE: FaceName[] = ['woman', 'blonde']; // heads that never take the veteran's mouth
+// Chen was repainted after chen's parts were judged: those are still not lent.
+const EYE_DONORS: FaceName[] = ['dubois', 'man', 'blonde']; // woman: black eyes; veteran: red nose mark
+const MOUTH_DONORS: FaceName[] = ['woman', 'veteran', 'man']; // dubois: dripping grin; blonde: blood mark
+const NEVER_STUBBLE: FaceName[] = ['chen', 'woman', 'blonde']; // heads that never take the veteran's mouth
 // head: clothes that leave a black block under its chin
 const BAD_NECK: Partial<Record<FaceName, FaceName[]>> = { chen: ['woman', 'veteran'], man: ['woman', 'veteran'], blonde: ['woman'] };
 

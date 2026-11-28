@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { BACKGROUND, DIGITS, FACES, canvas, clamp, get, isSkin, set, tone } from '../src/art/facemix.ts';
+import { BACKGROUND, DIGITS, FACES, canvas, get, isSkin, set, tone } from '../src/art/facemix.ts';
 import { decodePng } from './figures-lib.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -12,13 +12,16 @@ const NEW = 'art-src/faces';
 const flat = (bg) => (c) => c.reduce((sum, v, i) => sum + Math.abs(v - bg[i]), 0) <= 8;
 
 // Per portrait: the background test, the rows of its eyes and mouth, and its jaw as [column, lowest head row] points.
-// All rows are measured after the dy shift, except maxY (last background row), which is a source row.
-// A new portrait needs these measured by hand.
+// maxY is the last background row.
+// `pockets` are source pixels inside background that the border does not reach. A new portrait needs these measured by hand.
 const SOURCES = {
   chen: {
-    file: `${OLD}/face_chen.png`, dy: -1, maxY: 55, eyes: 29, mouth: 41.5,
-    isBg: ([r, g, b]) => b >= r + 2 && r + g + b > 90,
-    jaw: [[22, 40], [24, 44], [27, 48], [29, 49], [35, 49], [37, 47], [39, 44], [41, 40]],
+    file: `${NEW}/face_chen.png`, eyes: 29, mouth: 43.5,
+    locks: 56, // loose strands hang beside the neck down to this row
+    // shaded background: three flat grey-greens
+    isBg: (c) => [[42, 49, 48], [49, 58, 56], [57, 68, 64]].some((bg) => flat(bg)(c)),
+    pockets: [[12, 33], [13, 40], [45, 44], [20, 52], [11, 53]], // background the loose strands close off
+    jaw: [[18, 40], [19, 42], [21, 45], [24, 48], [28, 51], [34, 51], [37, 49], [39, 47], [42, 43], [44, 40]],
   },
   dubois: {
     file: `${OLD}/face_dubois.png`, maxY: 55, eyes: 29, mouth: 41.5,
@@ -55,11 +58,11 @@ function meanSkin(img, file) {
   return skin;
 }
 
-/** The portrait on the shared background, shifted into place, with its mean skin colour. */
-function prepare({ file, dy = 0, maxY = 63, isBg, ...rest }) {
+/** The portrait on the shared background, with its mean skin colour. */
+function prepare({ file, maxY = 63, isBg, pockets = [], ...rest }) {
   const src = decodePng(readFileSync(join(ROOT, file)));
   const outside = new Set();
-  const todo = [];
+  const todo = [...pockets];
   for (let i = 0; i < 64; i++) todo.push([i, 0], [0, i], [63, i]);
   while (todo.length) {
     const [x, y] = todo.pop();
@@ -67,10 +70,8 @@ function prepare({ file, dy = 0, maxY = 63, isBg, ...rest }) {
     outside.add(y * 64 + x);
     todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
   }
-  const clean = canvas(64, 64, BACKGROUND);
-  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (!outside.has(y * 64 + x)) set(clean, x, y, get(src, x, y));
   const img = canvas(64, 64, BACKGROUND);
-  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) set(img, x, y, get(clean, x, clamp(y - dy)));
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (!outside.has(y * 64 + x)) set(img, x, y, get(src, x, y));
 
   // drop background specks: connected groups under 20 pixels
   const left = new Set();

@@ -12,7 +12,7 @@ node scripts/mix-faces.mjs sheet.png
 ```
 
 The first bakes the six cleaned portraits and the 48 hire faces into `src/art/faces.generated.ts`; run it after changing
-any of them (`npm run art` runs it too). The second writes every allowed mix (337, the six portraits included) to one
+any of them (`npm run art` runs it too). The second writes every allowed mix (321, the six portraits included) to one
 contact sheet. Both need Node 22.18 or later.
 
 ## Who gets which face
@@ -77,10 +77,10 @@ The generator did not keep to the colour limit. Adding faces also means raising 
 
 ## Mixing portraits
 
-Four straight-front portraits painted with PixelLab (`create_image_pixen`, 1 generation each, trial plan) on 2026-11-27,
-64 x 64, saved as downloaded. They are mixed with the archived `chen` and `dubois` portraits
-(`art-src/archive/pixellab-faces/`). The mixing code and the swap rules are in `src/art/facemix.ts`. The game now uses
-mixes for the originals only; no original uses the `blonde` portrait.
+Five straight-front portraits painted with PixelLab (`create_image_pixen`, 1 generation each, trial plan) on 2026-11-27
+(`chen` on 2026-11-28), 64 x 64, saved as downloaded. They are mixed with the archived `dubois` portrait
+(`art-src/archive/pixellab-faces/`, which also keeps the first `chen`). The mixing code and the swap rules are in
+`src/art/facemix.ts`. The game now uses mixes for the originals only; no original uses the `blonde` portrait.
 
 Settings: `direction: south`, no `view`, opaque, lineless, medium detail. Every prompt starts with "gritty hand-painted pixel
 portrait, head and shoulders, dark moody lighting, scarred, worn, realistic proportions" and ends with "plain very dark
@@ -90,23 +90,28 @@ shoulders level and square to the camera, symmetrical face looking straight at t
 
 | File | Character part of the prompt | PixelLab job id |
 |---|---|---|
+| `face_chen.png` | East Asian woman soldier, straight black hair tied back into a ponytail, bare forehead, small scar through one eyebrow, calm hard stare, dark slate blue collar | `a6958174-7a54-4b77-ba10-ae5dd3884753` |
 | `face_woman.png` | Weathered woman soldier, cropped black hair, thin scar over one eyebrow, dark olive collar | `a34f4966-3847-480d-8bf2-74fa8e316ebb` |
 | `face_veteran.png` | Veteran man soldier, short grey crew cut, clean-shaven, broad jaw, scar across one cheek, dark grey collar | `0ff69c2c-e34f-47eb-b80d-5e39e37b97c6` |
 | `face_man.png` | Young man soldier, dark brown skin, short black hair, narrow face, small scar through one eyebrow, dark brown collar | `748665d3-df9c-4a0e-a8c9-37cb6bb4d537` |
 | `face_blonde.png` | Young woman soldier, blonde hair tied back tight, round face, small scar on the chin, dark blue collar | `0d3c4fa5-dc8f-4e78-a2ac-901e6b55afbf` |
+
+`chen` replaced a portrait that looked too much like `dubois`. Its prompt leaves out the passport and shoulder wording, and
+its shaded background is painted out; `pockets` in `build-faces.mjs` marks the gaps its loose hair closes off.
 
 One other attempt (the veteran without the pose wording, job `9f2368cf-c556-4fd3-9eca-a0df08fc030f`) came out turned and was
 not kept.
 
 ### Swaps that are never drawn
 
-Judged by eye on 2026-11-27; the lists follow `src/art/facemix.ts`. A face may always keep its own parts.
+Judged by eye on 2026-11-27, before `chen` was repainted (its parts are still not lent, and its collar rule is kept); the
+lists follow `src/art/facemix.ts`. A face may always keep its own parts.
 
 | Part | Rule | Why |
 |---|---|---|
-| Eyes | only `dubois`, `man` and `blonde` lend theirs | `chen`: blank with a dark bar; `woman`: look like black eyes; `veteran`: bring a red nose mark |
-| Mouth | only `woman`, `veteran` and `man` lend theirs | `chen`: black stroke by the lips; `dubois`: grin drips black; `blonde`: blood-like mark |
-| Mouth | `woman` and `blonde` heads never take the `veteran` mouth | stubble |
+| Eyes | only `dubois`, `man` and `blonde` lend theirs | `chen`: not judged since the repaint; `woman`: look like black eyes; `veteran`: bring a red nose mark |
+| Mouth | only `woman`, `veteran` and `man` lend theirs | `chen`: not judged since the repaint; `dubois`: grin drips black; `blonde`: blood-like mark |
+| Mouth | `chen`, `woman` and `blonde` heads never take the `veteran` mouth | stubble |
 | Clothes | `chen` and `man` heads never wear the `woman` or `veteran` collar | black block under the chin |
 | Clothes | the `blonde` head never wears the `woman` collar | black block under the chin |
 
