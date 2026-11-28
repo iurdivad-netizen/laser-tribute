@@ -40,7 +40,7 @@ function setup() {
   });
   const click = (p: { x: number; y: number }) => { t += 500; app.click(p); };
   const press = (k: string) => { t += 500; app.key(k); };
-  click(mid(TITLE.story));
+  click(mid(TITLE.newStory));
   click(mid(DIFFICULTY_SCREEN.calm));
   const openPanel = (id: string) => {
     click(mid(PLANET.base));

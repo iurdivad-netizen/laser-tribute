@@ -50,7 +50,7 @@ function setup(storage = memory(), opts: AppOptions = {}) {
   const wait = () => { t += 500; };
   const click = (p: { x: number; y: number }) => { wait(); app.click(p); };
   const newStory = (preset: 'calm' | 'standard' | 'pressure' = 'calm') => {
-    click(mid(TITLE.story));
+    click(mid(TITLE.newStory));
     click(mid(DIFFICULTY_SCREEN[preset]));
   };
   /** Selects a region and presses the action button. */
@@ -77,10 +77,10 @@ const hold = (w: World, ids: number[], holder: Holder = 'player'): World => ({
 });
 
 describe('starting a story', () => {
-  it('opens the difficulty screen from STORY, then the planet, and saves', () => {
+  it('opens the difficulty screen from NEW STORY, then the planet, and saves', () => {
     const { app, storage, click } = setup();
     expect(app.screen).toBe('title');
-    click(mid(TITLE.story));
+    click(mid(TITLE.newStory));
     expect(app.screen).toBe('difficulty');
     click(mid(DIFFICULTY_SCREEN.standard));
     expect(app.screen).toBe('planet');
@@ -94,7 +94,7 @@ describe('starting a story', () => {
 
   it('goes back from the difficulty screen to the title', () => {
     const { app, click } = setup();
-    click(mid(TITLE.story));
+    click(mid(TITLE.newStory));
     click(mid(DIFFICULTY_SCREEN.back));
     expect(app.screen).toBe('title');
     expect(app.story).toBeNull();
@@ -261,7 +261,49 @@ describe('reloading', () => {
     storage.setItem(STORY_SAVE_KEY, '{"version":1,"world":{"nonsense":true}}');
     const { app, click } = setup(storage);
     expect(() => click(mid(TITLE.story))).not.toThrow();
+    expect(app.screen).toBe('title'); // nothing to continue
+    click(mid(TITLE.newStory));
     expect(app.screen).toBe('difficulty');
+  });
+});
+
+describe('a new story over a saved one', () => {
+  const saved = () => {
+    const storage = memory();
+    const first = setup(storage);
+    first.newStory();
+    first.act(5);
+    return setup(storage);
+  };
+
+  it('needs two presses, and keeps the old story when backing out of the difficulty screen', () => {
+    const { app, storage, click } = saved();
+    const before = storage.data.get(STORY_SAVE_KEY);
+    click(mid(TITLE.newStory));
+    expect(app.screen).toBe('title');
+    click(mid(TITLE.newStory));
+    expect(app.screen).toBe('difficulty');
+    click(mid(DIFFICULTY_SCREEN.back));
+    expect(storage.data.get(STORY_SAVE_KEY)).toBe(before);
+    click(mid(TITLE.story));
+    expect(app.story?.day).toBe(2);
+  });
+
+  it('replaces the old story once a difficulty is picked', () => {
+    const { app, storage, click } = saved();
+    click(mid(TITLE.newStory));
+    click(mid(TITLE.newStory));
+    click(mid(DIFFICULTY_SCREEN.standard));
+    expect(app.story?.day).toBe(0); // the old one was on day 2
+    expect(JSON.parse(storage.data.get(STORY_SAVE_KEY)!).world.day).toBe(0);
+  });
+
+  it('forgets the first press after a while', () => {
+    const { app, click, wait } = saved();
+    click(mid(TITLE.newStory));
+    for (let i = 0; i < 20; i++) wait();
+    click(mid(TITLE.newStory));
+    expect(app.screen).toBe('title');
   });
 });
 

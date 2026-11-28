@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TITLE, drawTitle, titleHit, type TitleView } from '../src/screens/title';
+import { TITLE, drawTitle, storyLines, type TitleView } from '../src/screens/title';
 import { unsupportedChars } from '../src/ui/font';
 import { onText, type TextRun } from '../src/ui/text';
 
@@ -14,30 +14,31 @@ function texts(v: TitleView): TextRun[] {
   return runs;
 }
 
-describe('STORY on the title', () => {
-  it('hits the story button and still hits the others', () => {
-    expect(titleHit(240, 264, false)).toBe('story');
-    expect(titleHit(240, 264, true)).toBe('story');
-    expect(titleHit(240, 184, false)).toBe('campaign');
-    expect(titleHit(240, 224, false)).toBe('tutorial');
-    expect(titleHit(240, 144, true)).toBe('continue');
-    expect(titleHit(240, 244, true)).toBeNull(); // the gap above it
+describe('the story on the title', () => {
+  it('writes the day and the regions held on the continue button', () => {
+    expect(storyLines({ day: 12, held: 4 })).toEqual(['CONTINUE STORY', 'DAY 12', '4 REGIONS HELD']);
+    expect(storyLines({ day: 1, held: 1 })).toEqual(['CONTINUE STORY', 'DAY 1', '1 REGION HELD']);
+    const runs = texts({ continue: null, armed: null, story: { day: 12, held: 4 } });
+    const k = TITLE.story;
+    for (const line of storyLines({ day: 12, held: 4 })) {
+      const r = runs.find((x) => x.text === line)!;
+      expect(r, line).toBeDefined();
+      expect(r.y).toBeGreaterThanOrEqual(k.y);
+      expect(r.y + 7).toBeLessThanOrEqual(k.y + k.h);
+      expect(left(r)).toBeGreaterThanOrEqual(k.x);
+      expect(left(r) + r.width).toBeLessThanOrEqual(k.x + k.w);
+    }
   });
 
-  it('keeps the story button inside the card and clear of the tutorial button', () => {
-    const b = TITLE.story;
-    expect(b.x).toBeGreaterThanOrEqual(TITLE.card.x);
-    expect(b.x + b.w).toBeLessThanOrEqual(TITLE.card.x + TITLE.card.w);
-    expect(b.y).toBeGreaterThanOrEqual(TITLE.tutorial.y + TITLE.tutorial.h + 4);
-    expect(b.y + b.h).toBeLessThan(TITLE.card.y + TITLE.card.h - 20);
-  });
-
-  it('labels the button STORY, or with the day and regions held when a story can continue', () => {
-    const none = texts({ continue: null, armed: null, story: null }).map((r) => r.text);
-    expect(none).toContain('STORY');
+  it('always offers a new story, and a continue only when there is a story', () => {
+    for (const view of [{ continue: null, armed: null, story: null }, { continue: null, armed: null }]) {
+      const none = texts(view).map((r) => r.text);
+      expect(none).toContain('NEW STORY');
+      expect(none).not.toContain('CONTINUE STORY');
+    }
     const saved = texts({ continue: null, armed: null, story: { day: 12, held: 4 } }).map((r) => r.text);
-    expect(saved).toContain('STORY: DAY 12, 4 HELD');
-    expect(texts({ continue: null, armed: null }).map((r) => r.text)).toContain('STORY'); // story is optional
+    expect(saved).toContain('NEW STORY');
+    expect(saved).toContain('CONTINUE STORY');
   });
 
   it('fits every text inside the card, even with big numbers', () => {

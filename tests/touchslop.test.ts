@@ -24,8 +24,8 @@ describe('touch slop on the menus', () => {
   });
 
   it('widens the title, result and end buttons', () => {
-    expect(titleHit(TITLE.campaign.x - 3, TITLE.campaign.y + 5, false)).toBeNull();
-    expect(titleHit(TITLE.campaign.x - 3, TITLE.campaign.y + 5, false, 5)).toBe('campaign');
+    expect(titleHit(TITLE.campaign.x - 3, TITLE.campaign.y + 5, false, false)).toBeNull();
+    expect(titleHit(TITLE.campaign.x - 3, TITLE.campaign.y + 5, false, false, 5)).toBe('campaign');
     expect(resultHit(RESULT.again.x - 6, RESULT.again.y + 5)).toBeNull();
     expect(resultHit(RESULT.again.x - 6, RESULT.again.y + 5, 9)).toBe('again');
     expect(endHit(END.again.x - 6, END.again.y + 5)).toBeNull();

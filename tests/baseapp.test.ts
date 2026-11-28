@@ -53,7 +53,7 @@ function setup(storage = memory(), opts: AppOptions = {}) {
   const click = (p: { x: number; y: number }) => { t += 500; app.click(p); };
   const key = (k: string) => { t += 500; app.key(k); };
   const newStory = (preset: 'calm' | 'standard' | 'pressure' = 'calm') => {
-    click(mid(TITLE.story));
+    click(mid(TITLE.newStory));
     click(mid(DIFFICULTY_SCREEN[preset]));
   };
   const openBase = () => click(mid(PLANET.base));
