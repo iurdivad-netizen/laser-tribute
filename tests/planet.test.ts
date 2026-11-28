@@ -34,6 +34,30 @@ describe('planet data', () => {
     expect(seen.size).toBe(30);
   });
 
+  it('crosses every square of the grid with one diagonal path', () => {
+    // ids 0 to 24 are a 5 by 5 grid, row by row from the bottom of the map
+    for (let row = 0; row < 4; row++) for (let col = 0; col < 4; col++) {
+      const a = row * 5 + col;
+      const diagonals = [[a, a + 6], [a + 1, a + 5]].filter(([from, to]) => REGIONS[from].links.includes(to));
+      expect(diagonals, `square at row ${row}, column ${col}`).toHaveLength(1);
+    }
+  });
+
+  it('never lets two paths cross', () => {
+    const side = (a: number, b: number, c: number) => Math.sign(
+      (REGIONS[b].x - REGIONS[a].x) * (REGIONS[c].y - REGIONS[a].y) - (REGIONS[b].y - REGIONS[a].y) * (REGIONS[c].x - REGIONS[a].x),
+    );
+    const paths = REGIONS.flatMap((r) => r.links.filter((l) => l > r.id).map((l) => [r.id, l]));
+    const crossed = paths.flatMap(([a, b], i) => paths.slice(i + 1)
+      .filter(([c, d]) => new Set([a, b, c, d]).size === 4 && side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0)
+      .map(([c, d]) => `${a}-${b} x ${c}-${d}`));
+    expect(crossed).toEqual([]);
+  });
+
+  it('keeps the same three gates around the capital', () => {
+    expect(CAPITAL_GATES).toEqual([22, 23, 24]);
+  });
+
   it('puts a type 9 citadel capital behind at least three gates', () => {
     const cap = REGIONS[CAPITAL_REGION];
     expect(cap.kind).toBe('enemy');
