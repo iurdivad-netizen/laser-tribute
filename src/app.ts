@@ -45,6 +45,8 @@ import { difficultyHit, drawDifficulty } from './screens/difficulty';
 import { NO_ART, createArt, createPlanetArt, type Art, type PlanetArt } from './art/planetimages';
 import { CAMP_ART_DATA } from './art/camp.generated';
 import type { CampArtId } from './screens/campart';
+import { TITLE_ART_DATA } from './art/title.generated';
+import type { TitleArtId } from './screens/titleart';
 import { PLANET_ART_DATA } from './art/planet.generated';
 import { STORY_EQUIPMENT_BACK, drawPlanet, planetHit, storyEquipmentBackHit } from './screens/planet';
 import { baseHit, drawBase } from './screens/base';
@@ -114,6 +116,8 @@ export interface AppOptions {
   planetArt?: PlanetArt;
   /** The painted camp and face images (same rule as `planetArt`). */
   campArt?: Art<CampArtId>;
+  /** The painted title backdrop (same rule as `planetArt`). */
+  titleArt?: Art<TitleArtId>;
 }
 
 export class App {
@@ -140,6 +144,7 @@ export class App {
   private readonly sceneOn: boolean;
   private readonly planetArt: PlanetArt;
   private readonly campArt: Art<CampArtId>;
+  private readonly titleArt: Art<TitleArtId>;
   private scenePlay: ScenePlay | null = null;
   private sceneThen: Screen = 'planet';
   private scenesThisStop = 0;
@@ -202,6 +207,7 @@ export class App {
     this.sceneOn = opts.scenes ?? true;
     this.planetArt = opts.planetArt ?? (real ? createPlanetArt(PLANET_ART_DATA, () => this.wake()) : NO_ART);
     this.campArt = opts.campArt ?? (real ? createArt<CampArtId>(CAMP_ART_DATA, () => this.wake()) : NO_ART);
+    this.titleArt = opts.titleArt ?? (real ? createArt<TitleArtId>(TITLE_ART_DATA, () => this.wake()) : NO_ART);
     this.lastMode = opts.last !== undefined ? opts.last : real ? defaultLastMode() : null;
     this.storyStore = opts.storyStore !== undefined ? opts.storyStore : real ? defaultStoryStore() : null;
     this.storySave = this.storyStore?.load() ?? null;
@@ -1371,7 +1377,7 @@ export class App {
 
   private drawScreen(ctx: CanvasRenderingContext2D, now: number): void {
     if (this.screen === 'title') {
-      this.inMenuSpace(ctx, () => drawTitle(ctx, this.titleView()));
+      this.inMenuSpace(ctx, () => drawTitle(ctx, this.titleView(), this.titleArt));
       return;
     }
     if (this.screen === 'equipment') {
