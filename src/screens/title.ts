@@ -33,9 +33,14 @@ export function titleHit(px: number, py: number, hasContinue: boolean, slop = 0)
   return null;
 }
 
-export function titleSummary(c: NonNullable<TitleView['continue']>): string {
+/** The continue button's label: the saved game it resumes and how far it got, like the story button. */
+export function continueLabel(c: NonNullable<TitleView['continue']>): string {
   const mode = c.mode === 'campaign' ? 'CAMPAIGN' : 'TUTORIAL';
-  return `${mode}: MISSION ${c.missionNumber} OF ${c.missionCount}, ${c.soldiers} ${c.soldiers === 1 ? 'SOLDIER' : 'SOLDIERS'}, ${c.budget} CR`;
+  return `${mode}: MISSION ${c.missionNumber} OF ${c.missionCount}`;
+}
+
+export function titleSummary(c: NonNullable<TitleView['continue']>): string {
+  return `${c.soldiers} ${c.soldiers === 1 ? 'SOLDIER' : 'SOLDIERS'}, ${c.budget} CR`;
 }
 
 export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<TitleArtId> = NO_ART): void {
@@ -65,7 +70,7 @@ export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<
     strip(c.y + 54, 19);
     drawText(ctx, titleSummary(v.continue), c.x + c.w / 2, c.y + 60, UI.text, 'center');
     const k = TITLE.cont;
-    drawButton(ctx, { x: k.x, y: k.y, w: k.w, h: k.h }, 'CONTINUE', 'raised');
+    drawButton(ctx, { x: k.x, y: k.y, w: k.w, h: k.h }, continueLabel(v.continue), 'raised');
   }
   const button = (b: { x: number; y: number; w: number; h: number }, label: string, armed: boolean): void => {
     if (armed) {
