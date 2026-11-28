@@ -9,6 +9,8 @@ import { PLANET } from '../src/screens/planet';
 import { PLANET_ART_IDS, EMBLEM_IDS } from '../src/screens/planetart';
 import { TITLE } from '../src/screens/title';
 import { StoryStore } from '../src/storysave';
+import { GLYPH_H } from '../src/ui/font';
+import { onText } from '../src/ui/text';
 import { corridorRows, makeState } from './helpers';
 
 const mid = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
@@ -59,6 +61,16 @@ function draws(app: App): string[] {
 }
 
 describe('the planet screen in the app', () => {
+  it('draws the sound hint above the map, not on it', () => {
+    const { app } = setup();
+    const hints: number[] = [];
+    const stop = onText((r) => { if (r.text.includes('M: sound on/off')) hints.push(r.y); });
+    draws(app);
+    stop();
+    expect(hints).toHaveLength(1);
+    expect(hints[0] + GLYPH_H).toBeLessThanOrEqual(PLANET.map.y);
+  });
+
   it('draws the painted layers when the app has art', () => {
     const { app } = setup({ planetArt: every });
     expect(app.screen).toBe('planet');
