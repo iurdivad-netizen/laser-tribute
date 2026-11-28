@@ -1,8 +1,8 @@
+import { NO_ART, type Art } from '../art/planetimages';
 import type { Mode } from '../core/campaign';
-import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame } from '../ui/frame';
 import { defaultFont, drawText } from '../ui/text';
-import { drawScene } from './titleart';
+import { drawBackdrop, drawFaces, type TitleArtId } from './titleart';
 
 export interface TitleView {
   /** The game CONTINUE would resume, or null when there is no save. */
@@ -38,10 +38,8 @@ export function titleSummary(c: NonNullable<TitleView['continue']>): string {
   return `${mode}: MISSION ${c.missionNumber} OF ${c.missionCount}, ${c.soldiers} ${c.soldiers === 1 ? 'SOLDIER' : 'SOLDIERS'}, ${c.budget} CR`;
 }
 
-export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView): void {
-  ctx.fillStyle = UI.black;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
-  drawScene(ctx, { x: 0, y: 0, w: VIEW.width, h: VIEW.height }, { soldiers: 4, bleed: true });
+export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<TitleArtId> = NO_ART): void {
+  drawBackdrop(ctx, art);
 
   const c = TITLE.card;
   const mid = c.x + c.w / 2;
@@ -58,15 +56,13 @@ export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView): void {
   defaultFont.draw(ctx, 'TURN-BASED SQUAD TACTICS', mid + 1, 79, UI.dark, 'center');
   drawText(ctx, 'TURN-BASED SQUAD TACTICS', mid, 78, UI.text, 'center');
 
-  // a dark panel behind the buttons so they read over the scene
-  const top = v.continue ? c.y + 46 : TITLE.campaign.y - 14;
-  ctx.fillStyle = 'rgba(8,9,16,0.8)';
-  ctx.fillRect(c.x + 8, top, c.w - 16, c.y + 250 - top);
-  ctx.fillStyle = UI.light;
-  ctx.fillRect(c.x + 8, top, c.w - 16, 1);
-  ctx.fillRect(c.x + 8, c.y + 249, c.w - 16, 1);
-
+  // dark strips behind the loose lines of text, so they read over the painting
+  const strip = (y: number, h: number): void => {
+    ctx.fillStyle = 'rgba(8,9,16,0.8)';
+    ctx.fillRect(c.x + 8, y, c.w - 16, h);
+  };
   if (v.continue) {
+    strip(c.y + 54, 19);
     drawText(ctx, titleSummary(v.continue), c.x + c.w / 2, c.y + 60, UI.text, 'center');
     const k = TITLE.cont;
     drawButton(ctx, { x: k.x, y: k.y, w: k.w, h: k.h }, 'CONTINUE', 'raised');
@@ -84,7 +80,9 @@ export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView): void {
   drawButton(
     ctx, { ...TITLE.story }, v.story ? `STORY: DAY ${v.story.day}, ${v.story.held} HELD` : 'STORY', 'raised',
   );
+  strip(c.y + 232, 14);
   drawText(
     ctx, `${v.continue ? 'ENTER CONTINUE   ' : ''}N NEW CAMPAIGN   T TUTORIAL`, c.x + c.w / 2, c.y + 238, UI.hint, 'center',
   );
+  drawFaces(ctx);
 }
