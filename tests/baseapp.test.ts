@@ -14,6 +14,8 @@ import { SQUAD } from '../src/screens/squad';
 import { TITLE } from '../src/screens/title';
 import { LastMode, SaveStore, type SaveStorage } from '../src/save';
 import { STORY_SAVE_KEY, StoryStore } from '../src/storysave';
+import { GLYPH_H } from '../src/ui/font';
+import { onText, type TextRun } from '../src/ui/text';
 import { corridorRows, makeState } from './helpers';
 
 const mid = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
@@ -81,6 +83,22 @@ function setup(storage = memory(), opts: AppOptions = {}) {
 }
 
 describe('the base hub', () => {
+  it('draws the sound hint in the top bar, clear of the buildings and the header', () => {
+    const { app, newStory, openBase } = setup();
+    newStory();
+    openBase();
+    const runs: TextRun[] = [];
+    const stop = onText((r) => runs.push(r));
+    app.draw(new Proxy({}, { get: () => () => ({ width: 0 }), set: () => true }) as unknown as CanvasRenderingContext2D, 0);
+    stop();
+    const left = (r: TextRun) => (r.align === 'left' ? r.x : r.align === 'right' ? r.x - r.width : r.x - r.width / 2);
+    const find = (part: string) => runs.find((r) => r.text.includes(part))!;
+    const hint = find('M: sound on/off');
+    expect(hint.y + GLYPH_H).toBeLessThanOrEqual(Math.min(...BUILDINGS.map((b) => b.y)));
+    expect(left(hint)).toBeGreaterThan(left(find('BASE')) + find('BASE').width);
+    expect(left(hint) + hint.width).toBeLessThan(left(find('DAY ')));
+  });
+
   it('opens from the planet and goes back', () => {
     const { app, newStory, openBase, openPanel } = setup();
     newStory();
