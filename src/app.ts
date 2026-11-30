@@ -57,6 +57,10 @@ import { buildingInfo } from './core/world/buildinginfo';
 import { soldierStats } from './core/world/soldierinfo';
 import { drawSquad, squadHit } from './screens/squad';
 import { drawScene, sceneHit, type SceneView } from './screens/scene';
+import { COMIC_ART_DATA } from './art/comic.generated';
+import {
+  PANEL_COUNT, areaOfMap, areaOfRegion, comicHit, drawComic, type ComicArtId, type ComicView,
+} from './screens/comic';
 import { forward, pick, shownLine, skip, startPlay, type ScenePlay } from './sceneplay';
 import { choose, nextScene, see, speakerFor } from './core/world/story';
 import { drawResult, resultHit } from './screens/result';
@@ -68,7 +72,7 @@ import { textWidth } from './ui/font';
 import { UI, drawButton, drawFrame } from './ui/frame';
 import { drawText } from './ui/text';
 
-export type Screen = 'title' | 'equipment' | 'mission' | 'result' | 'end' | 'planet' | 'difficulty' | 'base' | 'panel' | 'squad' | 'scene';
+export type Screen = 'title' | 'equipment' | 'mission' | 'result' | 'end' | 'planet' | 'difficulty' | 'base' | 'panel' | 'squad' | 'scene' | 'comic';
 
 /** Menu pixels (of 480x400) around a small equipment button within which a touch still counts as a tap on it. */
 const TOUCH_SLOP = 9;
@@ -118,6 +122,10 @@ export interface AppOptions {
   campArt?: Art<CampArtId>;
   /** The painted title backdrop (same rule as `planetArt`). */
   titleArt?: Art<TitleArtId>;
+  /** Show the comic of the trip before each mission (default false; `main.ts` turns it on). */
+  comic?: boolean;
+  /** The comic's pictures (same rule as `planetArt`). */
+  comicArt?: Art<ComicArtId>;
 }
 
 export class App {
@@ -145,6 +153,10 @@ export class App {
   private readonly planetArt: PlanetArt;
   private readonly campArt: Art<CampArtId>;
   private readonly titleArt: Art<TitleArtId>;
+  private readonly comicOn: boolean;
+  private readonly comicArt: Art<ComicArtId>;
+  /** The comic page being shown on the way to a mission. */
+  private comicView: ComicView | null = null;
   private scenePlay: ScenePlay | null = null;
   private sceneThen: Screen = 'planet';
   private scenesThisStop = 0;
@@ -208,6 +220,8 @@ export class App {
     this.planetArt = opts.planetArt ?? (real ? createPlanetArt(PLANET_ART_DATA, () => this.wake()) : NO_ART);
     this.campArt = opts.campArt ?? (real ? createArt<CampArtId>(CAMP_ART_DATA, () => this.wake()) : NO_ART);
     this.titleArt = opts.titleArt ?? (real ? createArt<TitleArtId>(TITLE_ART_DATA, () => this.wake()) : NO_ART);
+    this.comicOn = opts.comic ?? false;
+    this.comicArt = opts.comicArt ?? (real ? createArt<ComicArtId>(COMIC_ART_DATA, () => this.wake()) : NO_ART);
     this.lastMode = opts.last !== undefined ? opts.last : real ? defaultLastMode() : null;
     this.storyStore = opts.storyStore !== undefined ? opts.storyStore : real ? defaultStoryStore() : null;
     this.storySave = this.storyStore?.load() ?? null;
@@ -396,6 +410,37 @@ export class App {
   private startMission(): void {
     this.cardItem = null;
     if (validateLoadout(this.loadout, this.budget(), this.gearStash(), this.gearLevel()) !== null) return;
+    if (this.comicOn) this.openComic();
+    else this.launchMission();
+  }
+
+  private campaignMissionName(): string {
+    return `${this.mission().name}, MISSION ${this.campaign.missionIndex + 1} OF ${this.missionCount()}`.toUpperCase();
+  }
+
+  private openComic(): void {
+    const spec = this.story ? this.pendingSpec : null;
+    this.comicView = spec
+      ? { heading: REGIONS[spec.region].name.toUpperCase(), area: areaOfRegion(spec.region), shown: 1 }
+      : { heading: this.campaignMissionName(), area: areaOfMap(this.mission().id), shown: 1 };
+    this.screen = 'comic';
+    this.lock();
+    this.sound.play('click', 0.9);
+  }
+
+  /** The next panel, or the mission once all are up. No lock: each input is a deliberate page turn. */
+  private comicForward(): void {
+    const v = this.comicView;
+    if (!v) return;
+    if (v.shown >= PANEL_COUNT) {
+      this.launchMission();
+      return;
+    }
+    v.shown += 1;
+    this.sound.play('click', 0.9);
+  }
+
+  private launchMission(): void {
     if (this.story && this.pendingSpec) {
       this.startStoryMission(this.story, this.pendingSpec);
       return;
@@ -408,7 +453,7 @@ export class App {
     this.controller = new Controller(state, createUiState('p1'), this.newEffects(), this.sound);
     this.camera = createCamera(this.layout, state.width, state.height);
     this.followSelected();
-    this.playedName = `${def.name}, MISSION ${this.campaign.missionIndex + 1} OF ${this.missionCount()}`.toUpperCase();
+    this.playedName = this.campaignMissionName();
     this.result = null;
     this.promoted = [];
     this.endedAt = null;
@@ -990,6 +1035,10 @@ export class App {
         else if (hit) this.scenePick(hit.index);
         return;
       }
+      case 'comic':
+        if (comicHit(mp.x, mp.y, pointer === 'touch' ? 5 : 0) === 'skip') this.launchMission();
+        else this.comicForward();
+        return;
       case 'squad': {
         const w = this.story;
         if (!w) return;
@@ -1190,6 +1239,16 @@ export class App {
           return true;
         }
         return k === ' ' || k === 'Enter';
+      case 'comic':
+        if ((k === ' ' || k === 'Enter') && !repeat) {
+          if (!this.locked()) this.comicForward();
+          return true;
+        }
+        if (k === 'Escape') {
+          if (!repeat && !this.locked()) this.launchMission();
+          return true;
+        }
+        return k === ' ' || k === 'Enter';
       case 'squad':
         if (k === 'Escape') {
           if (!repeat && !this.locked() && !this.closeInfo()) this.backToPlanet(); // a held key must not close a card and then leave
@@ -1353,9 +1412,10 @@ export class App {
     this.drawScreen(ctx, now);
     const menu = this.screen === 'title' || this.screen === 'equipment' || this.screen === 'end' ||
       this.screen === 'planet' || this.screen === 'difficulty' || this.screen === 'base' || this.screen === 'panel' ||
-      this.screen === 'squad' || this.screen === 'scene';
+      this.screen === 'squad' || this.screen === 'scene' || this.screen === 'comic';
     if (menu) {
-      this.inMenuSpace(ctx, () => this.drawSoundHint(ctx, VIEW.width, true));
+      // the comic's SKIP sits where the standing sound hint goes: it shows only the volume notice
+      this.inMenuSpace(ctx, () => this.drawSoundHint(ctx, VIEW.width, this.screen !== 'comic'));
       this.drawRotateHint(ctx);
     }
     else this.drawSoundHint(ctx, this.width, false);
@@ -1420,6 +1480,11 @@ export class App {
     if (this.screen === 'scene') {
       const v = this.sceneView();
       if (v) this.inMenuSpace(ctx, () => drawScene(ctx, v, this.titleArt));
+      return;
+    }
+    if (this.screen === 'comic') {
+      const v = this.comicView;
+      if (v) this.inMenuSpace(ctx, () => drawComic(ctx, v, this.comicArt));
       return;
     }
     if (this.screen === 'difficulty') {

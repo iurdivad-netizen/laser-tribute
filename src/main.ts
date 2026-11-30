@@ -7,7 +7,7 @@ const canvas = document.createElement('canvas');
 document.getElementById('app')!.appendChild(canvas);
 const ctx = canvas.getContext('2d')!;
 
-const app = new App();
+const app = new App({ comic: true });
 
 /** The canvas fills the window: its backing store is the CSS size times the device pixel ratio (at most 3). */
 function fit(): void {
