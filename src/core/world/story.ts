@@ -6,8 +6,8 @@ import { advance, capitalOpen, regionsHeld, type World } from './world';
 /** The four mercenaries the story is about. Later hires have no voice of their own. */
 export const ORIGINALS = ['Alvarez', 'Brandt', 'Chen', 'Dubois'] as const;
 
-/** One spoken line. `by` lists the speakers in order of preference; the first one still in the barracks says it. */
-export interface SceneLine { by: string[]; text: string }
+/** One spoken line. `by` lists the speakers in order of preference; the first one still in the barracks says it. `as` names the speaker outright. */
+export interface SceneLine { by: string[]; text: string; as?: string }
 
 /** What a choice changes: credits (clamped at 0), days that pass, or one stash item. */
 export interface ChoiceEffect { credits?: number; days?: number; stash?: StashKey }

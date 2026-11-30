@@ -3,6 +3,7 @@ import { BASE_RULES, bedCount, nodeById } from './core/world/base';
 import type { Loadout } from './core/loadout';
 import type { Stash, StashKey } from './core/stash';
 import { BUILD_DAYS, STUDYABLE, salePrice } from './core/world/armory';
+import { EXCHANGES } from './core/world/bantertext';
 import { DIFFICULTY_IDS, type DifficultyId } from './core/world/difficulty';
 import { CAPITAL_REGION, PLANET_VERSION, REGIONS } from './core/world/planet';
 import { nextScene, see, sceneById } from './core/world/story';
@@ -10,7 +11,7 @@ import type { Holder, PoolSoldier, RegionState, World, WorldStatus } from './cor
 import { browserStorage, isInt, isObj, loadout, soldiers, stash, type SaveStorage } from './save';
 
 export const STORY_SAVE_KEY = 'laser-tribute-story';
-export const STORY_SAVE_VERSION = 4;
+export const STORY_SAVE_VERSION = 5;
 
 export interface StorySave {
   world: World;
@@ -89,6 +90,13 @@ function job(v: unknown): World['production'] | undefined {
   if (!isObj(v) || typeof v.item !== 'string' || !Object.hasOwn(BUILD_DAYS, v.item)) return undefined;
   const item = v.item as StashKey;
   return isInt(v.daysLeft, 1, BUILD_DAYS[item]!) ? { item, daysLeft: v.daysLeft } : undefined;
+}
+
+/** Heard banter and the streak; ids of lines that no longer exist are dropped. */
+function banterRecord(heard: unknown, streak: unknown): Pick<World, 'heard' | 'streak'> | null {
+  if (!Array.isArray(heard) || !heard.every((id) => typeof id === 'string') || !isInt(streak, -99999, 99999)) return null;
+  const known = new Set(EXCHANGES.map((e) => e.id));
+  return { heard: [...new Set(heard as string[])].filter((id) => known.has(id)), streak };
 }
 
 /** A save from before the armory gets its starting rifles; stored pistols are standard issue now, so they are sold. */
@@ -185,6 +193,12 @@ export function parseStory(text: string | null): StorySave | null {
     if (!r) return null;
     record = r;
   }
+  let banter: Pick<World, 'heard' | 'streak'> = { heard: [], streak: 0 };
+  if (version >= 5) {
+    const b = banterRecord(w.heard, w.streak);
+    if (!b) return null;
+    banter = b;
+  }
   let production: World['production'] = null;
   if (version >= 4) {
     const current = job(w.production);
@@ -207,6 +221,7 @@ export function parseStory(text: string | null): StorySave | null {
     namesUsed: w.namesUsed,
     stash: gear,
     ...record,
+    ...banter,
   };
   if (version < 3) world = markPastSeen(world);
   if (version < 4) world = toArmory(world);

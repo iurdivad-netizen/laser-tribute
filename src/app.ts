@@ -21,7 +21,7 @@ import type { Stash } from './core/stash';
 import type { DifficultyId } from './core/world/difficulty';
 import { REGIONS } from './core/world/planet';
 import {
-  canAttack, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
+  canAttack, canVisit, missionFor, missionSeed, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
 } from './core/world/world';
 import { ARMORY_KEYS, BUILD_KEYS, buy, missionPay, sell, settleGear, startBuild, storyRulesOf, study } from './core/world/armory';
 import { BASE_RULES } from './core/world/base';
@@ -63,7 +63,8 @@ import {
   PANEL_COUNT, areaOfMap, areaOfRegion, comicHit, drawComic, type ComicArtId, type ComicView,
 } from './screens/comic';
 import { forward, pick, shownLine, skip, startPlay, type ScenePlay } from './sceneplay';
-import { choose, nextScene, see, speakerFor } from './core/world/story';
+import { choose, nextScene, see, speakerFor, type SceneLine } from './core/world/story';
+import { BANTER_ID, markHeard, pickBanter, talkOf } from './core/world/banter';
 import { drawResult, gearLines, resultHit } from './screens/result';
 import { LEGACY_SIZE, computeLayout, type Layout } from './ui/layout';
 import { drawTitle, titleHit, type TitleView } from './screens/title';
@@ -163,6 +164,8 @@ export class App {
   private scenePlay: ScenePlay | null = null;
   private sceneThen: Screen = 'planet';
   private scenesThisStop = 0;
+  /** The soldiers' talk about the mission just ended, waiting for the result card to close. */
+  private pendingBanter: { ids: string[]; lines: SceneLine[] } | null = null;
   private fallenNow: string[] = [];
   private playedName = '';
   private noticeText = '';
@@ -506,6 +509,9 @@ export class App {
     const next = resolve(w, spec, c.state, this.usedLoadout, loadoutCost(this.usedLoadout, w.stash, storyRulesOf(w)));
     this.story = next;
     this.saveStory();
+    this.pendingBanter = next.status === 'active'
+      ? pickBanter(talkOf(w, next, c.state, c.tally), next.heard, missionSeed(next.seed, next.day))
+      : null;
     this.promoted = promotions(rosterBefore, next.soldiers.map((s) => ({ name: s.name, kills: s.kills + s.trained })));
     this.loot = describeStash(gear.loot);
     this.gear = gearLines(gear, c.state.status === 'won' ? missionPay(spec.type) : 0);
@@ -685,7 +691,9 @@ export class App {
   private finishScene(): void {
     const p = this.scenePlay;
     const w = this.story;
-    if (p && w && !w.seen.includes(p.scene.id)) {
+    if (p?.scene.id === BANTER_ID) {
+      this.lock(); // no scene may follow, and the last click must not reach the planet
+    } else if (p && w && !w.seen.includes(p.scene.id)) {
       this.story = see(w, p.scene.id);
       this.saveStory();
     }
@@ -736,7 +744,7 @@ export class App {
     if (!p || !w) return null;
     const line = shownLine(p);
     const painting = scenePainting(p.scene.id);
-    if (line) return { speaker: speakerFor(w, line), text: line.text, choices: null, skippable: true, painting };
+    if (line) return { speaker: line.as ?? speakerFor(w, line), text: line.text, choices: null, skippable: true, painting };
     const last = p.scene.lines[p.scene.lines.length - 1];
     const choice = p.scene.choice;
     return { speaker: speakerFor(w, last), text: '', choices: choice ? [choice[0].label, choice[1].label] : null, skippable: false, painting };
@@ -824,10 +832,23 @@ export class App {
     this.sound.play('click', 0.9);
   }
 
+  /** Plays the talk about the last mission, outside the scene limit; the pending story scenes follow it. */
+  private playBanter({ ids, lines }: { ids: string[]; lines: SceneLine[] }): void {
+    this.story = markHeard(this.story!, ids);
+    this.saveStory();
+    this.sceneThen = 'planet';
+    this.scenesThisStop = 0;
+    this.scenePlay = startPlay({ id: BANTER_ID, when: () => true, lines });
+    this.screen = 'scene';
+  }
+
   /** From the result screen: the next mission's equipment while the campaign is active, else the end screen. */
   private continueFromResult(): void {
     if (this.story) {
-      this.showScenes(this.story.status === 'active' ? 'planet' : 'end');
+      const banter = this.sceneOn ? this.pendingBanter : null;
+      this.pendingBanter = null;
+      if (banter) this.playBanter(banter);
+      else this.showScenes(this.story.status === 'active' ? 'planet' : 'end');
       this.pendingSpec = null;
       this.controller = null;
       this.endedAt = null;
@@ -928,6 +949,7 @@ export class App {
     this.hover = null;
     this.newArmedUntil = 0;
     this.scenePlay = null;
+    this.pendingBanter = null;
     this.screen = 'title';
     this.lock();
     this.sound.play('click', 0.9);

@@ -6,6 +6,7 @@ import { CONFIG, GADGETS, THROWABLES, WEAPONS } from './core/config';
 import { rangeTiles } from './render/ranges';
 import { distance, posEq } from './core/geometry';
 import { findPath, pathCost } from './core/path';
+import { addToTally, type Tally } from './core/tally';
 import type { Command, Facing, GameEvent, GameState, Pos, Unit, Result } from './core/types';
 import { canSee, visibleToSide } from './core/vision';
 import type { Mode, UiState } from './input/uiState';
@@ -60,6 +61,9 @@ export class Controller {
 
   private critMessageUntil = 0;
 
+  /** Shots and damage of this mission, for the talk afterwards. */
+  tally: Tally = {};
+
   private say(text: string, ms = 2000): void {
     this.ui.message = text;
     this.ui.messageIsHint = false;
@@ -110,6 +114,7 @@ export class Controller {
     }
     const before = this.state;
     this.state = r.state;
+    this.tally = addToTally(this.tally, r.events, r.state.units);
     const flags = r.events.map((ev) => this.eventVisible(ev, before, r.state));
     this.lastVisible = flags.some(Boolean);
     const seenAt = flags.findIndex(Boolean);
