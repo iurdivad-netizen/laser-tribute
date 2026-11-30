@@ -4,8 +4,8 @@ import { UI } from '../ui/frame';
 import { drawText } from '../ui/text';
 import { faceImage } from './faces';
 
-export type TitleArtId = 'title_backdrop';
-export const TITLE_ART_IDS: readonly TitleArtId[] = ['title_backdrop'];
+export type TitleArtId = 'title_backdrop' | 'story_camp' | 'story_memorial' | 'story_victory' | 'story_defeat';
+export const TITLE_ART_IDS: readonly TitleArtId[] = ['title_backdrop', 'story_camp', 'story_memorial', 'story_victory', 'story_defeat'];
 
 /** Where the painted picture goes in the 480x400 menu space: wider than the menu, so wider windows still see painting. */
 export const BACKDROP = { x: -80, y: 0, w: 640, h: 400 } as const;
@@ -15,22 +15,39 @@ export const FACE_ROW = { x: 94, y: 300, size: 64, step: 76 } as const;
 /** How far past the picture the fills reach: more than any window shows. */
 const FAR = 3000;
 const BEHIND = '#141213';
-/** The picture's own colours along its top and bottom edge (red, green, blue), carried on above and below it. */
-const SKY = '51,40,32';
-const GROUND = '45,26,18';
+/** Each picture's own colours along its top and bottom edge (red, green, blue), carried on above and below it. */
+const EDGES: Record<TitleArtId, { sky: string; ground: string }> = {
+  title_backdrop: { sky: '51,40,32', ground: '45,26,18' },
+  story_camp: { sky: '27,28,39', ground: '24,16,17' },
+  story_memorial: { sky: '55,44,42', ground: '46,34,29' },
+  story_victory: { sky: '73,62,64', ground: '26,17,10' },
+  story_defeat: { sky: '18,20,25', ground: '42,38,35' },
+};
+
+/** The painting a story scene plays over. */
+export function scenePainting(sceneId: string): TitleArtId {
+  if (sceneId.startsWith('memorial-')) return 'story_memorial';
+  if (sceneId === 'victory') return 'story_victory';
+  if (sceneId === 'defeat') return 'story_defeat';
+  return 'story_camp';
+}
 /** The fade into those colours: this many steps, each this tall. */
 const STEPS = 4;
 const STEP = 6;
 
 /**
- * The painting behind the title, reaching every edge of the window: mirror images continue it to the sides, and above
+ * A painting behind a menu screen, reaching every edge of the window: mirror images continue it to the sides, and above
  * and below it fades in steps into the colour of that edge. A flat dark fill stands in until the image has loaded.
+ * `lift` moves the picture up, for a screen that covers its lower part.
  */
-export function drawBackdrop(ctx: CanvasRenderingContext2D, art: Art<TitleArtId>): void {
-  const { x, y, w, h } = BACKDROP;
+export function drawBackdrop(
+  ctx: CanvasRenderingContext2D, art: Art<TitleArtId>, id: TitleArtId = 'title_backdrop', lift = 0,
+): void {
+  const { x, w, h } = BACKDROP;
+  const y = BACKDROP.y - lift;
   ctx.fillStyle = BEHIND;
   ctx.fillRect(x - FAR, y - FAR, w + 2 * FAR, h + 2 * FAR);
-  const image = art.image('title_backdrop');
+  const image = art.image(id);
   if (!image) return;
   // everything overlaps the picture by a pixel: at a fractional scale, edges that only touch show a dark line
   for (const mirrorAt of [2 * x + 1, 2 * (x + w) - 1]) {
@@ -45,12 +62,13 @@ export function drawBackdrop(ctx: CanvasRenderingContext2D, art: Art<TitleArtId>
     ctx.fillStyle = `rgba(${rgb},${alpha})`;
     ctx.fillRect(x - FAR, top, w + 2 * FAR, height);
   };
-  fill(SKY, 1, y - FAR, FAR + 1);
-  fill(GROUND, 1, y + h - 1, FAR + 1);
+  const { sky, ground } = EDGES[id];
+  fill(sky, 1, y - FAR, FAR + 1);
+  fill(ground, 1, y + h - 1, FAR + 1);
   for (let i = 0; i < STEPS; i++) {
     const alpha = (STEPS - i) / STEPS;
-    fill(SKY, alpha, y + i * STEP, STEP);
-    fill(GROUND, alpha, y + h - (i + 1) * STEP, STEP);
+    fill(sky, alpha, y + i * STEP, STEP);
+    fill(ground, alpha, y + h - (i + 1) * STEP, STEP);
   }
 }
 

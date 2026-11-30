@@ -1,8 +1,9 @@
-import { VIEW } from '../render/layout';
+import { NO_ART, type Art } from '../art/planetimages';
 import { textWidth } from '../ui/font';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { drawText } from '../ui/text';
 import { faceImage } from './faces';
+import { drawBackdrop, type TitleArtId } from './titleart';
 
 /** What the scene screen shows: who speaks, the line (empty while the choice is up), and the two choice labels if any. */
 export interface SceneView {
@@ -10,11 +11,15 @@ export interface SceneView {
   text: string;
   choices: [string, string] | null;
   skippable: boolean;
+  /** What is painted behind the box; the camp when not said. */
+  painting?: TitleArtId;
 }
 
 const TEXT_X = 108;
 const TEXT_W = 340;
 const ROW = 10;
+/** How far the painting is moved up, so its subject shows above the text box. */
+export const SCENE_LIFT = 70;
 
 export const SCENE = {
   box: { x: 20, y: 250, w: 440, h: 130 },
@@ -54,9 +59,8 @@ export function sceneHit(px: number, py: number, view: Pick<SceneView, 'choices'
   return 'next';
 }
 
-export function drawScene(ctx: CanvasRenderingContext2D, v: SceneView): void {
-  ctx.fillStyle = UI.black;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+export function drawScene(ctx: CanvasRenderingContext2D, v: SceneView, art: Art<TitleArtId> = NO_ART): void {
+  drawBackdrop(ctx, art, v.painting ?? 'story_camp', SCENE_LIFT);
   const b = SCENE.box;
   drawFrame(ctx, b.x, b.y, b.w, b.h, 'raised');
   const p = SCENE.portrait;

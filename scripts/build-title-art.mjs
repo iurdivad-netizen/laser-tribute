@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { buildManifest, renderManifestModule } from './art-lib.mjs';
 
 /** The title art ids (kept equal to TITLE_ART_IDS in src/screens/titleart.ts by a test). */
-export const TITLE_ART_NAMES = ['title_backdrop'];
+export const TITLE_ART_NAMES = ['title_backdrop', 'story_camp', 'story_memorial', 'story_victory', 'story_defeat'];
 
 /** Reads `<id>.png` files from `dir` into data URIs, in `TITLE_ART_NAMES` order; a missing folder gives an empty manifest. */
 export const buildTitleManifest = (dir, io) => buildManifest(dir, TITLE_ART_NAMES, 'title art', io);

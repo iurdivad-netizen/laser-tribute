@@ -15,12 +15,14 @@ describe('the title art', () => {
     expect(TITLE_ART_DATA).toEqual(fromFiles);
   });
 
-  it('has a 640 x 400 backdrop under 150 KB as it ships', () => {
-    const uri = files['../art-src/title/title_backdrop.png'];
-    const raw = atob(uri.slice(uri.indexOf(',') + 1));
-    const at = (i: number) => (raw.charCodeAt(i) << 24) | (raw.charCodeAt(i + 1) << 16) | (raw.charCodeAt(i + 2) << 8) | raw.charCodeAt(i + 3);
-    expect([at(16), at(20)]).toEqual([640, 400]);
-    expect(uri.length).toBeLessThan(150_000);
+  it('has every painting at 640 x 400 and under 150 KB as it ships', () => {
+    for (const id of TITLE_ART_IDS) {
+      const uri = files[`../art-src/title/${id}.png`];
+      const raw = atob(uri.slice(uri.indexOf(',') + 1));
+      const at = (i: number) => (raw.charCodeAt(i) << 24) | (raw.charCodeAt(i + 1) << 16) | (raw.charCodeAt(i + 2) << 8) | raw.charCodeAt(i + 3);
+      expect([at(16), at(20)], id).toEqual([640, 400]);
+      expect(uri.length, id).toBeLessThan(150_000);
+    }
   });
 
   it('renders its own module header', () => {
