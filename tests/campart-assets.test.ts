@@ -14,6 +14,7 @@ function sizeOf(uri: string): { w: number; h: number } {
 /** What is painted so far; the rest of `CAMP_ART_IDS` falls back to the plain look until it is. */
 const PAINTED = [
   'camp_backdrop', 'lab_idle', 'barracks', 'market', 'training_built', 'hospital_built', 'training_plot', 'hospital_plot',
+  'lab_busy', 'training_busy', 'hospital_busy',
 ];
 
 describe('the camp art files', () => {
