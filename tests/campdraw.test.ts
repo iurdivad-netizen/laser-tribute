@@ -136,7 +136,7 @@ describe('the painted camp', () => {
   it('shows the state: built facilities and a hospital with patients', () => {
     const w: World = {
       ...fresh(),
-      research: { done: ['training1', 'hospital1'], active: null },
+      research: { done: ['training1', 'hospital1'], active: null, studied: [] },
       soldiers: fresh().soldiers.map((s, i) => (i === 0 ? { ...s, status: 'wounded' as const, daysLeft: 3 } : s)),
     };
     const { ctx, calls } = recorder();

@@ -94,7 +94,7 @@ describe('the training list', () => {
 });
 
 describe('the soldier card in the base', () => {
-  const w = { ...newWorld(1, 'calm'), research: { done: ['training1'], active: null } };
+  const w = { ...newWorld(1, 'calm'), research: { done: ['training1'], active: null, studied: [] } };
   const stats = soldierStats(w.soldiers[0], w);
 
   it('shows the face at the top, clear of the text, inside the card', () => {

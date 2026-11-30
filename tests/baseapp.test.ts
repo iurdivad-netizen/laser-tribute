@@ -150,7 +150,7 @@ describe('research', () => {
   it('offers a researched weapon to the equipment rules', () => {
     const { app, calls, newStory, attack, click } = setup();
     newStory();
-    app.story = { ...app.story!, research: { done: ['shotgun'], active: null } };
+    app.story = { ...app.story!, research: { done: ['shotgun'], active: null, studied: [] } };
     attack(attackable(app.story)[0]);
     click(START);
     expect(calls[0].level.unlocks.weapons).toContain('shotgun');
@@ -172,7 +172,7 @@ describe('the barracks', () => {
   it('sends a soldier to train and fields a loaned mercenary in his place', () => {
     const { app, calls, newStory, openBase, openPanel, row, panelAct, click, attack } = setup();
     newStory();
-    app.story = { ...app.story!, research: { done: ['training1'], active: null } };
+    app.story = { ...app.story!, research: { done: ['training1'], active: null, studied: [] } };
     openBase();
     openPanel('training');
     row(0);

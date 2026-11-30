@@ -38,7 +38,7 @@ describe('a new story world', () => {
     expect(w.soldiers.map((s) => s.name)).toEqual(['Alvarez', 'Brandt', 'Chen', 'Dubois']);
     expect(w.soldiers.every((s) => s.status === 'ready' && s.kills === 0 && s.trained === 0 && s.daysLeft === 0)).toBe(true);
     expect(w.squad).toEqual(['Alvarez', 'Brandt', 'Chen', 'Dubois']);
-    expect(w.research).toEqual({ done: [], active: null });
+    expect(w.research).toEqual({ done: [], active: null, studied: [] });
     expect(w.namesUsed).toBe(4);
   });
 });
@@ -49,15 +49,15 @@ describe('income and time', () => {
     expect(incomePerDay(w)).toBe(4);
     const allied = { ...w, regions: w.regions.map((r, i) => (i === 5 ? { ...r, holder: 'allied' as const } : r)) };
     expect(incomePerDay(allied)).toBe(8);
-    expect(incomePerDay({ ...allied, research: { done: ['contracts1'], active: null } })).toBe(10);
+    expect(incomePerDay({ ...allied, research: { done: ['contracts1'], active: null, studied: [] } })).toBe(10);
     expect(advance(w, 3).credits).toBe(150 + 12);
   });
 
   it('finishes research on its last day and not before', () => {
-    const w = { ...newWorld(1, 'calm'), research: { done: [], active: { node: 'shotgun', daysLeft: 2 } } };
+    const w = { ...newWorld(1, 'calm'), research: { done: [], active: { node: 'shotgun', daysLeft: 2 }, studied: [] } };
     expect(advance(w, 1).research.active).toEqual({ node: 'shotgun', daysLeft: 1 });
     const done = advance(w, 2);
-    expect(done.research).toEqual({ done: ['shotgun'], active: null });
+    expect(done.research).toEqual({ done: ['shotgun'], active: null, studied: [] });
   });
 
   it('returns training and wounded soldiers to ready when their days run out', () => {

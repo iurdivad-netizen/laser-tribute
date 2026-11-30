@@ -19,7 +19,7 @@ describe('version 1 story saves', () => {
     expect(save).not.toBeNull();
     const w = save!.world;
     expect(w.credits).toBe(BASE_RULES.startCredits);
-    expect(w.research).toEqual({ done: [], active: null });
+    expect(w.research).toEqual({ done: [], active: null, studied: [] });
     expect(w.soldiers.map((s) => s.name)).toEqual(['Alvarez', 'Brandt', 'Chen', 'Dubois']);
     expect(w.soldiers.every((s) => s.status === 'ready' && s.trained === 0 && s.daysLeft === 0)).toBe(true);
     expect(w.squad).toEqual(['Alvarez', 'Brandt', 'Chen', 'Dubois']);

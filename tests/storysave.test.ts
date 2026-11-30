@@ -15,7 +15,7 @@ function memory(): SaveStorage & { data: Map<string, string> } {
   };
 }
 
-const good = () => JSON.parse(JSON.stringify({ version: 3, world: newWorld(3, 'standard'), loadout: defaultLoadout() }));
+const good = () => JSON.parse(JSON.stringify({ version: 4, world: newWorld(3, 'standard'), loadout: defaultLoadout() }));
 const reject = (mutate: (o: any) => void) => {
   const o = good();
   mutate(o);
@@ -68,7 +68,7 @@ describe('parseStory', () => {
   });
 
   it('rejects the wrong version, planet version, difficulty or status', () => {
-    reject((o) => { o.version = 4; });
+    reject((o) => { o.version = 5; });
     reject((o) => { o.world.planetVersion = 99; });
     reject((o) => { o.world.difficulty = 'iron'; });
     reject((o) => { o.world.status = 'paused'; });
@@ -93,7 +93,7 @@ describe('parseStory', () => {
 
   it('still parses an ended story', () => {
     const w = { ...newWorld(3, 'standard'), status: 'lost' as const, seen: ['defeat'] };
-    expect(parseStory(JSON.stringify({ version: 3, world: w, loadout: defaultLoadout() }))?.world.seen).toEqual(['defeat']);
+    expect(parseStory(JSON.stringify({ version: 4, world: w, loadout: defaultLoadout() }))?.world.seen).toEqual(['defeat']);
   });
 
   it('rejects bad numbers', () => {

@@ -8,7 +8,7 @@ import { newWorld, type World } from '../src/core/world/world';
 import { unsupportedChars } from '../src/ui/font';
 
 const fresh = () => newWorld(1, 'calm');
-const withResearch = (done: string[]): World => ({ ...fresh(), research: { done, active: null } });
+const withResearch = (done: string[]): World => ({ ...fresh(), research: { done, active: null, studied: [] } });
 const value = (ref: ItemRef, label: string, w: World | null = null): string | undefined =>
   itemCard(ref, w).rows.find((r) => r[0] === label)?.[1];
 const weapon = (id: (typeof WEAPON_IDS)[number]): ItemRef => ({ kind: 'weapon', id });

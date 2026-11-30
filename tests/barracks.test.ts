@@ -14,7 +14,7 @@ import {
 const fresh = (done: string[] = [], credits = 150): World => ({
   ...newWorld(1, 'calm'),
   credits,
-  research: { done, active: null },
+  research: { done, active: null, studied: [] },
 });
 
 describe('hiring', () => {
@@ -67,11 +67,11 @@ describe('training', () => {
     const train = (w: World): World => advance(startTraining(w, 'Alvarez'), 4);
     let w = train(fresh(['training1']));
     expect(canTrain(w, 'Alvarez')).toBe(false); // already Private, the level 1 cap
-    w = { ...w, research: { done: ['training1', 'training2'], active: null } };
+    w = { ...w, research: { done: ['training1', 'training2'], active: null, studied: [] } };
     w = train(w);
     expect(w.soldiers[0].kills + w.soldiers[0].trained).toBe(5);
     expect(canTrain(w, 'Alvarez')).toBe(false);
-    w = { ...w, research: { done: ['training1', 'training2', 'training3'], active: null } };
+    w = { ...w, research: { done: ['training1', 'training2', 'training3'], active: null, studied: [] } };
     w = train(w);
     expect(w.soldiers[0].kills + w.soldiers[0].trained).toBe(9);
     expect(canTrain(w, 'Alvarez')).toBe(false);
@@ -150,7 +150,7 @@ describe('the hospital second chance', () => {
     return s;
   };
   const wiped = (done: string[], status: 'won' | 'lost', seed: number): World => {
-    const w = { ...newWorld(seed, 'calm'), research: { done, active: null } };
+    const w = { ...newWorld(seed, 'calm'), research: { done, active: null, studied: [] } };
     return resolve(w, missionFor(w, attackable(w)[0]), fight(status, ['Alvarez', 'Brandt', 'Chen', 'Dubois']), defaultLoadout(), loadoutCost(defaultLoadout(), emptyStash(), storyGearRules(done)));
   };
 
@@ -184,7 +184,7 @@ describe('the hospital second chance', () => {
   });
 
   it('never saves or records a loaned mercenary', () => {
-    const w = { ...newWorld(1, 'calm'), squad: [] as string[], soldiers: [], research: { done: ['hospital1', 'hospital2'], active: null } };
+    const w = { ...newWorld(1, 'calm'), squad: [] as string[], soldiers: [], research: { done: ['hospital1', 'hospital2'], active: null, studied: [] } };
     const next = resolve(w, spec, fight('won', ['Loan 1', 'Loan 2', 'Loan 3', 'Loan 4']), defaultLoadout(), 0);
     expect(next.soldiers).toEqual([]);
     expect(next.fallen).toEqual([]);

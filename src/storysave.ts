@@ -1,6 +1,8 @@
 import { CAMPAIGN } from './core/campaign';
 import { BASE_RULES, bedCount, nodeById } from './core/world/base';
 import type { Loadout } from './core/loadout';
+import type { Stash, StashKey } from './core/stash';
+import { BUILD_DAYS, STUDYABLE, salePrice } from './core/world/armory';
 import { DIFFICULTY_IDS, type DifficultyId } from './core/world/difficulty';
 import { CAPITAL_REGION, PLANET_VERSION, REGIONS } from './core/world/planet';
 import { nextScene, see, sceneById } from './core/world/story';
@@ -8,7 +10,7 @@ import type { Holder, PoolSoldier, RegionState, World, WorldStatus } from './cor
 import { browserStorage, isInt, isObj, loadout, soldiers, stash, type SaveStorage } from './save';
 
 export const STORY_SAVE_KEY = 'laser-tribute-story';
-export const STORY_SAVE_VERSION = 3;
+export const STORY_SAVE_VERSION = 4;
 
 export interface StorySave {
   world: World;
@@ -56,7 +58,7 @@ function poolSoldiers(v: unknown, beds: number): PoolSoldier[] | null {
 }
 
 /** The research record when every id is known, unique and its prerequisites are done; the active project likewise. */
-function researchState(v: unknown): World['research'] | null {
+function researchState(v: unknown): Omit<World['research'], 'studied'> | null {
   if (!isObj(v) || !Array.isArray(v.done)) return null;
   const done: string[] = [];
   for (const id of v.done) {
@@ -69,6 +71,27 @@ function researchState(v: unknown): World['research'] | null {
   const node = nodeById(v.active.node);
   if (!node || done.includes(node.id) || !node.needs.every((n) => done.includes(n))) return null;
   return { done, active: { node: node.id, daysLeft: v.active.daysLeft } };
+}
+
+/** The studied nodes: studyable ids, each at most once. */
+function studiedNodes(v: unknown): string[] | null {
+  if (!Array.isArray(v) || new Set(v).size !== v.length) return null;
+  return v.every((id) => STUDYABLE.includes(id)) ? (v as string[]) : null;
+}
+
+/** The workshop job: none, or a buildable item with from 1 to its full number of days left. */
+function job(v: unknown): World['production'] | undefined {
+  if (v === null) return null;
+  if (!isObj(v) || typeof v.item !== 'string' || !Object.hasOwn(BUILD_DAYS, v.item)) return undefined;
+  const item = v.item as StashKey;
+  return isInt(v.daysLeft, 1, BUILD_DAYS[item]!) ? { item, daysLeft: v.daysLeft } : undefined;
+}
+
+/** A save from before the armory gets its starting rifles; stored pistols are standard issue now, so they are sold. */
+function toArmory(w: World): World {
+  const { startRifles, maxCount } = BASE_RULES.armory;
+  const stash: Stash = { ...w.stash, rifle: Math.min(maxCount, w.stash.rifle + startRifles), pistol: 0 };
+  return { ...w, stash, credits: Math.min(999999, w.credits + w.stash.pistol * salePrice('pistol')) };
 }
 
 /** The scene record: known unique ids seen, and a 0 or 1 for each seen scene that has a choice. */
@@ -103,7 +126,8 @@ export function parseStory(text: string | null): StorySave | null {
   } catch {
     return null;
   }
-  if (!isObj(raw) || (raw.version !== 1 && raw.version !== 2 && raw.version !== STORY_SAVE_VERSION) || !isObj(raw.world)) return null;
+  if (!isObj(raw) || !isInt(raw.version, 1, STORY_SAVE_VERSION) || !isObj(raw.world)) return null;
+  const version = raw.version;
   const w = raw.world;
   if (w.planetVersion !== PLANET_VERSION) return null;
   if (!DIFFICULTY_IDS.includes(w.difficulty as DifficultyId)) return null;
@@ -118,10 +142,10 @@ export function parseStory(text: string | null): StorySave | null {
   if (w.status === 'active' && !held) return null;
 
   let credits: number;
-  let research: World['research'];
+  let research: Omit<World['research'], 'studied'>;
   let pool: PoolSoldier[];
   let squad: string[];
-  if (raw.version === 1) {
+  if (version === 1) {
     // project 1: a roster of four, no base. They become ready soldiers, with the starting credits and no research.
     const roster = soldiers(w.roster, CAMPAIGN.rosterSize);
     if (!roster) return null;
@@ -146,10 +170,19 @@ export function parseStory(text: string | null): StorySave | null {
   }
   if (!isInt(w.namesUsed, CAMPAIGN.rosterSize, 9999) || w.namesUsed < fallen.length + pool.length) return null;
   let record: Pick<World, 'seen' | 'chosen'> = { seen: [], chosen: {} };
-  if (raw.version === STORY_SAVE_VERSION) {
+  if (version >= 3) {
     const r = sceneRecord(w.seen, w.chosen);
     if (!r) return null;
     record = r;
+  }
+  let studied: string[] = [];
+  let production: World['production'] = null;
+  if (version >= 4) {
+    const nodes = studiedNodes(isObj(w.research) ? w.research.studied : undefined);
+    const current = job(w.production);
+    if (!nodes || current === undefined) return null;
+    studied = nodes;
+    production = current;
   }
   let world: World = {
     planetVersion: PLANET_VERSION,
@@ -159,7 +192,8 @@ export function parseStory(text: string | null): StorySave | null {
     status: w.status as WorldStatus,
     regions,
     credits,
-    research,
+    research: { ...research, studied },
+    production,
     soldiers: pool,
     squad,
     fallen,
@@ -167,7 +201,8 @@ export function parseStory(text: string | null): StorySave | null {
     stash: gear,
     ...record,
   };
-  if (raw.version !== STORY_SAVE_VERSION) world = markPastSeen(world);
+  if (version < 3) world = markPastSeen(world);
+  if (version < 4) world = toArmory(world);
   return { world, loadout: loadout(raw.loadout) };
 }
 

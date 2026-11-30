@@ -6,7 +6,7 @@ import { newWorld, type World } from '../src/core/world/world';
 import { unsupportedChars } from '../src/ui/font';
 
 const fresh = () => newWorld(1, 'calm');
-const withResearch = (done: string[], active: World['research']['active'] = null): World => ({ ...fresh(), research: { done, active } });
+const withResearch = (done: string[], active: World['research']['active'] = null): World => ({ ...fresh(), research: { done, active, studied: [] } });
 const UPGRADES = NODES.filter((n) => itemOfNode(n.id) === null);
 const value = (id: string, label: string, w: World | null = null): string | undefined => nodeCard(id, w)?.rows.find((r) => r[0] === label)?.[1];
 

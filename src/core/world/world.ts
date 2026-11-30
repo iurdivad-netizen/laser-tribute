@@ -1,7 +1,7 @@
 import { CAMPAIGN, soldierName, type RosterSoldier } from '../campaign';
 import type { Loadout } from '../loadout';
 import { addStash, capStash, lootFrom } from '../loot';
-import { emptyStash, nextStash, stashOf, type Stash } from '../stash';
+import { nextStash, stashOf, type Stash, type StashKey } from '../stash';
 import { seededRandom } from '../rng';
 import type { GameState } from '../types';
 import { RANKS } from '../ranks';
@@ -43,8 +43,10 @@ export interface World {
   regions: RegionState[];
   /** The credit stockpile: income arrives daily, kit, research and hiring spend it. */
   credits: number;
-  /** Finished research ids, and the one project in progress (one at a time). */
-  research: { done: string[]; active: { node: string; daysLeft: number } | null };
+  /** Finished research ids, the one project in progress (one at a time) and the nodes helped by studied loot. */
+  research: { done: string[]; active: { node: string; daysLeft: number } | null; studied: string[] };
+  /** The one workshop job in progress. */
+  production: { item: StashKey; daysLeft: number } | null;
   /** Everyone in the barracks, including those training or wounded. */
   soldiers: PoolSoldier[];
   /** The names picked for the next mission (at most four, all ready); loaned mercenaries fill the rest. */
@@ -86,14 +88,15 @@ export function newWorld(seed: number, difficulty: DifficultyId): World {
     status: 'active',
     regions: REGIONS.map((r) => ({ holder: HOLDER_AT_START[r.kind], garrison: r.garrison, visited: false, attempts: 0 })),
     credits: BASE_RULES.startCredits,
-    research: { done: [], active: null },
+    research: { done: [], active: null, studied: [] },
+    production: null,
     soldiers: Array.from({ length: CAMPAIGN.rosterSize }, (_, i) => ({
       name: soldierName(i), kills: 0, trained: 0, status: 'ready' as const, daysLeft: 0,
     })),
     squad: Array.from({ length: CAMPAIGN.rosterSize }, (_, i) => soldierName(i)),
     fallen: [],
     namesUsed: CAMPAIGN.rosterSize,
-    stash: emptyStash(),
+    stash: stashOf({ rifle: BASE_RULES.armory.startRifles }),
     seen: [],
     chosen: {},
   };
@@ -222,7 +225,12 @@ function raiseByTraining(s: PoolSoldier, level: number): void {
 const clone = (w: World): World => ({
   ...w,
   regions: w.regions.map((r) => ({ ...r })),
-  research: { done: [...w.research.done], active: w.research.active ? { ...w.research.active } : null },
+  research: {
+    done: [...w.research.done],
+    active: w.research.active ? { ...w.research.active } : null,
+    studied: [...w.research.studied],
+  },
+  production: w.production ? { ...w.production } : null,
   soldiers: w.soldiers.map((r) => ({ ...r })),
   squad: [...w.squad],
   fallen: w.fallen.map((r) => ({ ...r })),

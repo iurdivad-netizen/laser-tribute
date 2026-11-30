@@ -57,7 +57,7 @@ describe('squad step drawing', () => {
     const pool = Array.from({ length: 12 }, (_, i) => ({
       name: `Lindqvist ${i + 2}`, kills: 9999, trained: 9999, status: (i % 2 ? 'ready' : 'wounded') as 'ready', daysLeft: i % 2 ? 0 : 3,
     }));
-    const w = { ...fresh(), soldiers: pool, research: { done: ['beds1', 'beds2', 'beds3'], active: null } };
+    const w = { ...fresh(), soldiers: pool, research: { done: ['beds1', 'beds2', 'beds3'], active: null, studied: [] } };
     for (const r of runs((ctx) => drawSquad(ctx, w, ['Lindqvist 3', 'Lindqvist 5']))) {
       expect(unsupportedChars(r.text), r.text).toEqual([]);
       expect(left(r), r.text).toBeGreaterThanOrEqual(0);

@@ -70,7 +70,7 @@ describe('building status lines', () => {
   });
 
   it('names the running project and the soldier in training', () => {
-    const w = { ...newWorld(1, 'calm'), research: { done: ['training1', 'hospital1'], active: { node: 'shotgun', daysLeft: 3 } } };
+    const w = { ...newWorld(1, 'calm'), research: { done: ['training1', 'hospital1'], active: { node: 'shotgun', daysLeft: 3 }, studied: [] } };
     expect(text(w, 'lab')).toContain('SHOTGUN');
     expect(text(w, 'lab')).toContain('3');
     expect(text(w, 'hospital')).toContain('25%');
@@ -81,7 +81,7 @@ describe('building status lines', () => {
   it('keeps every line short enough for its tile and font-supported', () => {
     const w = {
       ...newWorld(1, 'calm'),
-      research: { done: ['training3', 'hospital2', 'beds3', 'labs2'], active: { node: 'training3', daysLeft: 12 } },
+      research: { done: ['training3', 'hospital2', 'beds3', 'labs2'], active: { node: 'training3', daysLeft: 12 }, studied: [] },
       credits: 999999,
       day: 99999,
     };
@@ -96,7 +96,7 @@ describe('building status lines', () => {
 
 describe('drawBase', () => {
   it('draws a new and a played world within the screen using supported characters', () => {
-    const played = { ...newWorld(3, 'pressure'), credits: 12345, day: 77, research: { done: ['beds1'], active: { node: 'smg', daysLeft: 2 } } };
+    const played = { ...newWorld(3, 'pressure'), credits: 12345, day: 77, research: { done: ['beds1'], active: { node: 'smg', daysLeft: 2 }, studied: [] } };
     for (const w of [newWorld(1, 'calm'), played]) {
       for (const r of runs((ctx) => drawBase(ctx, w, 'Hired Eriksen.', { image: () => ({}) as CanvasImageSource }))) {
         expect(unsupportedChars(r.text), r.text).toEqual([]);

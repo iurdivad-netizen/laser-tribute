@@ -101,7 +101,7 @@ describe('the soldier card in the barracks', () => {
 describe('the soldier card in the training panel', () => {
   it('opens from the name, while selecting by the rest of the row and pressing TRAIN still trains', () => {
     const s = setup();
-    s.app.story = { ...s.app.story!, research: { done: ['training1'], active: null } };
+    s.app.story = { ...s.app.story!, research: { done: ['training1'], active: null, studied: [] } };
     s.openPanel('training');
     s.click(s.nameOf(0));
     expect(s.texts()).toContain(KIT);
@@ -152,7 +152,7 @@ describe('the building info boxes', () => {
 
   it('shows the live numbers: the lab explanation follows the labs level', () => {
     const s = setup();
-    s.app.story = { ...s.app.story!, research: { done: ['labs1'], active: null } };
+    s.app.story = { ...s.app.story!, research: { done: ['labs1'], active: null, studied: [] } };
     s.openPanel('lab');
     s.click(mid(PANEL.info));
     expect(s.texts().join(' ')).toContain('75%');

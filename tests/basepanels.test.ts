@@ -30,7 +30,7 @@ describe('lab rows', () => {
     const smg = rows[NODES.findIndex((n) => n.id === 'smg')];
     expect(smg.enabled).toBe(false);
     expect(smg.detail).toContain('SHOTGUN'); // names what it needs
-    const done = panelRows('lab', { ...fresh(), research: { done: ['shotgun'], active: null } });
+    const done = panelRows('lab', { ...fresh(), research: { done: ['shotgun'], active: null, studied: [] } });
     expect(done[0].detail).toBe('DONE');
   });
 
@@ -52,7 +52,7 @@ describe('market rows', () => {
     expect(shotgun.detail).toContain(`${Math.round(WEAPONS.shotgun.price * 1.5)}`);
     const smoke = rows.find((r) => r.label === 'SMOKE GRENADE')!;
     expect(smoke.detail).toContain(`${Math.round(THROWABLES.smoke.price * 1.5)}`);
-    const owned = panelRows('market', { ...fresh(), research: { done: ['shotgun'], active: null } });
+    const owned = panelRows('market', { ...fresh(), research: { done: ['shotgun'], active: null, studied: [] } });
     expect(owned.find((r) => r.label === 'SHOTGUN')!.detail).toBe('OWNED');
     expect(panelAction('market', fresh(), 0)).toBeNull();
   });
@@ -72,7 +72,7 @@ describe('barracks, training and hospital rows', () => {
   });
 
   it('shows who can train', () => {
-    const w = { ...fresh(), research: { done: ['training1'], active: null } };
+    const w = { ...fresh(), research: { done: ['training1'], active: null, studied: [] } };
     const rows = panelRows('training', w);
     expect(rows[0].enabled).toBe(true);
     expect(panelAction('training', w, 0)).toBe('TRAIN');
@@ -83,10 +83,10 @@ describe('barracks, training and hospital rows', () => {
   it('shows the hospital level, the chance, and the next upgrade', () => {
     const none = panelRows('hospital', fresh());
     expect(none.map((r) => r.detail).join(' ')).toContain('0%');
-    const l1 = { ...fresh(), research: { done: ['hospital1'], active: null } };
+    const l1 = { ...fresh(), research: { done: ['hospital1'], active: null, studied: [] } };
     expect(panelRows('hospital', l1).map((r) => r.detail).join(' ')).toContain('25%');
     expect(panelAction('hospital', fresh(), null)).toBe('START'); // the first upgrade is affordable
-    expect(panelAction('hospital', { ...l1, research: { done: ['hospital1', 'hospital2'], active: null } }, null)).toBeNull();
+    expect(panelAction('hospital', { ...l1, research: { done: ['hospital1', 'hospital2'], active: null, studied: [] } }, null)).toBeNull();
   });
 
   it('offers the two waits', () => {
@@ -124,7 +124,7 @@ describe('panel hits and drawing', () => {
   it('draws every panel inside the screen with supported characters', () => {
     const rich = {
       ...fresh(), credits: 999999, day: 99999, namesUsed: 9,
-      research: { done: ['training3', 'hospital2', 'beds3', 'labs2'], active: null },
+      research: { done: ['training3', 'hospital2', 'beds3', 'labs2'], active: null, studied: [] },
       soldiers: Array.from({ length: 12 }, (_, i) => ({
         name: `Lindqvist ${i + 2}`, kills: 9999, trained: 9999, status: (i % 3 === 0 ? 'ready' : i % 3 === 1 ? 'training' : 'wounded') as 'ready',
         daysLeft: i % 3 === 0 ? 0 : 3,

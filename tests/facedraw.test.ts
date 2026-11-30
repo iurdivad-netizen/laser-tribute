@@ -44,7 +44,7 @@ describe('the barracks list', () => {
     const pool = Array.from({ length: 12 }, (_, i) => ({
       name: `Lindqvist ${i + 2}`, kills: 9999, trained: 9999, status: (i % 2 ? 'ready' : 'wounded') as 'ready', daysLeft: i % 2 ? 0 : 3,
     }));
-    const w = { ...newWorld(1, 'calm'), soldiers: pool, research: { done: ['beds1', 'beds2', 'beds3'], active: null } };
+    const w = { ...newWorld(1, 'calm'), soldiers: pool, research: { done: ['beds1', 'beds2', 'beds3'], active: null, studied: [] } };
     for (const r of textRuns((ctx) => drawPanel(ctx, 'barracks', w, null, 0, ''))) {
       expect(unsupportedChars(r.text), r.text).toEqual([]);
       const left = r.align === 'left' ? r.x : r.align === 'right' ? r.x - r.width : r.x - Math.floor(r.width / 2);

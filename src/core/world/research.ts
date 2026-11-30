@@ -22,6 +22,10 @@ export function startResearch(w: World, id: string): World {
   return {
     ...w,
     credits: w.credits - node.cost,
-    research: { done: [...w.research.done], active: { node: id, daysLeft: researchDays(node, w.research.done) } },
+    research: {
+      done: [...w.research.done],
+      active: { node: id, daysLeft: researchDays(node, w.research.done) },
+      studied: [...w.research.studied],
+    },
   };
 }

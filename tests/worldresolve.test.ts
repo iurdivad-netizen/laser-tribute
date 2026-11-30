@@ -115,7 +115,7 @@ describe('visit', () => {
     const w = hold(fresh(), [2]);
     const next = visit(w, 3);
     expect(next.regions[3]).toMatchObject({ holder: 'wild', visited: true });
-    expect(next.stash.rifle).toBe(1); // region 3: 3 % 3 === 0 -> rifle
+    expect(next.stash.rifle).toBe(w.stash.rifle + 1); // region 3: 3 % 3 === 0 -> rifle
     expect(next.day).toBe(2);
     expect(() => visit(next, 3)).toThrow();
   });

@@ -56,6 +56,14 @@ export const BASE_RULES = {
   startCredits: 150,
   /** Gear prices as multiples of the base price: [researched, not researched] on the market; workshop and sale. */
   prices: { durable: [2, 3], consumable: [1, 1.5], build: 1.2, sale: 0.4 },
+  /** The story armory: its starting stock, its space and the most of one item a save can hold. */
+  armory: {
+    startRifles: 2,
+    weaponSlots: 8,
+    slotsPerLevel: 4,
+    caps: { medkit: 4, armour: 4, scanner: 4, scope: 4, clip: 8 },
+    maxCount: 99,
+  },
   /** Credits per kill by the squad, paid at the result. */
   bounty: 5,
   startBeds: 6,

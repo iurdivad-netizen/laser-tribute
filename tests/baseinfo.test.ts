@@ -25,7 +25,7 @@ const left = (r: TextRun): number => (r.align === 'left' ? r.x : r.align === 'ri
 const inside = (r: { x: number; y: number; w: number; h: number }, o: { x: number; y: number; w: number; h: number }) =>
   o.x >= r.x && o.y >= r.y && o.x + o.w <= r.x + r.w && o.y + o.h <= r.y + r.h;
 const IDS: InfoId[] = ['lab', 'market', 'barracks', 'training', 'hospital', 'wait'];
-const rich = (): World => ({ ...newWorld(1, 'calm'), research: { done: ['training3', 'hospital2', 'labs2', 'beds3'], active: null } });
+const rich = (): World => ({ ...newWorld(1, 'calm'), research: { done: ['training3', 'hospital2', 'labs2', 'beds3'], active: null, studied: [] } });
 
 describe('the card and box rectangles', () => {
   it('are inside the screen, with BACK inside its box and big enough to hit', () => {
