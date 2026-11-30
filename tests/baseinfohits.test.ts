@@ -38,7 +38,8 @@ describe('the INFO button', () => {
       const c = centre(PANEL.info);
       expect(panelHit(id, c.x, c.y, fresh(), 0), id).toEqual({ kind: 'info' });
       expect(panelHit(id, PANEL.info.x - 4, c.y, fresh(), 0, 5), id).toEqual({ kind: 'info' });
-      expect(panelHit(id, centre(PANEL.act).x, centre(PANEL.act).y, fresh(), 0, 5)?.kind, id).toBe('act');
+      const act = id === 'stock' ? PANEL.actNarrow : PANEL.act;
+      expect(panelHit(id, centre(act).x, centre(act).y, fresh(), 0, 5)?.kind, id).toBe('act');
       expect(panelHit(id, centre(PANEL.back).x, centre(PANEL.back).y, fresh(), 0, 5)?.kind, id).toBe('back');
     }
   });

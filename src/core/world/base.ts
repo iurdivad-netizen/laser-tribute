@@ -59,6 +59,7 @@ export const BASE_RULES = {
   startCredits: 150,
   /** Gear prices as multiples of the base price: [researched, not researched] on the market; workshop and sale. */
   prices: { durable: [2, 3], consumable: [1, 1.5], build: 1.2, sale: 0.4 },
+  studyFactor: 0.5,
   /** The story armory: its starting stock, its space and the most of one item a save can hold. */
   armory: {
     startRifles: 2,
@@ -117,9 +118,17 @@ export function levelsOf(done: readonly string[]): BaseLevels {
 export const bedCount = (done: readonly string[]): number =>
   BASE_RULES.startBeds + BASE_RULES.bedsPerLevel * levelsOf(done).beds;
 
-/** How many days a node takes with the labs built so far (at least 1). */
-export function researchDays(n: ResearchNode, done: readonly string[]): number {
-  return Math.max(1, Math.ceil(n.days * BASE_RULES.labFactor[levelsOf(done).labs]));
+/** The share of a node's credits and days left to pay once its loot has been studied. */
+const studyFactor = (n: ResearchNode, studied: readonly string[]): number =>
+  studied.includes(n.id) ? BASE_RULES.studyFactor : 1;
+
+/** What a node costs: less when its loot has been studied. */
+export const researchCost = (n: ResearchNode, studied: readonly string[]): number =>
+  Math.round(n.cost * studyFactor(n, studied));
+
+/** How many days a node takes with the labs built so far (at least 1); a studied one takes less. */
+export function researchDays(n: ResearchNode, done: readonly string[], studied: readonly string[] = []): number {
+  return Math.max(1, Math.ceil(n.days * BASE_RULES.labFactor[levelsOf(done).labs] * studyFactor(n, studied)));
 }
 
 /** What the squad may carry: the starting kit plus every researched gear node. */

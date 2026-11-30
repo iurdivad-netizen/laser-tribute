@@ -23,7 +23,7 @@ import { REGIONS } from './core/world/planet';
 import {
   canAttack, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
 } from './core/world/world';
-import { ARMORY_KEYS, buy, missionPay, sell, settleGear, storyRulesOf } from './core/world/armory';
+import { ARMORY_KEYS, buy, missionPay, sell, settleGear, storyRulesOf, study } from './core/world/armory';
 import { BASE_RULES } from './core/world/base';
 import { autoSquad, deployed, fillSquad, hire, kitBudget, setSquad, startTraining } from './core/world/barracks';
 import { NODES } from './core/world/base';
@@ -51,7 +51,7 @@ import { scenePainting, type TitleArtId } from './screens/titleart';
 import { PLANET_ART_DATA } from './art/planet.generated';
 import { STORY_EQUIPMENT_BACK, drawPlanet, planetHit, storyEquipmentBackHit } from './screens/planet';
 import { baseHit, drawBase } from './screens/base';
-import { drawPanel, keyName, panelAction, panelHit, panelItem, panelSoldier, type PanelId } from './screens/basepanels';
+import { drawPanel, keyName, panelAction, panelAltAction, panelHit, panelItem, panelSoldier, type PanelId } from './screens/basepanels';
 import { drawInfoBox, drawItemCard, drawSoldierCard } from './screens/baseinfo';
 import { itemCard, type ItemRef } from './core/world/iteminfo';
 import { buildingInfo } from './core/world/buildinginfo';
@@ -757,16 +757,19 @@ export class App {
     }
   }
 
-  /** The panel's action button: research, hire, train or wait; every success is saved. */
-  private doPanelAction(): void {
+  /** A panel's action button (research, buy, sell, hire, train or wait) or, with `alt`, STUDY; every success is saved. */
+  private doPanelAction(alt = false): void {
     const w = this.story;
     if (!w) return;
-    const label = panelAction(this.panelId, w, this.panelSelected);
+    const label = (alt ? panelAltAction : panelAction)(this.panelId, w, this.panelSelected);
     if (!label) return;
     const sel = this.panelSelected;
     let next: World = w;
     let notice = '';
-    if (this.panelId === 'lab' && sel !== null) {
+    if (alt && sel !== null) {
+      next = study(w, ARMORY_KEYS[sel]);
+      notice = `Studied ${keyName(ARMORY_KEYS[sel])}.`;
+    } else if (this.panelId === 'lab' && sel !== null) {
       next = startResearch(w, NODES[sel].id);
       notice = `Researching ${NODES[sel].name}.`;
     } else if (this.panelId === 'hospital') {
@@ -1032,7 +1035,7 @@ export class App {
           this.baseNotice = '';
           this.sound.play('click', 0.9);
         } else if (hit.kind === 'tab') this.openPanel(hit.view);
-        else if (hit.kind === 'act') this.doPanelAction();
+        else if (hit.kind === 'act' || hit.kind === 'alt') this.doPanelAction(hit.kind === 'alt');
         else if (hit.kind === 'back') this.backToBase();
         else if (hit.kind === 'next') this.panelPage += 1;
         else this.panelPage = Math.max(0, this.panelPage - 1);

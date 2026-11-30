@@ -3,10 +3,10 @@ import { NAME_W } from './baseinfo';
 import { itemCard, itemOfKey, itemOfNode, type ItemRef } from '../core/world/iteminfo';
 import { rankFor, rankShort } from '../core/ranks';
 import type { StashKey } from '../core/stash';
-import { ARMORY_KEYS, canBuy, canSell, marketPrice, salePrice, weaponCount, weaponSlots } from '../core/world/armory';
-import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchDays, type ResearchNode } from '../core/world/base';
+import { ARMORY_KEYS, canBuy, canSell, canStudy, marketPrice, salePrice, weaponCount, weaponSlots } from '../core/world/armory';
+import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchCost, researchDays, type ResearchNode } from '../core/world/base';
 import { canHire, canTrain } from '../core/world/barracks';
-import { canResearch } from '../core/world/research';
+import { canResearch, needsMet } from '../core/world/research';
 import { incomePerDay, type PoolSoldier, type World } from '../core/world/world';
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
@@ -28,6 +28,9 @@ export const PANEL = {
   prev: { x: 18, y: 292, w: 70, h: 20 },
   next: { x: 96, y: 292, w: 70, h: 20 },
   act: { x: 18, y: 340, w: 200, h: 28 },
+  /** The stock view shares the action button's width with STUDY. */
+  actNarrow: { x: 18, y: 340, w: 98, h: 28 },
+  alt: { x: 120, y: 340, w: 98, h: 28 },
   back: { x: 262, y: 340, w: 200, h: 28 },
   /** The INFO button in the header: it explains the building. */
   info: { x: 326, y: 5, w: 70, h: 20 },
@@ -39,7 +42,7 @@ const TABS = [['stock', 'STOCK'], ['market', 'BUY']] as const;
 
 const isArmory = (id: PanelId): boolean => id === 'stock' || id === 'market';
 
-export type PanelHit = { kind: 'row'; index: number } | { kind: 'name'; index: number } | { kind: 'info' } | { kind: 'act' } | { kind: 'back' } | { kind: 'prev' } | { kind: 'next' } | { kind: 'tab'; view: PanelId };
+export type PanelHit = { kind: 'row'; index: number } | { kind: 'name'; index: number } | { kind: 'info' } | { kind: 'act' } | { kind: 'alt' } | { kind: 'back' } | { kind: 'prev' } | { kind: 'next' } | { kind: 'tab'; view: PanelId };
 
 const TITLE: Record<PanelId, string> = {
   lab: 'LAB: RESEARCH', stock: 'ARMORY', market: 'ARMORY', barracks: 'BARRACKS', training: 'TRAINING', hospital: 'FIELD HOSPITAL', wait: 'WAIT',
@@ -75,13 +78,17 @@ export function panelRows(id: PanelId, w: World): PanelRow[] {
   switch (id) {
     case 'lab':
       return NODES.map((n) => {
+        const { studied } = w.research;
         let detail: string;
         if (done.includes(n.id)) detail = 'DONE';
         else if (w.research.active?.node === n.id) detail = `IN PROGRESS ${w.research.active.daysLeft}D`;
         else {
-          const missing = n.needs.find((d) => !done.includes(d));
-          detail = missing ? `NEEDS ${nodeById(missing)!.name.toUpperCase()}` : `${n.cost} CR  ${researchDays(n, done)}D`;
+          const missing = needsMet(w, n) ? undefined : n.needs.find((d) => !done.includes(d));
+          detail = missing
+            ? `NEEDS ${nodeById(missing)!.name.toUpperCase()}`
+            : `${researchCost(n, studied)} CR  ${researchDays(n, done, studied)}D`;
         }
+        if (studied.includes(n.id) && !done.includes(n.id)) detail += '  STUDIED';
         return { label: n.name.toUpperCase(), detail, enabled: canResearch(w, n.id) };
       });
     case 'stock':
@@ -156,6 +163,14 @@ export function panelAction(id: PanelId, w: World, selected: number | null): str
   }
 }
 
+/** The stock view's second button for the selected item, or null when it cannot be studied. */
+export function panelAltAction(id: PanelId, w: World, selected: number | null): 'STUDY' | null {
+  const key = selected !== null ? ARMORY_KEYS[selected] : undefined;
+  return id === 'stock' && key && canStudy(w, key) ? 'STUDY' : null;
+}
+
+const actButton = (id: PanelId): Rect => (id === 'stock' ? PANEL.actNarrow : PANEL.act);
+
 const inside = (b: Rect, px: number, py: number, slop: number): boolean =>
   px >= b.x - slop && px < b.x + b.w + slop && py >= b.y - slop && py < b.y + b.h + slop;
 
@@ -188,7 +203,10 @@ export function panelHit(id: PanelId, px: number, py: number, w: World, page: nu
   }
   if (isArmory(id)) for (const [view] of TABS) if (inside(PANEL.tabs[view], px, py, slop)) return { kind: 'tab', view };
   if (inside(PANEL.info, px, py, slop)) return { kind: 'info' };
-  if (inside(PANEL.act, px, py, slop)) return { kind: 'act' };
+  // the stock view's two buttons are 4 apart: a wider slop would let one take a touch meant for the other
+  const pairSlop = id === 'stock' ? Math.min(slop, 2) : slop;
+  if (inside(actButton(id), px, py, pairSlop)) return { kind: 'act' };
+  if (id === 'stock' && inside(PANEL.alt, px, py, pairSlop)) return { kind: 'alt' };
   if (inside(PANEL.back, px, py, slop)) return { kind: 'back' };
   if (page + 1 < pages(count) && inside(PANEL.next, px, py, slop)) return { kind: 'next' };
   if (page > 0 && inside(PANEL.prev, px, py, slop)) return { kind: 'prev' };
@@ -231,7 +249,8 @@ export function drawPanel(
   if (info) drawText(ctx, clipText(info, 440), 18, 318, UI.dim, 'left');
   if (notice) drawText(ctx, clipText(notice.toUpperCase(), 440), 18, 328, UI.accent, 'left');
   const label = panelAction(id, w, selected);
-  drawButton(ctx, PANEL.act, label ?? 'NO ACTION', label ? 'raised' : 'disabled');
+  drawButton(ctx, actButton(id), label ?? 'NO ACTION', label ? 'raised' : 'disabled');
+  if (id === 'stock') drawButton(ctx, PANEL.alt, 'STUDY', panelAltAction(id, w, selected) ? 'raised' : 'disabled');
   drawButton(ctx, PANEL.back, 'BACK', 'raised');
   drawButton(ctx, PANEL.info, 'INFO', 'raised');
   if (isArmory(id)) for (const [view, name] of TABS) drawButton(ctx, PANEL.tabs[view], name, view === id ? 'pressed' : 'raised');

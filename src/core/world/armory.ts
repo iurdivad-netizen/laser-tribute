@@ -73,6 +73,19 @@ export function canStillStudy(w: World, key: StashKey): boolean {
   return STUDYABLE.includes(key) && !done.includes(key) && active?.node !== key && !studied.includes(key);
 }
 
+export const canStudy = (w: World, key: StashKey): boolean =>
+  w.status === 'active' && canStillStudy(w, key) && w.stash[key] > 0;
+
+/** Takes one recovered weapon apart: its research then costs less and needs no prerequisite. Throws unless `canStudy`. */
+export function study(w: World, key: StashKey): World {
+  if (!canStudy(w, key)) throw new Error(`cannot study ${key}`);
+  return {
+    ...w,
+    stash: { ...w.stash, [key]: w.stash[key] - 1 },
+    research: { ...w.research, studied: [...w.research.studied, key] },
+  };
+}
+
 /**
  * Sells what the armory cannot hold: every pistol, then surplus weapons cheapest first (one copy of a weapon that can
  * still be studied is kept), then whatever is over a cap.

@@ -150,7 +150,7 @@ describe('the armory in the app', () => {
   it('sells from STOCK and forgets the selection on a tab switch', () => {
     const { app, click, priv } = setup();
     click(mid(PANEL.rows[0]));
-    click(mid(PANEL.act));
+    click(mid(PANEL.actNarrow)); // the stock view shares the button row with STUDY
     expect([app.story!.stash.rifle, app.story!.credits]).toEqual([1, 160]);
     expect(priv.baseNotice).toBe('Sold Rifle.');
     click(mid(PANEL.tabs.market));

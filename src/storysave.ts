@@ -57,19 +57,23 @@ function poolSoldiers(v: unknown, beds: number): PoolSoldier[] | null {
   return out;
 }
 
-/** The research record when every id is known, unique and its prerequisites are done; the active project likewise. */
-function researchState(v: unknown): Omit<World['research'], 'studied'> | null {
+/**
+ * The research record when every id is known, unique and its prerequisites are done (a studied node needs none); the
+ * active project likewise.
+ */
+function researchState(v: unknown, studied: readonly string[]): Omit<World['research'], 'studied'> | null {
   if (!isObj(v) || !Array.isArray(v.done)) return null;
   const done: string[] = [];
   for (const id of v.done) {
     if (typeof id !== 'string' || !nodeById(id) || done.includes(id)) return null;
     done.push(id);
   }
-  if (!done.every((id) => nodeById(id)!.needs.every((n) => done.includes(n)))) return null;
+  const needsMet = (id: string) => studied.includes(id) || nodeById(id)!.needs.every((n) => done.includes(n));
+  if (!done.every(needsMet)) return null;
   if (v.active === null) return { done, active: null };
   if (!isObj(v.active) || typeof v.active.node !== 'string' || !isInt(v.active.daysLeft, 1, 30)) return null;
   const node = nodeById(v.active.node);
-  if (!node || done.includes(node.id) || !node.needs.every((n) => done.includes(n))) return null;
+  if (!node || done.includes(node.id) || !needsMet(node.id)) return null;
   return { done, active: { node: node.id, daysLeft: v.active.daysLeft } };
 }
 
@@ -141,6 +145,12 @@ export function parseStory(text: string | null): StorySave | null {
   if (w.status === 'won' && regions[CAPITAL_REGION].holder !== 'player') return null;
   if (w.status === 'active' && !held) return null;
 
+  let studied: string[] = [];
+  if (version >= 4) {
+    const nodes = studiedNodes(isObj(w.research) ? w.research.studied : undefined);
+    if (!nodes) return null;
+    studied = nodes;
+  }
   let credits: number;
   let research: Omit<World['research'], 'studied'>;
   let pool: PoolSoldier[];
@@ -155,7 +165,7 @@ export function parseStory(text: string | null): StorySave | null {
     squad = roster.map((r) => r.name);
   } else {
     if (!isInt(w.credits, 0, 999999)) return null;
-    const r = researchState(w.research);
+    const r = researchState(w.research, studied);
     if (!r) return null;
     const p = poolSoldiers(w.soldiers, bedCount(r.done));
     if (!p) return null;
@@ -175,13 +185,10 @@ export function parseStory(text: string | null): StorySave | null {
     if (!r) return null;
     record = r;
   }
-  let studied: string[] = [];
   let production: World['production'] = null;
   if (version >= 4) {
-    const nodes = studiedNodes(isObj(w.research) ? w.research.studied : undefined);
     const current = job(w.production);
-    if (!nodes || current === undefined) return null;
-    studied = nodes;
+    if (current === undefined) return null;
     production = current;
   }
   let world: World = {

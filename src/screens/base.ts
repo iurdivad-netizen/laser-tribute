@@ -1,6 +1,7 @@
 import { NO_ART, type Art } from '../art/planetimages';
 import { weaponCount, weaponSlots } from '../core/world/armory';
 import { BASE_RULES, NODES, bedCount, levelsOf, nodeById } from '../core/world/base';
+import { needsMet } from '../core/world/research';
 import { incomePerDay, type World } from '../core/world/world';
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
@@ -46,7 +47,7 @@ export function buildingStatus(w: World, id: BuildingId): string[] {
     case 'lab': {
       const active = w.research.active;
       if (active) return [`RESEARCHING ${active.daysLeft}D`, nodeById(active.node)!.name.toUpperCase()];
-      const open = NODES.filter((n) => !done.includes(n.id) && n.needs.every((d) => done.includes(d))).length;
+      const open = NODES.filter((n) => !done.includes(n.id) && needsMet(w, n)).length;
       return ['IDLE', `${open} PROJECTS OPEN`];
     }
     case 'barracks':

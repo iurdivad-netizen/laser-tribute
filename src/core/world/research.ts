@@ -1,13 +1,17 @@
-import { NODES, nodeById, researchDays } from './base';
+import { NODES, nodeById, researchCost, researchDays, type ResearchNode } from './base';
 import type { World } from './world';
+
+/** Whether a project's prerequisites hold: its needs are done, or its loot was studied. */
+export const needsMet = (w: World, n: ResearchNode): boolean =>
+  w.research.studied.includes(n.id) || n.needs.every((id) => w.research.done.includes(id));
 
 /** Whether a project can start now: the story is on, nothing else is running, the node is new, its needs are done and the credits cover it. */
 export function canResearch(w: World, id: string): boolean {
   const node = nodeById(id);
   if (!node || w.status !== 'active' || w.research.active !== null) return false;
   if (w.research.done.includes(id)) return false;
-  if (!node.needs.every((n) => w.research.done.includes(n))) return false;
-  return w.credits >= node.cost;
+  if (!needsMet(w, node)) return false;
+  return w.credits >= researchCost(node, w.research.studied);
 }
 
 /** Every node that can start now, in tree order. */
@@ -21,10 +25,10 @@ export function startResearch(w: World, id: string): World {
   const node = nodeById(id)!;
   return {
     ...w,
-    credits: w.credits - node.cost,
+    credits: w.credits - researchCost(node, w.research.studied),
     research: {
       done: [...w.research.done],
-      active: { node: id, daysLeft: researchDays(node, w.research.done) },
+      active: { node: id, daysLeft: researchDays(node, w.research.done, w.research.studied) },
       studied: [...w.research.studied],
     },
   };

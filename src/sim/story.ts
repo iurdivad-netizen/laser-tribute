@@ -10,7 +10,7 @@ import {
 } from '../core/world/world';
 import { storyRulesOf } from '../core/world/armory';
 import { autoSquad, canHire, canTrain, deployed, hire, kitBudget, setSquad, startTraining } from '../core/world/barracks';
-import { NODES } from '../core/world/base';
+import { nodeById, researchCost } from '../core/world/base';
 import { researchOptions, startResearch } from '../core/world/research';
 import { choose, nextScene, see } from '../core/world/story';
 import { botTurn, type BotMode } from './bot';
@@ -62,7 +62,7 @@ function playScenes(w: World, seen: string[]): World {
   return next;
 }
 
-const costOf = (id: string): number => NODES.find((n) => n.id === id)!.cost;
+const costOf = (w: World, id: string): number => researchCost(nodeById(id)!, w.research.studied);
 
 /**
  * The base policy before each fight: research the cheapest project that leaves 60 credits spare, hire while fewer than
@@ -70,7 +70,9 @@ const costOf = (id: string): number => NODES.find((n) => n.id === id)!.cost;
  */
 function tendBase(w: World, counters: { hired: number }): World {
   let next = w;
-  const options = researchOptions(next).filter((id) => next.credits - costOf(id) >= 60).sort((a, b) => costOf(a) - costOf(b));
+  const options = researchOptions(next)
+    .filter((id) => next.credits - costOf(next, id) >= 60)
+    .sort((a, b) => costOf(next, a) - costOf(next, b));
   if (options.length > 0) next = startResearch(next, options[0]);
   while (next.soldiers.filter((s) => s.status === 'ready').length < 4 && canHire(next)) {
     next = hire(next);
