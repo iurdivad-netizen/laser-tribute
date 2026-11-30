@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../src/app';
 import { defaultLoadout } from '../src/core/loadout';
 import { stashOf, type StashKey } from '../src/core/stash';
-import { BUILD_KEYS, buildPrice, canBuild, startBuild } from '../src/core/world/armory';
+import { BUILD_KEYS, buildPrice, canBuild, hasRoom, startBuild, trimArmory, weaponCount } from '../src/core/world/armory';
+import { NODES } from '../src/core/world/base';
 import { buildingInfo } from '../src/core/world/buildinginfo';
 import { advance, incomePerDay, newWorld, type World } from '../src/core/world/world';
 import { BUILDINGS, buildingStatus } from '../src/screens/base';
@@ -29,6 +30,24 @@ describe('the workshop', () => {
   it('prices and times builds', () => {
     expect(BUILD_KEYS).toEqual(['rifle', 'shotgun', 'smg', 'sniper', 'armour', 'scope']);
     expect(BUILD_KEYS.map(buildPrice)).toEqual([30, 26, 34, 48, 24, 22]);
+  });
+
+  it('keeps a slot for the job, so a delivery never sells anything', () => {
+    // seven of eight slots are taken: the rifle on the bench holds the last one
+    const w = startBuild({ ...rich, stash: stashOf({ rifle: 3, shotgun: 4 }) }, 'rifle');
+    expect(hasRoom(w, 'shotgun')).toBe(false);
+    // gear arriving meanwhile is sold on arrival, where the player is told
+    const found = trimArmory(w, { ...w.stash, smg: 1 });
+    expect([weaponCount(found.stash), found.sold.shotgun]).toEqual([7, 1]);
+    expect(advance(w, 2).stash).toEqual(stashOf({ rifle: 4, shotgun: 4 }));
+  });
+
+  it('keeps room under an item cap for the job', () => {
+    const done = NODES.map((n) => n.id);
+    const w = startBuild({ ...withDone(done), stash: stashOf({ armour: 3 }) }, 'armour');
+    expect(hasRoom(w, 'armour')).toBe(false);
+    expect(trimArmory(w, stashOf({ armour: 4 })).sold.armour).toBe(1);
+    expect(advance(w, 2).stash.armour).toBe(4);
   });
 
   it('pays at the start and delivers after its days', () => {

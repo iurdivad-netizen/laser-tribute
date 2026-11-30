@@ -71,10 +71,16 @@ export function capOf(key: StashKey): number {
   return caps[key] ?? BASE_RULES.armory.maxCount;
 }
 
+/** The space held for the workshop's running job, so its delivery always fits and never sells anything unannounced. */
+const heldFor = (w: World, key: StashKey): number => (w.production?.item === key ? 1 : 0);
+const heldSlots = (w: World): number => (w.production && isStoredWeapon(w.production.item) ? 1 : 0);
+
 /** Whether the armory can take one more of this item (never a pistol). */
 export function hasRoom(w: World, key: StashKey): boolean {
   if (key === 'pistol') return false;
-  return isStoredWeapon(key) ? weaponCount(w.stash) < weaponSlots(w.research.done) : w.stash[key] < capOf(key);
+  return isStoredWeapon(key)
+    ? weaponCount(w.stash) + heldSlots(w) < weaponSlots(w.research.done)
+    : w.stash[key] + heldFor(w, key) < capOf(key);
 }
 
 /** Whether studying loot of this kind would still help: a studyable weapon not researched, running or studied. */
@@ -111,12 +117,15 @@ export function trimArmory(w: World, stash: Stash): { stash: Stash; sold: Stash;
   };
   sell('pistol', kept.pistol);
   const cheapest = [...STORED_WEAPONS].sort((a, b) => salePrice(a) - salePrice(b));
-  while (weaponCount(kept) > weaponSlots(w.research.done)) {
+  while (weaponCount(kept) + heldSlots(w) > weaponSlots(w.research.done)) {
     const key = cheapest.find((id) => kept[id] > (canStillStudy(w, id) ? 1 : 0));
     if (!key) break;
     sell(key, 1);
   }
-  for (const key of STASH_KEYS) if (kept[key] > capOf(key)) sell(key, kept[key] - capOf(key));
+  for (const key of STASH_KEYS) {
+    const over = kept[key] + heldFor(w, key) - capOf(key);
+    if (over > 0) sell(key, over);
+  }
   return { stash: kept, sold, credits };
 }
 

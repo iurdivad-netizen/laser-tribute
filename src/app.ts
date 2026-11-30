@@ -12,7 +12,7 @@ import { defaultLoadout, fitLoadout, loadoutCost, validateLoadout, type Loadout 
 import { MISSIONS, createMission, type MissionDef } from './core/missions';
 import { addStash, capStash, lootFrom } from './core/loot';
 import { promotions, rankFor } from './core/ranks';
-import { describeStash, nextStash } from './core/stash';
+import { describeStash, nextStash, stashOf } from './core/stash';
 import { summarize, type MissionResult } from './core/result';
 import { unitAt } from './core/geometry';
 import type { GameState, Pos, Unit } from './core/types';
@@ -583,8 +583,9 @@ export class App {
       const next = visit(w, id);
       if (w.regions[id].holder === 'neutral') this.planetNotice = `${REGIONS[id].name} joins you.`;
       else {
-        const { credits } = visitFind(w, id);
-        this.planetNotice = credits > 0 ? `Found supplies; sold for ${credits}.` : 'Found supplies.';
+        const { found, sold, credits } = visitFind(w, id);
+        this.planetNotice = `Found ${describeStash(stashOf({ [found]: 1 }))}.`
+          + (credits > 0 ? ` Sold ${describeStash(sold)} (+${credits}).` : '');
       }
       this.story = next;
       this.saveStory();

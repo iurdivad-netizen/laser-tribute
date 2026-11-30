@@ -261,9 +261,11 @@ const clone = (w: World): World => ({
 
 const LOOT_BY_REGION = ['rifle', 'pistol', 'clip'] as const;
 
-/** The armory after taking in a wilderness region's find, with what had to be sold. */
-export const visitFind = (w: World, id: number): ReturnType<typeof trimArmory> =>
-  trimArmory(w, addStash(w.stash, stashOf({ [LOOT_BY_REGION[id % 3]]: 1 })));
+/** A wilderness region's find, and the armory after taking it in, with what had to be sold. */
+export function visitFind(w: World, id: number): { found: (typeof LOOT_BY_REGION)[number] } & ReturnType<typeof trimArmory> {
+  const found = LOOT_BY_REGION[id % 3];
+  return { found, ...trimArmory(w, addStash(w.stash, stashOf({ [found]: 1 }))) };
+}
 
 /** A neutral settlement becomes an ally; a wilderness yields one stash item, once. Costs days. */
 export function visit(w: World, id: number): World {

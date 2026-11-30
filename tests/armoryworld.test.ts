@@ -99,7 +99,7 @@ describe('visits and scenes', () => {
       click(...mid(PLANET.act));
       return (app as unknown as { planetNotice: string }).planetNotice;
     };
-    expect(noticeAfter(10)).toBe('Found supplies; sold for 4.');
-    expect(noticeAfter(3)).toBe('Found supplies.'); // a rifle, and there is room
+    expect(noticeAfter(10)).toBe('Found 1 pistol. Sold 1 pistol (+4).');
+    expect(noticeAfter(3)).toBe('Found 1 rifle.'); // there is room
   });
 });
