@@ -1,11 +1,12 @@
 import { CAMPAIGN, soldierName, type RosterSoldier } from '../campaign';
 import type { Loadout } from '../loadout';
-import { addStash, capStash, lootFrom } from '../loot';
-import { nextStash, stashOf, type Stash, type StashKey } from '../stash';
+import { addStash } from '../loot';
+import { stashOf, type Stash, type StashKey } from '../stash';
 import { seededRandom } from '../rng';
 import type { GameState } from '../types';
 import { RANKS } from '../ranks';
 import { BASE_RULES, levelsOf } from './base';
+import { missionPay, settleGear, trimArmory } from './armory';
 import { autoSquad, deployed } from './barracks';
 import { DAYS, DIFFICULTIES, type DifficultyId } from './difficulty';
 import {
@@ -241,6 +242,10 @@ const clone = (w: World): World => ({
 
 const LOOT_BY_REGION = ['rifle', 'pistol', 'clip'] as const;
 
+/** The armory after taking in a wilderness region's find, with what had to be sold. */
+export const visitFind = (w: World, id: number): ReturnType<typeof trimArmory> =>
+  trimArmory(w, addStash(w.stash, stashOf({ [LOOT_BY_REGION[id % 3]]: 1 })));
+
 /** A neutral settlement becomes an ally; a wilderness yields one stash item, once. Costs days. */
 export function visit(w: World, id: number): World {
   if (!canVisit(w, id)) throw new Error(`cannot visit region ${id}`);
@@ -250,16 +255,18 @@ export function visit(w: World, id: number): World {
     s.holder = 'allied';
   } else {
     s.visited = true;
-    next.stash = capStash(addStash(next.stash, stashOf({ [LOOT_BY_REGION[id % 3]]: 1 })));
+    const found = visitFind(w, id);
+    next.stash = found.stash;
+    next.credits += found.credits;
   }
   return advance(next, DAYS.visit);
 }
 
 /**
  * Folds a finished fight into the world. The deployed soldiers' kills go to the pool; a dead soldier is gone for good
- * (a free replacement no longer exists: hire or borrow). The kit and loan fees are paid, the squad's kills pay a bounty,
- * a win takes the region (and the game when it is the capital), a loss costs extra days. The game is lost when no region
- * is held.
+ * (a free replacement no longer exists: hire or borrow). The kit and loan fees are paid, the squad's kills pay a bounty
+ * and the armory settles the gear. A win pays the mission, sells what does not fit and takes the region (and the game
+ * when it is the capital); a loss loses the deployed gear and costs extra days. The game is lost when no region is held.
  */
 export function resolve(w: World, spec: MissionSpec, finished: GameState, used: Loadout, kitCost: number): World {
   if (w.status !== 'active') throw new Error('the story is over');
@@ -296,8 +303,11 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
     const [gone] = next.soldiers.splice(at, 1);
     next.fallen.push({ name: gone.name, kills: gone.kills, trained: gone.trained });
   }
-  next.credits = Math.max(0, next.credits - kitCost - BASE_RULES.mercFee * mercs) + bounty;
-  if (won) next.stash = capStash(addStash(nextStash(w.stash, used, finished), lootFrom(finished)));
+  const gear = settleGear(w, used, finished);
+  const pay = won ? missionPay(spec.type) : 0;
+  const paid = Math.max(0, next.credits - kitCost - BASE_RULES.mercFee * mercs);
+  next.credits = Math.min(999999, paid + bounty + pay + gear.saleCredits);
+  next.stash = gear.stash;
   next.squad = autoSquad(next);
   const region = next.regions[spec.region];
   region.attempts += 1;

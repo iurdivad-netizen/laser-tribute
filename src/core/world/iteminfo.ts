@@ -1,9 +1,10 @@
 import { ATTACHMENTS, GADGETS, THROWABLES, WEAPONS, WEAPON_IDS, THROWABLE_IDS, GADGET_IDS } from '../config';
-import type { GearKind } from '../gear';
+import type { GearKind, GearRules } from '../gear';
 import { unlocked } from '../gear';
 import { attachmentPrice, gadgetPrice, throwablePrice, weaponPrice } from '../loadout';
 import type { GadgetId, ThrowableId, WeaponId } from '../types';
-import { BASE_RULES, NODES, nodeById, researchDays, storyGearRules } from './base';
+import { storyRulesOf } from './armory';
+import { BASE_RULES, NODES, nodeById, researchDays } from './base';
 import { rankFor } from '../ranks';
 import type { World } from './world';
 
@@ -72,7 +73,7 @@ export function itemCard(ref: ItemRef, w: World | null): ItemCard {
   const rows: [string, string][] = [];
   let title: string;
   let base: number;
-  let paid: (rules: ReturnType<typeof storyGearRules>) => number;
+  let paid: (rules: GearRules) => number;
   switch (ref.kind) {
     case 'weapon': {
       const d = WEAPONS[ref.id];
@@ -122,7 +123,7 @@ export function itemCard(ref: ItemRef, w: World | null): ItemCard {
   }
   rows.push(['PRICE', `${base}`]);
   if (w) {
-    const rules = storyGearRules(w.research.done);
+    const rules = storyRulesOf(w);
     rows.push(['STATUS', unlocked(rules, gearKind(ref), idOf(ref)) ? 'OWNED' : `PREMIUM ${paid(rules)} CR`]);
   }
   return { title, rows, goodFor: GOOD_FOR[idOf(ref)] };

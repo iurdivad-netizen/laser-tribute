@@ -12,7 +12,7 @@ import { defaultLoadout, fitLoadout, loadoutCost, validateLoadout, type Loadout 
 import { MISSIONS, createMission, type MissionDef } from './core/missions';
 import { addStash, capStash, lootFrom } from './core/loot';
 import { promotions, rankFor } from './core/ranks';
-import { STASH_KEYS, describeStash, nextStash } from './core/stash';
+import { describeStash, nextStash } from './core/stash';
 import { summarize, type MissionResult } from './core/result';
 import { unitAt } from './core/geometry';
 import type { GameState, Pos, Unit } from './core/types';
@@ -21,9 +21,10 @@ import type { Stash } from './core/stash';
 import type { DifficultyId } from './core/world/difficulty';
 import { REGIONS } from './core/world/planet';
 import {
-  canAttack, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, wait, type MissionSpec, type World,
+  canAttack, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
 } from './core/world/world';
-import { BASE_RULES, storyGearRules } from './core/world/base';
+import { storyRulesOf } from './core/world/armory';
+import { BASE_RULES } from './core/world/base';
 import { autoSquad, deployed, fillSquad, hire, kitBudget, setSquad, startTraining } from './core/world/barracks';
 import { NODES } from './core/world/base';
 import { startResearch } from './core/world/research';
@@ -404,7 +405,7 @@ export class App {
   }
 
   private gearLevel(): GearArg {
-    return this.story ? storyGearRules(this.story.research.done) : levelOf(this.campaign);
+    return this.story ? storyRulesOf(this.story) : levelOf(this.campaign);
   }
 
   private startMission(): void {
@@ -465,7 +466,7 @@ export class App {
   private startStoryMission(w: World, spec: MissionSpec): void {
     const def = this.generate(spec.type, spec.variation, spec.difficulty, true);
     const state = this.createMission(
-      def, spec.seed, deployed(w).roster, this.loadout, kitBudget(w), w.stash, storyGearRules(w.research.done), spec.enemyLevel,
+      def, spec.seed, deployed(w).roster, this.loadout, kitBudget(w), w.stash, storyRulesOf(w), spec.enemyLevel,
     );
     this.usedLoadout = this.loadout;
     this.controller = new Controller(state, createUiState('p1'), this.newEffects(), this.sound);
@@ -485,7 +486,7 @@ export class App {
     const w = this.story;
     if (!w) return;
     if (w.status === 'active') {
-      const loadout = fitLoadout(this.loadout, kitBudget(w), w.stash, storyGearRules(w.research.done));
+      const loadout = fitLoadout(this.loadout, kitBudget(w), w.stash, storyRulesOf(w));
       this.storyStore?.save(w, loadout);
       this.storySave = { world: w, loadout };
     } else {
@@ -500,7 +501,7 @@ export class App {
     const rosterBefore = w.soldiers.map((s) => ({ name: s.name, kills: s.kills + s.trained }));
     const stashBefore = w.stash;
     this.result = summarize(c.state);
-    const next = resolve(w, spec, c.state, this.usedLoadout, loadoutCost(this.usedLoadout, w.stash, storyGearRules(w.research.done)));
+    const next = resolve(w, spec, c.state, this.usedLoadout, loadoutCost(this.usedLoadout, w.stash, storyRulesOf(w)));
     this.story = next;
     this.saveStory();
     this.promoted = promotions(rosterBefore, next.soldiers.map((s) => ({ name: s.name, kills: s.kills + s.trained })));
@@ -538,7 +539,7 @@ export class App {
     this.newArmedUntil = 0;
     if (save) {
       this.story = save.world;
-      this.loadout = fitLoadout(save.loadout, kitBudget(save.world), save.world.stash, storyGearRules(save.world.research.done));
+      this.loadout = fitLoadout(save.loadout, kitBudget(save.world), save.world.stash, storyRulesOf(save.world));
       this.selectedRegion = null;
       this.planetNotice = '';
       this.pendingSpec = null;
@@ -577,10 +578,11 @@ export class App {
       this.sound.play('click', 0.9);
     } else if (canVisit(w, id)) {
       const next = visit(w, id);
-      const gained = STASH_KEYS.filter((k) => next.stash[k] > w.stash[k]);
-      this.planetNotice = w.regions[id].holder === 'neutral'
-        ? `${REGIONS[id].name} joins you.`
-        : gained.length > 0 ? `Found 1 ${gained[0]}.` : 'Found supplies (stash full).';
+      if (w.regions[id].holder === 'neutral') this.planetNotice = `${REGIONS[id].name} joins you.`;
+      else {
+        const { credits } = visitFind(w, id);
+        this.planetNotice = credits > 0 ? `Found supplies; sold for ${credits}.` : 'Found supplies.';
+      }
       this.story = next;
       this.saveStory();
       this.afterTimePassed();
@@ -615,7 +617,7 @@ export class App {
     if (!w) return;
     this.closeInfo();
     this.story = setSquad(w, this.squadPicked.filter((n) => w.soldiers.some((s) => s.name === n && s.status === 'ready')));
-    this.loadout = fitLoadout(this.loadout, kitBudget(this.story), this.story.stash, storyGearRules(this.story.research.done));
+    this.loadout = fitLoadout(this.loadout, kitBudget(this.story), this.story.stash, storyRulesOf(this.story));
     this.screen = 'equipment';
     this.hover = null;
     this.lock();
@@ -1391,7 +1393,7 @@ export class App {
         breakdown: `Credits ${w.credits}` + (squad.mercs > 0 ? `, loans ${squad.mercs} x ${BASE_RULES.mercFee}` : ''),
         soldiers: squad.roster.map((s) => ({ ...s, rank: rankFor(s.kills + (s.trained ?? 0)).name })),
         stash: w.stash,
-        level: storyGearRules(w.research.done),
+        level: storyRulesOf(w),
         infoButtons: true,
       };
     }

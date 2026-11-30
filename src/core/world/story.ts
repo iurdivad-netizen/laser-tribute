@@ -1,5 +1,6 @@
-import { addStash, capStash } from '../loot';
+import { addStash } from '../loot';
 import { stashOf, type StashKey } from '../stash';
+import { trimArmory } from './armory';
 import { advance, capitalOpen, regionsHeld, type World } from './world';
 
 /** The four mercenaries the story is about. Later hires have no voice of their own. */
@@ -197,7 +198,10 @@ export function choose(w: World, scene: Scene, option: 0 | 1): World {
   let next: World = see(w, scene.id);
   next.chosen[scene.id] = option;
   if (effect.credits !== undefined) next = { ...next, credits: Math.max(0, next.credits + effect.credits) };
-  if (effect.stash !== undefined) next = { ...next, stash: capStash(addStash(next.stash, stashOf({ [effect.stash]: 1 }))) };
+  if (effect.stash !== undefined) {
+    const got = trimArmory(next, addStash(next.stash, stashOf({ [effect.stash]: 1 })));
+    next = { ...next, stash: got.stash, credits: next.credits + got.credits };
+  }
   if (effect.days) next = advance(next, effect.days);
   return next;
 }

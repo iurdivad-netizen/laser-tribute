@@ -8,7 +8,7 @@ import { CAPITAL_REGION, REGIONS } from '../core/world/planet';
 import {
   attackable, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, type MissionSpec, type World, type WorldStatus,
 } from '../core/world/world';
-import { storyGearRules } from '../core/world/base';
+import { storyRulesOf } from '../core/world/armory';
 import { autoSquad, canHire, canTrain, deployed, hire, kitBudget, setSquad, startTraining } from '../core/world/barracks';
 import { NODES } from '../core/world/base';
 import { researchOptions, startResearch } from '../core/world/research';
@@ -24,7 +24,7 @@ export function playWithBot(mode: BotMode = 'basic'): PlayMission {
   return (spec, world, loadout) => {
     const def = generateMission(spec.type, spec.variation, spec.difficulty, true);
     let s = createMission(
-      def, spec.seed, deployed(world).roster, loadout, kitBudget(world), world.stash, storyGearRules(world.research.done), spec.enemyLevel,
+      def, spec.seed, deployed(world).roster, loadout, kitBudget(world), world.stash, storyRulesOf(world), spec.enemyLevel,
     );
     while (s.status === 'playing') {
       if (s.turnNumber > TURN_LIMIT) {
@@ -98,7 +98,7 @@ export function runStory(seed: number, difficulty: DifficultyId, play: PlayMissi
     if (target !== undefined) {
       w = playScenes(tendBase(w, counters), scenes);
       const spec = missionFor(w, target);
-      const rules = storyGearRules(w.research.done);
+      const rules = storyRulesOf(w);
       const loadout = chooseLoadout(kitBudget(w), w.stash, rules);
       const finished = play(spec, w, loadout);
       if (finished.status === 'lost') losses += 1;

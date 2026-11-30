@@ -70,7 +70,7 @@ describe('resolve: a lost fight', () => {
     expect(next.regions[spec.region].attempts).toBe(1);
     expect(next.day).toBe(9);
     expect(next.status).toBe('active');
-    expect(next.stash).toEqual(w.stash);
+    expect(next.stash.rifle).toBe(0); // the two rifles taken into the fight are lost with it
   });
 
   it('keeps the game going while any region is held, even after losing on the last conquered one', () => {
