@@ -46,7 +46,7 @@ import { NO_ART, createArt, createPlanetArt, type Art, type PlanetArt } from './
 import { CAMP_ART_DATA } from './art/camp.generated';
 import type { CampArtId } from './screens/campart';
 import { TITLE_ART_DATA } from './art/title.generated';
-import type { TitleArtId } from './screens/titleart';
+import { scenePainting, type TitleArtId } from './screens/titleart';
 import { PLANET_ART_DATA } from './art/planet.generated';
 import { STORY_EQUIPMENT_BACK, drawPlanet, planetHit, storyEquipmentBackHit } from './screens/planet';
 import { baseHit, drawBase } from './screens/base';
@@ -684,10 +684,11 @@ export class App {
     const w = this.story;
     if (!p || !w) return null;
     const line = shownLine(p);
-    if (line) return { speaker: speakerFor(w, line), text: line.text, choices: null, skippable: true };
+    const painting = scenePainting(p.scene.id);
+    if (line) return { speaker: speakerFor(w, line), text: line.text, choices: null, skippable: true, painting };
     const last = p.scene.lines[p.scene.lines.length - 1];
     const choice = p.scene.choice;
-    return { speaker: speakerFor(w, last), text: '', choices: choice ? [choice[0].label, choice[1].label] : null, skippable: false };
+    return { speaker: speakerFor(w, last), text: '', choices: choice ? [choice[0].label, choice[1].label] : null, skippable: false, painting };
   }
 
   /** The soldier card or the building info box over the panel or the squad step, when one is open. */
@@ -1418,7 +1419,7 @@ export class App {
     }
     if (this.screen === 'scene') {
       const v = this.sceneView();
-      if (v) this.inMenuSpace(ctx, () => drawScene(ctx, v));
+      if (v) this.inMenuSpace(ctx, () => drawScene(ctx, v, this.titleArt));
       return;
     }
     if (this.screen === 'difficulty') {
@@ -1463,7 +1464,7 @@ export class App {
         totalKills: w.soldiers.reduce((sum, r) => sum + r.kills, 0) + w.fallen.reduce((sum, f) => sum + f.kills, 0),
         survivors: w.soldiers.map((r) => r.name),
         fallen: w.fallen.map((f) => f.name),
-      }));
+      }, this.titleArt));
       return;
     }
     if (this.screen === 'end') {
@@ -1476,7 +1477,7 @@ export class App {
         totalKills: totalKills(c) + c.fallen.reduce((sum, f) => sum + f.kills, 0),
         survivors: c.roster.map((r) => r.name),
         fallen: c.fallen.map((f) => f.name),
-      }));
+      }, this.titleArt));
       return;
     }
     const c = this.controller;

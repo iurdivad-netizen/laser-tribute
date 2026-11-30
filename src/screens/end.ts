@@ -1,8 +1,9 @@
+import { NO_ART, type Art } from '../art/planetimages';
 import type { Mode } from '../core/campaign';
-import { VIEW } from '../render/layout';
 import { ADVANCE } from '../ui/font';
 import { UI, drawButton, drawFrame } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
+import { drawBackdrop, type TitleArtId } from './titleart';
 
 export interface EndView {
   /** Which game just ended; the heading says so. Defaults to the campaign. */
@@ -28,9 +29,8 @@ export function endHit(px: number, py: number, slop = 0): 'new' | null {
   return px >= b.x - slop && px < b.x + b.w + slop && py >= b.y - slop && py < b.y + b.h + slop ? 'new' : null;
 }
 
-export function drawCampaignEnd(ctx: CanvasRenderingContext2D, v: EndView): void {
-  ctx.fillStyle = UI.black;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+export function drawCampaignEnd(ctx: CanvasRenderingContext2D, v: EndView, art: Art<TitleArtId> = NO_ART): void {
+  drawBackdrop(ctx, art, v.won ? 'story_victory' : 'story_defeat');
 
   const c = END.card;
   drawFrame(ctx, c.x, c.y, c.w, c.h, 'raised');
