@@ -6,13 +6,14 @@ import {
   LOADOUT, SQUAD_SIZE, attachmentPrice, gadgetPrice, loadoutCost, netSoldierCost, validateLoadout, weaponAllowed, weaponPrice,
   type Loadout,
 } from '../core/loadout';
+import { wrapText } from './scene';
 import { coverage, describeStash, emptyStash, throwableKey, type Stash } from '../core/stash';
 import type { GadgetId, ThrowableId, WeaponId } from '../core/types';
 import type { ItemRef } from '../core/world/iteminfo';
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type ButtonState } from '../ui/frame';
 import { textWidth } from '../ui/font';
-import { clipText, drawText } from '../ui/text';
+import { drawText } from '../ui/text';
 
 export type EquipmentHit =
   | { kind: 'weapon' | 'throwable' | 'minus' | 'plus' | 'clipMinus' | 'clipPlus' | 'gadget' | 'scope'; index: number }
@@ -28,6 +29,8 @@ export interface EquipmentView {
   level?: GearArg;
   /** Draw the small ? buttons that open an item's card (the story's fights); the labels move 6 px right to make room. */
   infoButtons?: boolean;
+  /** What the line listing the free gear starts with (the story: 'In the armory:'). */
+  stashHeading?: string;
 }
 
 export const DEFAULT_VIEW: EquipmentView = {
@@ -357,9 +360,11 @@ export function drawEquipment(
     } else {
       drawText(ctx, `P${i + 1}`, 8, y + 3, UI.text);
     }
+    // the story's standard-issue pistol costs nothing, which reads better as FREE
+    const tag = (free: boolean, price: number) => (free || (price === 0 && rules.market) ? 'FREE' : `${price}`);
     drawButton(
       ctx, { x: EQ.weapon.x, y, w: EQ.weapon.w, h: EQ.btnH },
-      `${WEAPONS[s.weapon].name} (${cover.weapon ? 'FREE' : weaponPrice(s.weapon, rules)})`,
+      `${WEAPONS[s.weapon].name} (${tag(cover.weapon, weaponPrice(s.weapon, rules))})`,
       buttonState(toggleBlockReason(l, i, view.budget, view.stash, level) === null, hot('weapon')),
     );
     drawButton(
@@ -384,12 +389,12 @@ export function drawEquipment(
     const g = s.gadget;
     drawButton(
       ctx, { x: EQ.gadget.x, y: cy, w: EQ.gadget.w, h: EQ.btnH },
-      g ? `${GADGETS[g].name.toUpperCase()} (${cover.gadget ? 'FREE' : gadgetPrice(g, rules)})` : 'NO GADGET',
+      g ? `${GADGETS[g].name.toUpperCase()} (${tag(cover.gadget, gadgetPrice(g, rules))})` : 'NO GADGET',
       buttonState(true, hot('gadget')),
     );
     drawButton(
       ctx, { x: EQ.scope.x, y: cy, w: EQ.scope.w, h: EQ.btnH },
-      s.attachment ? `SCOPE (${cover.attachment ? 'FREE' : attachmentPrice('scope', rules)})` : 'NO SCOPE',
+      s.attachment ? `SCOPE (${tag(cover.attachment, attachmentPrice('scope', rules))})` : 'NO SCOPE',
       buttonState(scopeBlockReason(l, i, view.budget, view.stash, level) === null, hot('scope')),
     );
     if (view.infoButtons) {
@@ -409,12 +414,13 @@ export function drawEquipment(
 
   const found = describeStash(view.stash);
   if (found) {
-    const line = `Found gear is free: ${found}`;
+    const heading = view.stashHeading ?? 'Found gear is free:';
+    const line = `${heading} ${found}`;
     if (textWidth(line) <= 440) {
       drawText(ctx, line, 20, 286, UI.green);
     } else {
-      drawText(ctx, 'Found gear is free:', 20, 286, UI.green);
-      drawText(ctx, clipText(found, 440), 20, 297, UI.green);
+      drawText(ctx, heading, 20, 286, UI.green);
+      wrapText(found, 440).slice(0, 3).forEach((row, i) => drawText(ctx, row, 20, 297 + i * 11, UI.green));
     }
   }
 

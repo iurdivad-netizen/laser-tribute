@@ -1,10 +1,9 @@
 import { ATTACHMENTS, GADGETS, THROWABLES, WEAPONS, WEAPON_IDS, THROWABLE_IDS, GADGET_IDS } from '../config';
-import type { GearKind, GearRules } from '../gear';
+import type { GearKind } from '../gear';
 import { unlocked } from '../gear';
-import { attachmentPrice, gadgetPrice, throwablePrice, weaponPrice } from '../loadout';
-import type { StashKey } from '../stash';
+import { throwableKey, type StashKey } from '../stash';
 import type { GadgetId, ThrowableId, WeaponId } from '../types';
-import { storyRulesOf } from './armory';
+import { marketPrice, salePrice, storyRulesOf } from './armory';
 import { BASE_RULES, NODES, nodeById, researchDays } from './base';
 import { rankFor } from '../ranks';
 import type { World } from './world';
@@ -64,7 +63,7 @@ type GearRef = Exclude<ItemRef, { kind: 'node' }>;
 const gearKind = (ref: GearRef): GearKind => (ref.kind === 'scope' ? 'attachment' : ref.kind);
 const idOf = (ref: GearRef): string => (ref.kind === 'scope' ? 'scope' : ref.id);
 
-/** The card for an item: its numbers from the config tables, its price, and (given the story world) whether it is owned or costs the premium. */
+/** The card for an item: its numbers from the config tables, then its base price or (in the story) its market and sale prices and research. */
 export function itemCard(ref: ItemRef, w: World | null): ItemCard {
   if (ref.kind === 'node') {
     const card = nodeCard(ref.id, w);
@@ -74,7 +73,6 @@ export function itemCard(ref: ItemRef, w: World | null): ItemCard {
   const rows: [string, string][] = [];
   let title: string;
   let base: number;
-  let paid: (rules: GearRules) => number;
   switch (ref.kind) {
     case 'weapon': {
       const d = WEAPONS[ref.id];
@@ -92,7 +90,6 @@ export function itemCard(ref: ItemRef, w: World | null): ItemCard {
       if (d.sight !== undefined) rows.push(['SIGHT', `${d.sight}`]);
       if (d.closePenalty) rows.push(['CLOSE', `x${d.closePenalty.multiplier} WITHIN ${d.closePenalty.within}`]);
       base = d.price;
-      paid = (rules) => weaponPrice(ref.id, rules);
       break;
     }
     case 'throwable': {
@@ -101,7 +98,6 @@ export function itemCard(ref: ItemRef, w: World | null): ItemCard {
       title = d.name.toUpperCase();
       rows.push(['AP', `${d.apCost}`], ['RANGE', `${d.range}`], ['BLAST', `${side}x${side}`], ['EFFECT', throwableEffect(ref.id)]);
       base = d.price;
-      paid = (rules) => throwablePrice({ throwable: ref.id }, rules);
       break;
     }
     case 'gadget': {
@@ -111,21 +107,23 @@ export function itemCard(ref: ItemRef, w: World | null): ItemCard {
       else if (ref.id === 'armour') rows.push(['DAMAGE', `-${GADGETS.armour.reductionPct}%`]);
       else rows.push(['AP', `${GADGETS.scanner.apCost}`], ['RADIUS', `${GADGETS.scanner.radius}`]);
       base = g.price;
-      paid = (rules) => gadgetPrice(ref.id, rules);
       break;
     }
     case 'scope': {
       title = 'SCOPE';
       rows.push(['ACCURACY', `+${pct(ATTACHMENTS.scope.accuracy)}`], ['CRIT', `+${pct(ATTACHMENTS.scope.crit)}`]);
       base = ATTACHMENTS.scope.price;
-      paid = (rules) => attachmentPrice('scope', rules);
       break;
     }
   }
-  rows.push(['PRICE', `${base}`]);
-  if (w) {
-    const rules = storyRulesOf(w);
-    rows.push(['STATUS', unlocked(rules, gearKind(ref), idOf(ref)) ? 'OWNED' : `PREMIUM ${paid(rules)} CR`]);
+  if (!w) rows.push(['PRICE', `${base}`]);
+  else if (idOf(ref) === 'pistol') rows.push(['MARKET', 'FREE'], ['STATUS', 'STANDARD ISSUE']);
+  else {
+    const key = ref.kind === 'throwable' ? throwableKey(ref.id) : (idOf(ref) as StashKey);
+    rows.push(
+      ['MARKET', `${marketPrice(w, key)}  SELL ${salePrice(key)}`],
+      ['STATUS', unlocked(storyRulesOf(w), gearKind(ref), idOf(ref)) ? 'RESEARCHED' : 'NOT RESEARCHED'],
+    );
   }
   return { title, rows, goodFor: GOOD_FOR[idOf(ref)] };
 }

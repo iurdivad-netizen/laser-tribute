@@ -23,7 +23,7 @@ import { REGIONS } from './core/world/planet';
 import {
   canAttack, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
 } from './core/world/world';
-import { ARMORY_KEYS, buy, sell, storyRulesOf } from './core/world/armory';
+import { ARMORY_KEYS, buy, missionPay, sell, settleGear, storyRulesOf } from './core/world/armory';
 import { BASE_RULES } from './core/world/base';
 import { autoSquad, deployed, fillSquad, hire, kitBudget, setSquad, startTraining } from './core/world/barracks';
 import { NODES } from './core/world/base';
@@ -64,7 +64,7 @@ import {
 } from './screens/comic';
 import { forward, pick, shownLine, skip, startPlay, type ScenePlay } from './sceneplay';
 import { choose, nextScene, see, speakerFor } from './core/world/story';
-import { drawResult, resultHit } from './screens/result';
+import { drawResult, gearLines, resultHit } from './screens/result';
 import { LEGACY_SIZE, computeLayout, type Layout } from './ui/layout';
 import { drawTitle, titleHit, type TitleView } from './screens/title';
 import { defaultCampaignStore, defaultLastMode, defaultSaveStore, type LastMode, type Save, type SaveStore } from './save';
@@ -138,6 +138,8 @@ export class App {
   promoted: string[] = [];
   /** What the squad recovered from the dead enemies after the last won mission, as text. */
   loot = '';
+  /** The story's result lines under the card; undefined after any other mission. */
+  private gear: string[] | undefined;
   /** Where the mission screen's rectangles are, and which part of the map is shown. */
   layout: Layout;
   camera: Camera;
@@ -499,13 +501,14 @@ export class App {
   private finishStoryMission(c: Controller, w: World, spec: MissionSpec): void {
     const fallenBefore = w.fallen.length;
     const rosterBefore = w.soldiers.map((s) => ({ name: s.name, kills: s.kills + s.trained }));
-    const stashBefore = w.stash;
     this.result = summarize(c.state);
+    const gear = settleGear(w, this.usedLoadout, c.state);
     const next = resolve(w, spec, c.state, this.usedLoadout, loadoutCost(this.usedLoadout, w.stash, storyRulesOf(w)));
     this.story = next;
     this.saveStory();
     this.promoted = promotions(rosterBefore, next.soldiers.map((s) => ({ name: s.name, kills: s.kills + s.trained })));
-    this.loot = c.state.status === 'won' ? this.lootText(stashBefore, c.state) : '';
+    this.loot = describeStash(gear.loot);
+    this.gear = gearLines(gear, c.state.status === 'won' ? missionPay(spec.type) : 0);
     this.fallenNow = next.fallen.slice(fallenBefore).map((f) => f.name);
     this.screen = 'result';
     this.wake();
@@ -1350,6 +1353,7 @@ export class App {
       }
       this.promoted = promotions(rosterBefore, this.campaign.roster);
       this.loot = c.state.status === 'won' ? this.lootText(stashBefore, c.state) : '';
+      this.gear = undefined;
       this.fallenNow = this.campaign.fallen.slice(fallenBefore).map((f) => f.name);
       this.screen = 'result';
       this.wake();
@@ -1400,6 +1404,7 @@ export class App {
         breakdown: `Credits ${w.credits}` + (squad.mercs > 0 ? `, loans ${squad.mercs} x ${BASE_RULES.mercFee}` : ''),
         soldiers: squad.roster.map((s) => ({ ...s, rank: rankFor(s.kills + (s.trained ?? 0)).name })),
         stash: w.stash,
+        stashHeading: 'In the armory:',
         level: storyRulesOf(w),
         infoButtons: true,
       };
@@ -1570,6 +1575,7 @@ export class App {
         nextBudget: (this.story ? this.story.status : this.campaign.status) === 'active' ? this.budget() : null,
         promoted: this.promoted,
         loot: this.loot,
+        gear: this.gear,
       }));
     }
   }

@@ -1,4 +1,4 @@
-import { unlocked, type GearKind } from '../src/core/gear';
+import { type GearKind } from '../src/core/gear';
 import { describe, expect, it } from 'vitest';
 import { ATTACHMENTS, GADGETS, GADGET_IDS, THROWABLES, THROWABLE_IDS, WEAPONS, WEAPON_IDS } from '../src/core/config';
 import { attachmentPrice, gadgetPrice, throwablePrice, weaponPrice } from '../src/core/loadout';
@@ -133,30 +133,30 @@ describe('the price status', () => {
     for (const ref of ALL_ITEMS) expect(value(ref, 'STATUS', null), JSON.stringify(ref)).toBeUndefined();
   });
 
-  it('says OWNED for the starting kit and the premium price for anything else', () => {
+  it('says RESEARCHED for the starting kit and NOT RESEARCHED for anything else', () => {
     const w = fresh();
-    for (const ref of [weapon('pistol'), weapon('rifle'), throwable('frag'), gadget('medkit')]) {
-      expect(value(ref, 'STATUS', w), JSON.stringify(ref)).toBe('OWNED');
+    expect(value(weapon('pistol'), 'STATUS', w)).toBe('STANDARD ISSUE');
+    for (const ref of [weapon('rifle'), throwable('frag'), gadget('medkit')]) {
+      expect(value(ref, 'STATUS', w), JSON.stringify(ref)).toBe('RESEARCHED');
     }
-    expect(value(weapon('sniper'), 'STATUS', w)).toBe('PREMIUM 120 CR');
-    expect(value(weapon('shotgun'), 'STATUS', w)).toBe('PREMIUM 66 CR');
+    expect(value(weapon('sniper'), 'STATUS', w)).toBe('NOT RESEARCHED');
+    expect(value(weapon('shotgun'), 'STATUS', w)).toBe('NOT RESEARCHED');
   });
 
-  it('turns to OWNED once researched, and always equals what the equipment screen charges', () => {
+  it('turns to RESEARCHED once researched, and always shows what the equipment screen charges', () => {
     const w = withResearch(['shotgun', 'scope']);
-    expect(value(weapon('shotgun'), 'STATUS', w)).toBe('OWNED');
-    expect(value(SCOPE, 'STATUS', w)).toBe('OWNED');
-    expect(value(weapon('smg'), 'STATUS', w)).toMatch(/^PREMIUM /);
+    expect(value(weapon('shotgun'), 'STATUS', w)).toBe('RESEARCHED');
+    expect(value(SCOPE, 'STATUS', w)).toBe('RESEARCHED');
+    expect(value(weapon('smg'), 'STATUS', w)).toBe('NOT RESEARCHED');
     for (const done of [[], ['shotgun', 'smoke', 'armour', 'scope']]) {
       const rules = storyGearRules(done);
       const world = withResearch(done);
-      const premium = (n: number) => `PREMIUM ${n} CR`;
-      const expectStatus = (ref: ItemRef, kind: GearKind, id: string, price: number) =>
-        expect(value(ref, 'STATUS', world), JSON.stringify(ref)).toBe(unlocked(rules, kind, id) ? 'OWNED' : premium(price));
-      for (const id of WEAPON_IDS) expectStatus(weapon(id), 'weapon', id, weaponPrice(id, rules));
-      for (const id of THROWABLE_IDS) expectStatus(throwable(id), 'throwable', id, throwablePrice({ throwable: id }, rules));
-      for (const id of GADGET_IDS) expectStatus(gadget(id), 'gadget', id, gadgetPrice(id, rules));
-      expectStatus(SCOPE, 'attachment', 'scope', attachmentPrice('scope', rules));
+      const expectPrice = (ref: ItemRef, price: number) =>
+        expect(value(ref, 'MARKET', world), JSON.stringify(ref)).toMatch(new RegExp(`^${price}  SELL \\d+$`));
+      for (const id of WEAPON_IDS) if (id !== 'pistol') expectPrice(weapon(id), weaponPrice(id, rules));
+      for (const id of THROWABLE_IDS) expectPrice(throwable(id), throwablePrice({ throwable: id }, rules));
+      for (const id of GADGET_IDS) expectPrice(gadget(id), gadgetPrice(id, rules));
+      expectPrice(SCOPE, attachmentPrice('scope', rules));
     }
   });
 });

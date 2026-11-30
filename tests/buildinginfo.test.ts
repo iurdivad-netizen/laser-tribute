@@ -56,8 +56,8 @@ describe('buildingInfo reads the live rules', () => {
     expect(text('barracks', withResearch(['beds1']))).toContain('4 OF 8');
   });
 
-  it('market: the premium', () => {
-    expect(text('market', fresh())).toContain('150%');
+  it('market: the price multiples', () => {
+    expect(text('market', fresh())).toContain('1.5X');
   });
 
   it('training: not built, then built with its cap and days', () => {

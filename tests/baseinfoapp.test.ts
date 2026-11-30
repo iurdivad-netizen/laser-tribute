@@ -126,7 +126,7 @@ describe('the soldier card in the field hospital', () => {
 
 describe('the building info boxes', () => {
   const TITLES: [string, string][] = [
-    ['lab', 'LAB'], ['barracks', 'BARRACKS'], ['market', 'MARKET'], ['training', 'TRAINING'], ['hospital', 'FIELD HOSPITAL'], ['wait', 'WAIT'],
+    ['lab', 'LAB'], ['barracks', 'BARRACKS'], ['market', 'ARMORY'], ['training', 'TRAINING'], ['hospital', 'FIELD HOSPITAL'], ['wait', 'WAIT'],
   ];
   it.each(TITLES)('INFO on the %s panel opens its box, and a click or Escape closes it', (id, title) => {
     const s = setup();

@@ -69,11 +69,11 @@ describe('the item card from the armory and the Lab', () => {
     s.click(s.nameOf(1)); // the shotgun, the second armory row
     expect(s.priv().cardItem).toEqual({ kind: 'weapon', id: 'shotgun' });
     expect(s.texts()).toContain(SHOTGUN);
-    expect(s.texts()).toContain('PRICE');
+    expect(s.texts()).toContain('MARKET');
     expect(s.priv().cardItem).not.toBeNull();
     s.click(NOWHERE);
     expect(s.priv().cardItem).toBeNull();
-    expect(s.texts()).not.toContain('PRICE');
+    expect(s.texts()).not.toContain('MARKET');
     expect(s.app.screen).toBe('panel');
   });
 
@@ -123,7 +123,7 @@ describe('the item card on the equipment screen', () => {
     s.click(rect(s, 'weapon'));
     const weapon = loadoutOf(s)[0].weapon;
     expect(s.priv().cardItem).toEqual({ kind: 'weapon', id: weapon });
-    expect(s.texts()).toContain('PRICE');
+    expect(s.texts()).toContain('MARKET');
     s.click(NOWHERE);
     expect(s.priv().cardItem).toBeNull();
     expect(s.app.screen).toBe('equipment');

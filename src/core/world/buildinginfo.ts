@@ -35,15 +35,17 @@ export function buildingInfo(id: InfoId, w: World): BuildingInfo {
           'More beds come from the Barracks projects in the lab.',
         ],
       };
-    case 'market':
+    case 'market': {
+      const { durable, consumable, sale } = BASE_RULES.prices;
       return {
-        title: 'MARKET',
+        title: 'ARMORY',
         lines: [
-          'Gear you have not researched can still be bought on the equipment screen.',
-          `It costs ${pct(BASE_RULES.prices.consumable[1])}% of its normal price until the lab researches it.`,
-          'Researching an item removes the extra cost for good.',
+          `Researched weapons, armour and scopes cost ${durable[0]}x their base price and supplies ${consumable[0]}x; unresearched ${durable[1]}x and ${consumable[1]}x. The armory buys at ${sale}x.`,
+          'Gear you do not use stays here. A won fight brings it back; a lost one means what the squad took is lost.',
+          'What does not fit is sold automatically, cheapest first.',
         ],
       };
+    }
     case 'training': {
       const level = levels.training;
       return {
