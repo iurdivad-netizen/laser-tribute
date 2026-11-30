@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { HAND_IMAGES } from './hand-images.mjs';
 
-export const SIDES = ['squad', 'enemy'];
+/** The squad, the plain enemy, then one look per enemy role. */
+export const SIDES = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper'];
 export const VIEWS = ['n', 'ne', 'e', 'se', 's'];
 const EXPECTED_WIDTH = 16;
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -80,7 +81,7 @@ export function decodePng(bytes) {
 
 const hex2 = (n) => n.toString(16).padStart(2, '0');
 
-/** The five views of both sides, cropped to one width and with every view's feet on the bottom row. */
+/** The five views of every side, cropped to one width and with every view's feet on the bottom row. */
 export function buildFigureData(dir) {
   const images = {};
   let x0 = Infinity;
@@ -150,7 +151,7 @@ export function renderModule(data) {
     `export const FIGURE_WIDTH = ${data.width};`,
     `export const FIGURE_HEIGHT = ${data.height};`,
     '',
-    "export const FIGURE_DATA: Record<'squad' | 'enemy', { palette: string[]; views: Record<'n' | 'ne' | 'e' | 'se' | 's', string[]> }> =",
+    `export const FIGURE_DATA: Record<${SIDES.map((s) => `'${s}'`).join(' | ')}, { palette: string[]; views: Record<'n' | 'ne' | 'e' | 'se' | 's', string[]> }> =`,
     `${JSON.stringify(data.sides, null, 2)};`,
     '',
   ].join('\n');

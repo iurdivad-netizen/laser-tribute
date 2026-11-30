@@ -7,6 +7,19 @@ The soldier and enemy figures in `src/art/figures.generated.ts` are converted fr
 - `enemy/`: character "Laser Tribute Enemy 32", id `69bb7c81-d0e2-4243-8b26-3e4addeb32d3`, generated 2026-10-07. Prompt: enemy soldier in a dark red uniform with a black cap and a dark red vest, arms at the sides, no weapon, chunky retro squad game sprite.
 - File names are the views the game uses: n, ne, e, se, s (PixelLab north, north-east, east, south-east, south). West-side facings are mirrors made in the game.
 
+## Enemy roles (2026-11-30)
+
+One figure per enemy role, same settings as above, 1 generation each (trial bonus), one attempt each. Every prompt starts as a dark red enemy soldier and ends with "arms at the sides, no weapon, chunky retro squad game sprite".
+
+| Folder | Character id | What the prompt adds |
+|---|---|---|
+| `officer/` | `79a26218-7fe6-43a1-a9e7-52ccd96da1b8` | black peaked officer cap with a gold band, gold shoulder epaulettes |
+| `rusher/` | `e57e9081-7608-4ecc-899b-ef620edac58f` | orange bandana and orange shoulder pads |
+| `flanker/` | `a4b3f1c1-d82d-4321-83d7-47f3fdc56b9e` | purple hood and scarf |
+| `sniper/` | `7601e5ab-854f-437c-9fb4-adc096a0954e` | dark olive hood and cyan goggles (the hood came out red) |
+
+`rusher/se.png` is moved 1 px to the right after download: the converter needs all figures within one 16 px wide box.
+
 ## Stage 2 (2026-10-08)
 
 - `tiles/wall.png`: PixelLab top-down tileset id `1b08e4ca-a47c-4521-8d0e-995b68c071ee` (standard mode, 16 px, high top-down, medium detail, flat shading, single colour outline, lower "dark worn metal floor panels with faint seams", upper "grey brick wall, seen from above"); the all-upper tile. Terms: https://pixellab.ai/termsofservice

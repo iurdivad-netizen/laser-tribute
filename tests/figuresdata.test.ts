@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildFigureData, renderModule } from '../scripts/figures-lib.mjs';
 import { FIGURE_DATA, FIGURE_HEIGHT, FIGURE_WIDTH } from '../src/art/figures.generated';
 
-const SIDES = ['squad', 'enemy'] as const;
+const SIDES = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper'] as const;
 const VIEWS = ['n', 'ne', 'e', 'se', 's'] as const;
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 

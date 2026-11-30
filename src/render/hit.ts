@@ -30,7 +30,7 @@ export function unitAtScreen(
     const lx = Math.floor(wx - u.pos.x * T);
     const ly = Math.floor(wy - (u.pos.y * T - RISE));
     if (lx < 0 || ly < 0 || lx >= FIGURE_W || ly >= FIGURE_H) continue;
-    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon);
+    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role);
     if (figureMask(figure, flip)[ly * FIGURE_W + lx] === 1) return u;
   }
   return null;
