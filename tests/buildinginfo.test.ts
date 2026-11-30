@@ -7,7 +7,7 @@ import { unsupportedChars } from '../src/ui/font';
 
 const IDS: InfoId[] = ['lab', 'market', 'barracks', 'training', 'hospital', 'wait'];
 const fresh = () => newWorld(1, 'calm');
-const withResearch = (done: string[]): World => ({ ...fresh(), research: { done, active: null } });
+const withResearch = (done: string[]): World => ({ ...fresh(), research: { done, active: null, studied: [] } });
 const text = (id: InfoId, w: World): string => buildingInfo(id, w).lines.join(' ').toUpperCase();
 
 /** Greedy wrap by characters, as the box wraps by pixels (a glyph is 6 px: 64 characters fit about 380 px). */
@@ -56,8 +56,8 @@ describe('buildingInfo reads the live rules', () => {
     expect(text('barracks', withResearch(['beds1']))).toContain('4 OF 8');
   });
 
-  it('market: the premium', () => {
-    expect(text('market', fresh())).toContain('150%');
+  it('market: the price multiples', () => {
+    expect(text('market', fresh())).toContain('1.5X');
   });
 
   it('training: not built, then built with its cap and days', () => {

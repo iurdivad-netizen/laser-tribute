@@ -56,13 +56,13 @@ describe('soldierStats rows', () => {
   it('shows the training cap only once the facility is built, and says when the soldier is at it', () => {
     const none = soldierStats(soldier(0, 0), fresh());
     expect(value(none.rows, 'TRAIN CAP')).toBeUndefined();
-    const built: World = { ...fresh(), research: { done: ['training1'], active: null } };
+    const built: World = { ...fresh(), research: { done: ['training1'], active: null, studied: [] } };
     expect(value(soldierStats(soldier(0, 0), built).rows, 'TRAIN CAP')).toBe('2');
     expect(value(soldierStats(soldier(1, 1), built).rows, 'TRAIN CAP')).toBe('AT CAP');
   });
 
   it('ends with the kit note, and keeps every label and value short and supported', () => {
-    const w: World = { ...fresh(), research: { done: ['training3'], active: null } };
+    const w: World = { ...fresh(), research: { done: ['training3'], active: null, studied: [] } };
     for (const s of [soldier(0, 0), soldier(9999, 9999, 'wounded', 30), soldier(4, 1, 'training', 4)]) {
       const stats = soldierStats({ ...s, name: 'Lindqvist 12' }, w);
       expect(stats.note).toBe('KIT IS CHOSEN BEFORE EACH FIGHT');

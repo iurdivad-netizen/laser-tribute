@@ -12,7 +12,7 @@ import { defaultLoadout, fitLoadout, loadoutCost, validateLoadout, type Loadout 
 import { MISSIONS, createMission, type MissionDef } from './core/missions';
 import { addStash, capStash, lootFrom } from './core/loot';
 import { promotions, rankFor } from './core/ranks';
-import { STASH_KEYS, describeStash, nextStash } from './core/stash';
+import { describeStash, nextStash, stashOf } from './core/stash';
 import { summarize, type MissionResult } from './core/result';
 import { unitAt } from './core/geometry';
 import type { GameState, Pos, Unit } from './core/types';
@@ -21,9 +21,10 @@ import type { Stash } from './core/stash';
 import type { DifficultyId } from './core/world/difficulty';
 import { REGIONS } from './core/world/planet';
 import {
-  canAttack, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, wait, type MissionSpec, type World,
+  canAttack, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
 } from './core/world/world';
-import { BASE_RULES, storyGearRules } from './core/world/base';
+import { ARMORY_KEYS, BUILD_KEYS, buy, missionPay, sell, settleGear, startBuild, storyRulesOf, study } from './core/world/armory';
+import { BASE_RULES } from './core/world/base';
 import { autoSquad, deployed, fillSquad, hire, kitBudget, setSquad, startTraining } from './core/world/barracks';
 import { NODES } from './core/world/base';
 import { startResearch } from './core/world/research';
@@ -50,10 +51,10 @@ import { scenePainting, type TitleArtId } from './screens/titleart';
 import { PLANET_ART_DATA } from './art/planet.generated';
 import { STORY_EQUIPMENT_BACK, drawPlanet, planetHit, storyEquipmentBackHit } from './screens/planet';
 import { baseHit, drawBase } from './screens/base';
-import { drawPanel, panelAction, panelHit, panelItem, panelSoldier, type PanelId } from './screens/basepanels';
+import { drawPanel, isArmory, keyName, panelAction, panelAltAction, panelHit, panelItem, panelSoldier, type PanelId } from './screens/basepanels';
 import { drawInfoBox, drawItemCard, drawSoldierCard } from './screens/baseinfo';
 import { itemCard, type ItemRef } from './core/world/iteminfo';
-import { buildingInfo } from './core/world/buildinginfo';
+import { buildingInfo, type InfoId } from './core/world/buildinginfo';
 import { soldierStats } from './core/world/soldierinfo';
 import { drawSquad, squadHit } from './screens/squad';
 import { drawScene, sceneHit, type SceneView } from './screens/scene';
@@ -63,7 +64,7 @@ import {
 } from './screens/comic';
 import { forward, pick, shownLine, skip, startPlay, type ScenePlay } from './sceneplay';
 import { choose, nextScene, see, speakerFor } from './core/world/story';
-import { drawResult, resultHit } from './screens/result';
+import { drawResult, gearLines, resultHit } from './screens/result';
 import { LEGACY_SIZE, computeLayout, type Layout } from './ui/layout';
 import { drawTitle, titleHit, type TitleView } from './screens/title';
 import { defaultCampaignStore, defaultLastMode, defaultSaveStore, type LastMode, type Save, type SaveStore } from './save';
@@ -137,6 +138,8 @@ export class App {
   promoted: string[] = [];
   /** What the squad recovered from the dead enemies after the last won mission, as text. */
   loot = '';
+  /** The story's result lines under the card; undefined after any other mission. */
+  private gear: string[] | undefined;
   /** Where the mission screen's rectangles are, and which part of the map is shown. */
   layout: Layout;
   camera: Camera;
@@ -404,7 +407,7 @@ export class App {
   }
 
   private gearLevel(): GearArg {
-    return this.story ? storyGearRules(this.story.research.done) : levelOf(this.campaign);
+    return this.story ? storyRulesOf(this.story) : levelOf(this.campaign);
   }
 
   private startMission(): void {
@@ -465,7 +468,7 @@ export class App {
   private startStoryMission(w: World, spec: MissionSpec): void {
     const def = this.generate(spec.type, spec.variation, spec.difficulty, true);
     const state = this.createMission(
-      def, spec.seed, deployed(w).roster, this.loadout, kitBudget(w), w.stash, storyGearRules(w.research.done), spec.enemyLevel,
+      def, spec.seed, deployed(w).roster, this.loadout, kitBudget(w), w.stash, storyRulesOf(w), spec.enemyLevel,
     );
     this.usedLoadout = this.loadout;
     this.controller = new Controller(state, createUiState('p1'), this.newEffects(), this.sound);
@@ -485,7 +488,7 @@ export class App {
     const w = this.story;
     if (!w) return;
     if (w.status === 'active') {
-      const loadout = fitLoadout(this.loadout, kitBudget(w), w.stash, storyGearRules(w.research.done));
+      const loadout = fitLoadout(this.loadout, kitBudget(w), w.stash, storyRulesOf(w));
       this.storyStore?.save(w, loadout);
       this.storySave = { world: w, loadout };
     } else {
@@ -498,13 +501,14 @@ export class App {
   private finishStoryMission(c: Controller, w: World, spec: MissionSpec): void {
     const fallenBefore = w.fallen.length;
     const rosterBefore = w.soldiers.map((s) => ({ name: s.name, kills: s.kills + s.trained }));
-    const stashBefore = w.stash;
     this.result = summarize(c.state);
-    const next = resolve(w, spec, c.state, this.usedLoadout, loadoutCost(this.usedLoadout, w.stash, storyGearRules(w.research.done)));
+    const gear = settleGear(w, this.usedLoadout, c.state);
+    const next = resolve(w, spec, c.state, this.usedLoadout, loadoutCost(this.usedLoadout, w.stash, storyRulesOf(w)));
     this.story = next;
     this.saveStory();
     this.promoted = promotions(rosterBefore, next.soldiers.map((s) => ({ name: s.name, kills: s.kills + s.trained })));
-    this.loot = c.state.status === 'won' ? this.lootText(stashBefore, c.state) : '';
+    this.loot = describeStash(gear.loot);
+    this.gear = gearLines(gear, c.state.status === 'won' ? missionPay(spec.type) : 0);
     this.fallenNow = next.fallen.slice(fallenBefore).map((f) => f.name);
     this.screen = 'result';
     this.wake();
@@ -538,7 +542,7 @@ export class App {
     this.newArmedUntil = 0;
     if (save) {
       this.story = save.world;
-      this.loadout = fitLoadout(save.loadout, kitBudget(save.world), save.world.stash, storyGearRules(save.world.research.done));
+      this.loadout = fitLoadout(save.loadout, kitBudget(save.world), save.world.stash, storyRulesOf(save.world));
       this.selectedRegion = null;
       this.planetNotice = '';
       this.pendingSpec = null;
@@ -577,10 +581,12 @@ export class App {
       this.sound.play('click', 0.9);
     } else if (canVisit(w, id)) {
       const next = visit(w, id);
-      const gained = STASH_KEYS.filter((k) => next.stash[k] > w.stash[k]);
-      this.planetNotice = w.regions[id].holder === 'neutral'
-        ? `${REGIONS[id].name} joins you.`
-        : gained.length > 0 ? `Found 1 ${gained[0]}.` : 'Found supplies (stash full).';
+      if (w.regions[id].holder === 'neutral') this.planetNotice = `${REGIONS[id].name} joins you.`;
+      else {
+        const { found, sold, credits } = visitFind(w, id);
+        this.planetNotice = `Found ${describeStash(stashOf({ [found]: 1 }))}.`
+          + (credits > 0 ? ` Sold ${describeStash(sold)} (+${credits}).` : '');
+      }
       this.story = next;
       this.saveStory();
       this.afterTimePassed();
@@ -615,7 +621,7 @@ export class App {
     if (!w) return;
     this.closeInfo();
     this.story = setSquad(w, this.squadPicked.filter((n) => w.soldiers.some((s) => s.name === n && s.status === 'ready')));
-    this.loadout = fitLoadout(this.loadout, kitBudget(this.story), this.story.stash, storyGearRules(this.story.research.done));
+    this.loadout = fitLoadout(this.loadout, kitBudget(this.story), this.story.stash, storyRulesOf(this.story));
     this.screen = 'equipment';
     this.hover = null;
     this.lock();
@@ -741,7 +747,7 @@ export class App {
     const soldier = this.cardName !== null ? w.soldiers.find((x) => x.name === this.cardName) : undefined;
     if (this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, w));
     else if (soldier) drawSoldierCard(ctx, soldierStats(soldier, w));
-    else if (this.infoOpen && this.screen === 'panel') drawInfoBox(ctx, buildingInfo(this.panelId, w));
+    else if (this.infoOpen && this.screen === 'panel') drawInfoBox(ctx, buildingInfo(isArmory(this.panelId) ? 'market' : this.panelId as InfoId, w));
   }
 
   /** Time passed outside a fight (a visit, a wait): if the planet fell in the meantime the story is over. */
@@ -752,22 +758,34 @@ export class App {
     }
   }
 
-  /** The panel's action button: research, hire, train or wait; every success is saved. */
-  private doPanelAction(): void {
+  /** A panel's action button (research, buy, sell, hire, train or wait) or, with `alt`, STUDY; every success is saved. */
+  private doPanelAction(alt = false): void {
     const w = this.story;
     if (!w) return;
-    const label = panelAction(this.panelId, w, this.panelSelected);
+    const label = (alt ? panelAltAction : panelAction)(this.panelId, w, this.panelSelected);
     if (!label) return;
     const sel = this.panelSelected;
     let next: World = w;
     let notice = '';
-    if (this.panelId === 'lab' && sel !== null) {
+    if (alt && sel !== null) {
+      next = study(w, ARMORY_KEYS[sel]);
+      notice = `Studied ${keyName(ARMORY_KEYS[sel])}.`;
+    } else if (this.panelId === 'lab' && sel !== null) {
       next = startResearch(w, NODES[sel].id);
       notice = `Researching ${NODES[sel].name}.`;
     } else if (this.panelId === 'hospital') {
       const node = NODES.find((n) => n.id === `hospital${w.research.done.filter((d) => d.startsWith('hospital')).length + 1}`)!;
       next = startResearch(w, node.id);
       notice = `Researching ${node.name}.`;
+    } else if (this.panelId === 'stock' && sel !== null) {
+      next = sell(w, ARMORY_KEYS[sel]);
+      notice = `Sold ${keyName(ARMORY_KEYS[sel])}.`;
+    } else if (this.panelId === 'market' && sel !== null) {
+      next = buy(w, ARMORY_KEYS[sel]);
+      notice = `Bought ${keyName(ARMORY_KEYS[sel])}.`;
+    } else if (this.panelId === 'build' && sel !== null) {
+      next = startBuild(w, BUILD_KEYS[sel]);
+      notice = `Building ${keyName(BUILD_KEYS[sel])}.`;
     } else if (this.panelId === 'barracks') {
       next = hire(w);
       notice = `Hired ${next.soldiers[next.soldiers.length - 1].name}.`;
@@ -992,7 +1010,7 @@ export class App {
       case 'base': {
         const hit = baseHit(mp.x, mp.y, pointer === 'touch' ? 5 : 0);
         if (hit === 'planet') this.backToPlanet();
-        else if (hit) this.openPanel(hit);
+        else if (hit) this.openPanel(hit === 'market' ? 'stock' : hit);
         return;
       }
       case 'panel': {
@@ -1020,7 +1038,8 @@ export class App {
           this.panelSelected = hit.index;
           this.baseNotice = '';
           this.sound.play('click', 0.9);
-        } else if (hit.kind === 'act') this.doPanelAction();
+        } else if (hit.kind === 'tab') this.openPanel(hit.view);
+        else if (hit.kind === 'act' || hit.kind === 'alt') this.doPanelAction(hit.kind === 'alt');
         else if (hit.kind === 'back') this.backToBase();
         else if (hit.kind === 'next') this.panelPage += 1;
         else this.panelPage = Math.max(0, this.panelPage - 1);
@@ -1341,6 +1360,7 @@ export class App {
       }
       this.promoted = promotions(rosterBefore, this.campaign.roster);
       this.loot = c.state.status === 'won' ? this.lootText(stashBefore, c.state) : '';
+      this.gear = undefined;
       this.fallenNow = this.campaign.fallen.slice(fallenBefore).map((f) => f.name);
       this.screen = 'result';
       this.wake();
@@ -1391,7 +1411,8 @@ export class App {
         breakdown: `Credits ${w.credits}` + (squad.mercs > 0 ? `, loans ${squad.mercs} x ${BASE_RULES.mercFee}` : ''),
         soldiers: squad.roster.map((s) => ({ ...s, rank: rankFor(s.kills + (s.trained ?? 0)).name })),
         stash: w.stash,
-        level: storyGearRules(w.research.done),
+        stashHeading: 'In the armory:',
+        level: storyRulesOf(w),
         infoButtons: true,
       };
     }
@@ -1561,6 +1582,7 @@ export class App {
         nextBudget: (this.story ? this.story.status : this.campaign.status) === 'active' ? this.budget() : null,
         promoted: this.promoted,
         loot: this.loot,
+        gear: this.gear,
       }));
     }
   }

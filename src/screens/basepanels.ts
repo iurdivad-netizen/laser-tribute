@@ -1,17 +1,21 @@
 import { faceImage } from './faces';
 import { NAME_W } from './baseinfo';
-import { itemOfNode, type ItemRef } from '../core/world/iteminfo';
+import { itemCard, itemOfKey, itemOfNode, type ItemRef } from '../core/world/iteminfo';
 import { rankFor, rankShort } from '../core/ranks';
-import { attachmentPrice, gadgetPrice, throwablePrice, weaponPrice } from '../core/loadout';
-import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchDays, type ResearchNode } from '../core/world/base';
+import type { StashKey } from '../core/stash';
+import {
+  ARMORY_KEYS, BUILD_DAYS, BUILD_KEYS, alliedDiscount, buildPrice, canBuild, canBuy, canSell, canStudy, isResearched, marketPrice, salePrice,
+  weaponCount, weaponSlots,
+} from '../core/world/armory';
+import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchCost, researchDays, type ResearchNode } from '../core/world/base';
 import { canHire, canTrain } from '../core/world/barracks';
-import { canResearch } from '../core/world/research';
-import { incomePerDay, type PoolSoldier, type World } from '../core/world/world';
+import { canResearch, needsMet } from '../core/world/research';
+import { netIncomePerDay, wagesPerDay, type PoolSoldier, type World } from '../core/world/world';
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
 
-export type PanelId = 'lab' | 'market' | 'barracks' | 'training' | 'hospital' | 'wait';
+export type PanelId = 'lab' | 'stock' | 'market' | 'build' | 'barracks' | 'training' | 'hospital' | 'wait';
 
 export interface PanelRow {
   label: string;
@@ -27,25 +31,32 @@ export const PANEL = {
   prev: { x: 18, y: 292, w: 70, h: 20 },
   next: { x: 96, y: 292, w: 70, h: 20 },
   act: { x: 18, y: 340, w: 200, h: 28 },
+  /** The stock view shares the action button's width with STUDY. */
+  actNarrow: { x: 18, y: 340, w: 98, h: 28 },
+  alt: { x: 120, y: 340, w: 98, h: 28 },
   back: { x: 262, y: 340, w: 200, h: 28 },
   /** The INFO button in the header: it explains the building. */
   info: { x: 326, y: 5, w: 70, h: 20 },
+  /** The armory's two views, in the header. */
+  tabs: { stock: { x: 90, y: 5, w: 70, h: 20 }, market: { x: 166, y: 5, w: 70, h: 20 }, build: { x: 242, y: 5, w: 70, h: 20 } },
 } as const;
 
-export type PanelHit = { kind: 'row'; index: number } | { kind: 'name'; index: number } | { kind: 'info' } | { kind: 'act' } | { kind: 'back' } | { kind: 'prev' } | { kind: 'next' };
+const TABS = [['stock', 'STOCK'], ['market', 'BUY'], ['build', 'BUILD']] as const;
+
+export const isArmory = (id: PanelId): boolean => TABS.some(([view]) => view === id);
+
+export type PanelHit = { kind: 'row'; index: number } | { kind: 'name'; index: number } | { kind: 'info' } | { kind: 'act' } | { kind: 'alt' } | { kind: 'back' } | { kind: 'prev' } | { kind: 'next' } | { kind: 'tab'; view: PanelId };
 
 const TITLE: Record<PanelId, string> = {
-  lab: 'LAB: RESEARCH', market: 'MARKET: WHAT GEAR COSTS', barracks: 'BARRACKS', training: 'TRAINING', hospital: 'FIELD HOSPITAL', wait: 'WAIT',
+  lab: 'LAB: RESEARCH', stock: 'ARMORY', market: 'ARMORY', build: 'ARMORY', barracks: 'BARRACKS', training: 'TRAINING', hospital: 'FIELD HOSPITAL', wait: 'WAIT',
 };
 
-const isGear = (n: ResearchNode): boolean => Boolean(n.gives.weapon || n.gives.throwable || n.gives.gadget || n.gives.attachment);
-
-function basePrice(n: ResearchNode): number {
-  const g = n.gives;
-  if (g.weapon) return weaponPrice(g.weapon);
-  if (g.throwable) return throwablePrice({ throwable: g.throwable });
-  if (g.gadget) return gadgetPrice(g.gadget);
-  return attachmentPrice(g.attachment!);
+/** An item's name: what the armory rows and notices call it. */
+export function keyName(key: StashKey): string {
+  const item = itemOfKey(key);
+  if (!item) return 'Spare clip';
+  const title = itemCard(item, null).title;
+  return title.charAt(0) + title.slice(1).toLowerCase();
 }
 
 const soldierLabel = (s: World['soldiers'][number]): string =>
@@ -70,24 +81,38 @@ export function panelRows(id: PanelId, w: World): PanelRow[] {
   switch (id) {
     case 'lab':
       return NODES.map((n) => {
+        const { studied } = w.research;
         let detail: string;
         if (done.includes(n.id)) detail = 'DONE';
         else if (w.research.active?.node === n.id) detail = `IN PROGRESS ${w.research.active.daysLeft}D`;
         else {
-          const missing = n.needs.find((d) => !done.includes(d));
-          detail = missing ? `NEEDS ${nodeById(missing)!.name.toUpperCase()}` : `${n.cost} CR  ${researchDays(n, done)}D`;
+          const missing = needsMet(w, n) ? undefined : n.needs.find((d) => !done.includes(d));
+          detail = missing
+            ? `NEEDS ${nodeById(missing)!.name.toUpperCase()}`
+            : `${researchCost(n, studied)} CR  ${researchDays(n, done, studied)}D`;
         }
+        if (studied.includes(n.id) && !done.includes(n.id)) detail += '  STUDIED';
         return { label: n.name.toUpperCase(), detail, enabled: canResearch(w, n.id) };
       });
+    case 'stock':
+      return ARMORY_KEYS.map((key) => ({
+        label: keyName(key).toUpperCase(),
+        detail: `HAVE ${w.stash[key]}  SELL ${salePrice(key)}`,
+        enabled: canSell(w, key),
+      }));
     case 'market':
-      return NODES.filter(isGear).map((n) => {
-        const base = basePrice(n);
-        const premium = Math.max(1, Math.round(base * BASE_RULES.premium));
-        return {
-          label: n.name.toUpperCase(),
-          detail: done.includes(n.id) ? 'OWNED' : `BASE ${base}   MARKET ${premium}`,
-          enabled: true,
-        };
+      return ARMORY_KEYS.map((key) => ({
+        label: keyName(key).toUpperCase(),
+        detail: `PRICE ${marketPrice(w, key)}  HAVE ${w.stash[key]}`,
+        enabled: canBuy(w, key),
+      }));
+    case 'build':
+      return BUILD_KEYS.map((key) => {
+        const job = w.production;
+        let detail = `COST ${buildPrice(key)}  ${BUILD_DAYS[key]}D`;
+        if (job?.item === key) detail = `BUILDING ${job.daysLeft}D`;
+        else if (!isResearched(w, key)) detail = 'NEEDS RESEARCH';
+        return { label: keyName(key).toUpperCase(), detail, enabled: canBuild(w, key) };
       });
     case 'barracks':
       return w.soldiers.map((s) => ({
@@ -123,7 +148,7 @@ export function panelRows(id: PanelId, w: World): PanelRow[] {
     case 'wait':
       return BASE_RULES.waitOptions.map((d) => ({
         label: d === 1 ? 'WAIT 1 DAY' : `WAIT ${d} DAYS`,
-        detail: `INCOME +${incomePerDay(w) * d}`,
+        detail: `INCOME +${netIncomePerDay(w) * d}`,
         enabled: w.status === 'active',
       }));
   }
@@ -135,7 +160,9 @@ export function panelAction(id: PanelId, w: World, selected: number | null): str
   const row = selected !== null ? rows[selected] : undefined;
   switch (id) {
     case 'lab': return row?.enabled ? 'START' : null;
-    case 'market': return null;
+    case 'stock': return row?.enabled ? 'SELL' : null;
+    case 'market': return row?.enabled ? 'BUY' : null;
+    case 'build': return row?.enabled ? 'BUILD' : null;
     case 'barracks': return canHire(w) ? 'HIRE' : null;
     case 'training': return row?.enabled ? 'TRAIN' : null;
     case 'hospital': {
@@ -148,16 +175,24 @@ export function panelAction(id: PanelId, w: World, selected: number | null): str
   }
 }
 
+/** The stock view's second button for the selected item, or null when it cannot be studied. */
+export function panelAltAction(id: PanelId, w: World, selected: number | null): 'STUDY' | null {
+  const key = selected !== null ? ARMORY_KEYS[selected] : undefined;
+  return id === 'stock' && key && canStudy(w, key) ? 'STUDY' : null;
+}
+
+const actButton = (id: PanelId): Rect => (id === 'stock' ? PANEL.actNarrow : PANEL.act);
+
 const inside = (b: Rect, px: number, py: number, slop: number): boolean =>
   px >= b.x - slop && px < b.x + b.w + slop && py >= b.y - slop && py < b.y + b.h + slop;
 
 const pages = (count: number): number => Math.max(1, Math.ceil(count / PANEL_PAGE));
 
-/** The item a Market or Lab row shows (its absolute row index), the research node for a Lab upgrade row, or null past the last row and on every other panel. */
+/** The item an armory or Lab row shows (its absolute row index), the research node for a Lab upgrade row, or null for the spare clip, past the last row and on every other panel. */
 export function panelItem(id: PanelId, index: number): ItemRef | null {
-  if (id === 'market') {
-    const node = NODES.filter(isGear)[index];
-    return node ? itemOfNode(node.id) : null;
+  if (isArmory(id)) {
+    const key = (id === 'build' ? BUILD_KEYS : ARMORY_KEYS)[index];
+    return key ? itemOfKey(key) : null;
   }
   if (id === 'lab') {
     const node = NODES[index];
@@ -173,13 +208,17 @@ export function panelHit(id: PanelId, px: number, py: number, w: World, page: nu
     if (inside(PANEL.rows[i], px, py, 0)) {
       const index = page * PANEL_PAGE + i;
       if (index >= count) return null;
-      // on a soldier row the name opens the soldier's card, on the Market and Lab gear rows the item's card; the rest of the row selects as always
+      // on a soldier row the name opens the soldier's card, on the armory and Lab gear rows the item's card; the rest of the row selects as always
       const inName = px < PANEL.rows[i].x + NAME_W;
       return inName && (panelSoldier(id, w, index) || panelItem(id, index)) ? { kind: 'name', index } : { kind: 'row', index };
     }
   }
+  if (isArmory(id)) for (const [view] of TABS) if (inside(PANEL.tabs[view], px, py, slop)) return { kind: 'tab', view };
   if (inside(PANEL.info, px, py, slop)) return { kind: 'info' };
-  if (inside(PANEL.act, px, py, slop)) return { kind: 'act' };
+  // the stock view's two buttons are 4 apart: a wider slop would let one take a touch meant for the other
+  const pairSlop = id === 'stock' ? Math.min(slop, 2) : slop;
+  if (inside(actButton(id), px, py, pairSlop)) return { kind: 'act' };
+  if (id === 'stock' && inside(PANEL.alt, px, py, pairSlop)) return { kind: 'alt' };
   if (inside(PANEL.back, px, py, slop)) return { kind: 'back' };
   if (page + 1 < pages(count) && inside(PANEL.next, px, py, slop)) return { kind: 'next' };
   if (page > 0 && inside(PANEL.prev, px, py, slop)) return { kind: 'prev' };
@@ -194,6 +233,7 @@ export function drawPanel(
   drawText(ctx, TITLE[id], 18, 12, UI.accent, 'left');
   drawText(ctx, `${w.credits} CR`, 462, 12, UI.text, 'right');
   const rows = panelRows(id, w);
+  const done = w.research.done;
   for (let i = 0; i < PANEL_PAGE; i++) {
     const index = page * PANEL_PAGE + i;
     const row = rows[index];
@@ -214,13 +254,25 @@ export function drawPanel(
     drawText(ctx, `PAGE ${page + 1} OF ${pages(rows.length)}`, 180, 298, UI.hint, 'left');
   }
   let info = '';
-  if (id === 'barracks') info = `BEDS ${w.soldiers.length}/${bedCount(w.research.done)}   HIRE ${BASE_RULES.hireCost} CR`;
+  if (id === 'barracks') {
+    info = `BEDS ${w.soldiers.length}/${bedCount(w.research.done)}   HIRE ${BASE_RULES.hireCost} CR`;
+    if (wagesPerDay(w) > 0) info += `   WAGES ${wagesPerDay(w)}/DAY`;
+  }
   else if (id === 'lab' && w.research.active) info = `RESEARCHING ${nodeById(w.research.active.node)!.name.toUpperCase()} ${w.research.active.daysLeft}D`;
   else if (id === 'training') info = `FACILITY LEVEL ${levelsOf(w.research.done).training}`;
+  else if (isArmory(id)) {
+    info = `WEAPONS ${weaponCount(w.stash)}/${weaponSlots(done)}`;
+    const off = Math.round(alliedDiscount(w) * 100);
+    if (id === 'market' && off > 0) info += `   ALLIES -${off}%`;
+    const job = w.production;
+    if (job) info += `   BUILDING ${keyName(job.item).toUpperCase()} ${job.daysLeft}D`;
+  }
   if (info) drawText(ctx, clipText(info, 440), 18, 318, UI.dim, 'left');
   if (notice) drawText(ctx, clipText(notice.toUpperCase(), 440), 18, 328, UI.accent, 'left');
   const label = panelAction(id, w, selected);
-  drawButton(ctx, PANEL.act, label ?? 'NO ACTION', label ? 'raised' : 'disabled');
+  drawButton(ctx, actButton(id), label ?? 'NO ACTION', label ? 'raised' : 'disabled');
+  if (id === 'stock') drawButton(ctx, PANEL.alt, 'STUDY', panelAltAction(id, w, selected) ? 'raised' : 'disabled');
   drawButton(ctx, PANEL.back, 'BACK', 'raised');
   drawButton(ctx, PANEL.info, 'INFO', 'raised');
+  if (isArmory(id)) for (const [view, name] of TABS) drawButton(ctx, PANEL.tabs[view], name, view === id ? 'pressed' : 'raised');
 }

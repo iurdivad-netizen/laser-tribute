@@ -7,7 +7,7 @@ import { onText } from '../src/ui/text';
 
 const fresh = () => newWorld(1, 'calm');
 const centre = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
-const PANELS: PanelId[] = ['lab', 'market', 'barracks', 'training', 'hospital', 'wait'];
+const PANELS: PanelId[] = ['lab', 'stock', 'market', 'barracks', 'training', 'hospital', 'wait'];
 const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
   !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
 
@@ -38,7 +38,8 @@ describe('the INFO button', () => {
       const c = centre(PANEL.info);
       expect(panelHit(id, c.x, c.y, fresh(), 0), id).toEqual({ kind: 'info' });
       expect(panelHit(id, PANEL.info.x - 4, c.y, fresh(), 0, 5), id).toEqual({ kind: 'info' });
-      expect(panelHit(id, centre(PANEL.act).x, centre(PANEL.act).y, fresh(), 0, 5)?.kind, id).toBe('act');
+      const act = id === 'stock' ? PANEL.actNarrow : PANEL.act;
+      expect(panelHit(id, centre(act).x, centre(act).y, fresh(), 0, 5)?.kind, id).toBe('act');
       expect(panelHit(id, centre(PANEL.back).x, centre(PANEL.back).y, fresh(), 0, 5)?.kind, id).toBe('back');
     }
   });

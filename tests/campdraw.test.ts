@@ -136,7 +136,7 @@ describe('the painted camp', () => {
   it('shows the state: built facilities and a hospital with patients', () => {
     const w: World = {
       ...fresh(),
-      research: { done: ['training1', 'hospital1'], active: null },
+      research: { done: ['training1', 'hospital1'], active: null, studied: [] },
       soldiers: fresh().soldiers.map((s, i) => (i === 0 ? { ...s, status: 'wounded' as const, daysLeft: 3 } : s)),
     };
     const { ctx, calls } = recorder();
@@ -151,7 +151,7 @@ describe('the painted camp', () => {
     const w = fresh();
     const plain = texts((ctx) => drawBase(ctx, w, 'Hired Eriksen.', NO_ART));
     const painted = texts((ctx) => drawBase(ctx, w, 'Hired Eriksen.', ALL));
-    for (const name of ['LAB', 'BARRACKS', 'MARKET', 'TRAINING', 'HOSPITAL', 'WAIT']) {
+    for (const name of ['LAB', 'BARRACKS', 'ARMORY', 'TRAINING', 'HOSPITAL', 'WAIT']) {
       expect(plain, name).toContain(name);
       expect(painted, name).toContain(name);
     }

@@ -6,7 +6,7 @@ import { ORIGINALS } from '../src/core/world/story';
 import { newWorld, type World } from '../src/core/world/world';
 import { unsupportedChars } from '../src/ui/font';
 
-const rich = (w: World): World => ({ ...w, credits: 99999, research: { done: ['beds1', 'beds2', 'beds3'], active: null } });
+const rich = (w: World): World => ({ ...w, credits: 99999, research: { done: ['beds1', 'beds2', 'beds3'], active: null, studied: [] } });
 const lower = (list: readonly string[]) => list.map((n) => n.toLowerCase());
 
 describe('recruit surname pool', () => {

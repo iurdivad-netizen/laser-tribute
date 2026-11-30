@@ -22,7 +22,7 @@ describe('starting research', () => {
     const w = fresh();
     expect(canResearch(w, 'smg')).toBe(false); // needs shotgun
     expect(canResearch({ ...w, credits: 39 }, 'shotgun')).toBe(false);
-    expect(canResearch({ ...w, research: { done: ['shotgun'], active: null } }, 'shotgun')).toBe(false);
+    expect(canResearch({ ...w, research: { done: ['shotgun'], active: null, studied: [] } }, 'shotgun')).toBe(false);
     expect(canResearch(w, 'warp-drive')).toBe(false);
     expect(canResearch({ ...w, status: 'won' }, 'shotgun')).toBe(false);
   });
@@ -44,7 +44,7 @@ describe('starting research', () => {
 describe('research options', () => {
   it('lists every affordable root of the tree in table order on a new world', () => {
     expect(researchOptions(fresh())).toEqual([
-      'shotgun', 'smoke', 'armour', 'scanner', 'scope', 'beds1', 'labs1', 'contracts1', 'hospital1', 'training1',
+      'shotgun', 'smoke', 'armour', 'scanner', 'scope', 'beds1', 'labs1', 'contracts1', 'hospital1', 'training1', 'armory1',
     ]);
   });
 
@@ -58,7 +58,7 @@ describe('research options', () => {
   });
 
   it('shortens a project with labs built', () => {
-    const w = { ...fresh(), credits: 500, research: { done: ['labs1'], active: null } };
+    const w = { ...fresh(), credits: 500, research: { done: ['labs1'], active: null, studied: [] } };
     expect(startResearch(w, 'scanner').research.active?.daysLeft).toBe(3); // ceil(4 * 0.75)
   });
 });

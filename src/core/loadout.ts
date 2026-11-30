@@ -9,8 +9,9 @@ export const LOADOUT = {
   maxGrenades: 3,
 } as const;
 
-/** A base price times the rules' factor for that item (rounded, at least 1); unchanged without rules. */
-const priced = (base: number, factor: number): number => (factor === 1 ? base : Math.max(1, Math.round(base * factor)));
+/** A base price times the rules' factor for that item (rounded, at least 1); a factor of 0 means free. */
+const priced = (base: number, factor: number): number =>
+  factor === 1 ? base : factor === 0 ? 0 : Math.max(1, Math.round(base * factor));
 
 export const weaponPrice = (id: WeaponId, rules?: GearRules): number =>
   priced(WEAPONS[id].price, rules ? priceFactor(rules, 'weapon', id) : 1);
@@ -22,6 +23,9 @@ export const gadgetPrice = (id: GadgetId, rules?: GearRules): number =>
   priced(GADGETS[id].price, rules ? priceFactor(rules, 'gadget', id) : 1);
 export const attachmentPrice = (id: AttachmentId, rules?: GearRules): number =>
   priced(ATTACHMENTS[id].price, rules ? priceFactor(rules, 'attachment', id) : 1);
+/** One spare clip beyond the first. Clips need no research, so the story market sells them as researched consumables. */
+export const clipPrice = (rules?: GearRules): number =>
+  priced(LOADOUT.prices.clip, rules?.market ? rules.market.consumable[0] * (1 - rules.market.discount) : 1);
 
 /** Whether a weapon may be carried: unlocked, covered by the stash, or buyable at a premium. */
 export const weaponAllowed = (rules: GearRules, stash: Stash, id: WeaponId): boolean =>
@@ -54,7 +58,7 @@ export function defaultLoadout(): Loadout {
 }
 
 export function soldierCost(s: SoldierLoadout, rules?: GearRules): number {
-  return weaponPrice(s.weapon, rules) + throwablePrice(s, rules) * s.grenades + LOADOUT.prices.clip * (s.clips - 1) +
+  return weaponPrice(s.weapon, rules) + throwablePrice(s, rules) * s.grenades + clipPrice(rules) * (s.clips - 1) +
     (s.gadget ? gadgetPrice(s.gadget, rules) : 0) +
     (s.attachment ? attachmentPrice(s.attachment, rules) : 0);
 }
@@ -64,7 +68,7 @@ export function loadoutCost(l: Loadout, stash: Stash = emptyStash(), rules?: Gea
   const gross = l.reduce((sum, s) => sum + soldierCost(s, rules), 0);
   const free = coverage(l, stash).reduce(
     (sum, c, i) =>
-      sum + (c.weapon ? weaponPrice(l[i].weapon, rules) : 0) + c.grenades * throwablePrice(l[i], rules) + c.clips * LOADOUT.prices.clip +
+      sum + (c.weapon ? weaponPrice(l[i].weapon, rules) : 0) + c.grenades * throwablePrice(l[i], rules) + c.clips * clipPrice(rules) +
       (c.gadget && l[i].gadget ? gadgetPrice(l[i].gadget!, rules) : 0) +
       (c.attachment && l[i].attachment ? attachmentPrice(l[i].attachment!, rules) : 0),
     0,
@@ -79,7 +83,7 @@ export function netSoldierCost(l: Loadout, i: number, stash: Stash = emptyStash(
     soldierCost(l[i], rules) -
     (c.weapon ? weaponPrice(l[i].weapon, rules) : 0) -
     c.grenades * throwablePrice(l[i], rules) -
-    c.clips * LOADOUT.prices.clip -
+    c.clips * clipPrice(rules) -
     (c.gadget && l[i].gadget ? gadgetPrice(l[i].gadget!, rules) : 0) -
     (c.attachment && l[i].attachment ? attachmentPrice(l[i].attachment!, rules) : 0)
   );
@@ -141,7 +145,9 @@ export function fitLoadout(
     grenades: s.grenades,
     clips: 1,
   }));
-  return validateLoadout(safe, budget, stash, level) === null ? safe : cheapLoadout();
+  if (validateLoadout(safe, budget, stash, level) === null) return safe;
+  // The story's last resort costs nothing: grenades are not free there, pistols are.
+  return rules.market ? cheapLoadout().map((s) => ({ ...s, grenades: 0 })) : cheapLoadout();
 }
 
 export function applyLoadout(

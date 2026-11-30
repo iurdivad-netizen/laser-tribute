@@ -4,7 +4,7 @@ import { CAMP_ART_IDS, CAMP_SPRITE_IDS, SPRITE_SIZE, campLook } from '../src/scr
 import type { BuildingId } from '../src/screens/base';
 
 const fresh = () => newWorld(1, 'calm');
-const researched = (done: string[], active: World['research']['active'] = null): World => ({ ...fresh(), research: { done, active } });
+const researched = (done: string[], active: World['research']['active'] = null): World => ({ ...fresh(), research: { done, active, studied: [] } });
 const withSoldier = (w: World, status: 'training' | 'wounded', daysLeft = 2): World => ({
   ...w, soldiers: w.soldiers.map((s, i) => (i === 0 ? { ...s, status, daysLeft } : s)),
 });

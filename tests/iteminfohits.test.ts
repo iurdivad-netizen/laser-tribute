@@ -11,15 +11,8 @@ const fresh = () => newWorld(1, 'calm');
 const centre = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
   !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
-const GEAR = ['shotgun', 'smg', 'sniper', 'smoke', 'flash', 'incendiary', 'armour', 'scanner', 'scope'];
 
 describe('panelItem', () => {
-  it('is the nine gear items for the Market rows, in research-table order', () => {
-    expect(NODES.filter((n) => GEAR.includes(n.id)).map((n) => n.id)).toEqual(GEAR);
-    GEAR.forEach((id, i) => expect(panelItem('market', i), id).toEqual(itemOfNode(id)));
-    expect(panelItem('market', 9)).toBeNull();
-  });
-
   it('is the item of a Lab row when its node gives gear, the node itself for upgrades, and follows the page', () => {
     NODES.forEach((n, i) => expect(panelItem('lab', i), n.id).toEqual(itemOfNode(n.id) ?? { kind: 'node', id: n.id }));
     expect(panelItem('lab', 9)).toEqual({ kind: 'node', id: 'beds1' });
@@ -33,7 +26,7 @@ describe('panelItem', () => {
   });
 });
 
-describe('the name area of Market and Lab gear rows', () => {
+describe('the name area of armory and Lab gear rows', () => {
   it('opens the item from the name and keeps the rest of the row as a row', () => {
     const row = PANEL.rows[0];
     expect(panelHit('market', row.x + 10, row.y + 5, fresh(), 0)).toEqual({ kind: 'name', index: 0 });
@@ -49,7 +42,7 @@ describe('the name area of Market and Lab gear rows', () => {
   });
 
   it('follows the second page of the Lab', () => {
-    for (let i = 0; i < NODES.length - PANEL_PAGE; i++) {
+    for (let i = 0; i < PANEL_PAGE; i++) {
       const row = PANEL.rows[i];
       const hit = panelHit('lab', row.x + 10, row.y + 5, fresh(), 1);
       const node = NODES[PANEL_PAGE + i];

@@ -9,6 +9,7 @@ import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
 import { FOOTPRINT, regionLook } from './planetart';
+import { wrapText } from './scene';
 
 /** Where things are on the planet screen, in the 480x400 menu space. Region positions are relative to `map`. */
 export const PLANET = {
@@ -212,7 +213,11 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
   } else {
     drawText(ctx, 'PICK A REGION', col, P.y + 44, UI.hint, 'left');
   }
-  if (v.notice) drawText(ctx, clipText(v.notice.toUpperCase(), maxPx), col, P.y + 226, UI.accent, 'left');
+  if (v.notice) {
+    // wrapped upwards from just above the buttons: the panel is too narrow for one line
+    const rows = wrapText(v.notice.toUpperCase(), maxPx);
+    rows.forEach((row, i) => drawText(ctx, clipText(row, maxPx), col, P.y + 226 - (rows.length - 1 - i) * 11, UI.accent, 'left'));
+  }
   const label = actLabel(v);
   drawButton(ctx, PLANET.base, 'BASE', 'raised');
   drawButton(ctx, PLANET.act, label ?? 'NO ACTION', label === 'ATTACK' || label === 'VISIT' ? 'raised' : 'disabled');

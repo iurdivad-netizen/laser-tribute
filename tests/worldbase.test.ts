@@ -1,3 +1,4 @@
+import { missionPay } from '../src/core/world/armory';
 import { describe, expect, it } from 'vitest';
 import { generateMission } from '../src/core/gen';
 import { cheapLoadout, defaultLoadout, loadoutCost, validateLoadout } from '../src/core/loadout';
@@ -38,7 +39,7 @@ describe('a new story world', () => {
     expect(w.soldiers.map((s) => s.name)).toEqual(['Alvarez', 'Brandt', 'Chen', 'Dubois']);
     expect(w.soldiers.every((s) => s.status === 'ready' && s.kills === 0 && s.trained === 0 && s.daysLeft === 0)).toBe(true);
     expect(w.squad).toEqual(['Alvarez', 'Brandt', 'Chen', 'Dubois']);
-    expect(w.research).toEqual({ done: [], active: null });
+    expect(w.research).toEqual({ done: [], active: null, studied: [] });
     expect(w.namesUsed).toBe(4);
   });
 });
@@ -49,15 +50,15 @@ describe('income and time', () => {
     expect(incomePerDay(w)).toBe(4);
     const allied = { ...w, regions: w.regions.map((r, i) => (i === 5 ? { ...r, holder: 'allied' as const } : r)) };
     expect(incomePerDay(allied)).toBe(8);
-    expect(incomePerDay({ ...allied, research: { done: ['contracts1'], active: null } })).toBe(10);
+    expect(incomePerDay({ ...allied, research: { done: ['contracts1'], active: null, studied: [] } })).toBe(10);
     expect(advance(w, 3).credits).toBe(150 + 12);
   });
 
   it('finishes research on its last day and not before', () => {
-    const w = { ...newWorld(1, 'calm'), research: { done: [], active: { node: 'shotgun', daysLeft: 2 } } };
+    const w = { ...newWorld(1, 'calm'), research: { done: [], active: { node: 'shotgun', daysLeft: 2 }, studied: [] } };
     expect(advance(w, 1).research.active).toEqual({ node: 'shotgun', daysLeft: 1 });
     const done = advance(w, 2);
-    expect(done.research).toEqual({ done: ['shotgun'], active: null });
+    expect(done.research).toEqual({ done: ['shotgun'], active: null, studied: [] });
   });
 
   it('returns training and wounded soldiers to ready when their days run out', () => {
@@ -120,11 +121,11 @@ describe('squad and loans', () => {
     expect(kitBudget(w)).toBe(150 - 2 * BASE_RULES.mercFee);
   });
 
-  it('always leaves enough to field the cheapest kit, so a broke player can still fight', () => {
-    const cheap = loadoutCost(cheapLoadout());
+  it('never goes below zero, and free pistols let a broke player fight', () => {
     const broke = { ...newWorld(1, 'calm'), credits: 0, squad: [] as string[] };
-    expect(kitBudget(broke)).toBe(cheap);
-    expect(validateLoadout(cheapLoadout(), kitBudget(broke), emptyStash(), storyGearRules([]))).toBeNull();
+    expect(kitBudget(broke)).toBe(0);
+    const free = cheapLoadout().map((s) => ({ ...s, grenades: 0 }));
+    expect(validateLoadout(free, kitBudget(broke), emptyStash(), storyGearRules([]))).toBeNull();
     expect(validateLoadout(defaultLoadout(), kitBudget(broke), emptyStash(), storyGearRules([]))).not.toBeNull();
   });
 });
@@ -137,7 +138,7 @@ describe('resolve', () => {
     const spec = missionFor(w, target(w));
     const next = resolve(w, spec, finished(w, spec, 'won', [], [2, 1]), defaultLoadout(), kitCost(w));
     // two regions are held while the 3 days pass: income 2 * 4 per day
-    expect(next.credits).toBe(150 - kitCost(w) + 5 * 3 + 2 * 4 * DAYS.attack);
+    expect(next.credits).toBe(150 - kitCost(w) + 5 * 3 + missionPay(spec.type) + 2 * 4 * DAYS.attack);
     expect(next.soldiers.map((s) => s.kills)).toEqual([2, 1, 0, 0]);
     expect(next.regions[spec.region].holder).toBe('player');
     expect(next.day).toBe(DAYS.attack);

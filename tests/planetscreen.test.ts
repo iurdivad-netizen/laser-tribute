@@ -7,7 +7,7 @@ import { unsupportedChars } from '../src/ui/font';
 import { onText } from '../src/ui/text';
 
 function collect(draw: (ctx: CanvasRenderingContext2D) => void) {
-  const runs: { text: string; x: number; width: number; align: string }[] = [];
+  const runs: { text: string; x: number; y: number; width: number; align: string }[] = [];
   const stop = onText((r) => runs.push(r));
   draw(new Proxy({}, { get: () => () => undefined, set: () => true }) as unknown as CanvasRenderingContext2D);
   stop();
@@ -110,6 +110,17 @@ describe('drawing', () => {
         expect(unsupportedChars(run.text), run.text).toEqual([]);
         if (run.x >= PLANET.panel.x) expect(run.x + run.width).toBeLessThanOrEqual(PLANET.panel.x + PLANET.panel.w);
       }
+    }
+  });
+
+  it('shows a long notice whole, wrapped inside the panel above the buttons', () => {
+    const notice = 'Found 1 rifle. Sold 3 pistols, 1 shotgun (+21).';
+    const runs = collect((ctx) => drawPlanet(ctx, { ...view(1), notice }));
+    expect(runs.map((r) => r.text).join(' ')).toContain(notice.toUpperCase());
+    const rows = runs.filter((r) => notice.toUpperCase().includes(r.text) && r.text.length > 3);
+    for (const r of rows) {
+      expect(r.x + r.width, r.text).toBeLessThanOrEqual(PLANET.panel.x + PLANET.panel.w);
+      expect(r.y + 7, r.text).toBeLessThanOrEqual(PLANET.base.y);
     }
   });
 

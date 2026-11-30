@@ -85,7 +85,7 @@ describe('triggers', () => {
   it('first-blood, friends, first-lab, wounded and recruits', () => {
     expect(extra(hold(fresh(), [1]))).toEqual(['first-blood']);
     expect(extra(hold(fresh(), [5], 'allied'))).toEqual(['friends']);
-    expect(extra({ ...fresh(), research: { done: ['shotgun'], active: null } })).toEqual(['first-lab']);
+    expect(extra({ ...fresh(), research: { done: ['shotgun'], active: null, studied: [] } })).toEqual(['first-lab']);
     const w = fresh();
     const hurt = { ...w, soldiers: w.soldiers.map((s, i) => (i === 0 ? { ...s, status: 'wounded' as const, daysLeft: 3 } : s)) };
     expect(extra(hurt)).toEqual(['wounded']);

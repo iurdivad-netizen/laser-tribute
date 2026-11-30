@@ -150,11 +150,11 @@ describe('research', () => {
   it('offers a researched weapon to the equipment rules', () => {
     const { app, calls, newStory, attack, click } = setup();
     newStory();
-    app.story = { ...app.story!, research: { done: ['shotgun'], active: null } };
+    app.story = { ...app.story!, research: { done: ['shotgun'], active: null, studied: [] } };
     attack(attackable(app.story)[0]);
     click(START);
     expect(calls[0].level.unlocks.weapons).toContain('shotgun');
-    expect(calls[0].level.premium).toBe(BASE_RULES.premium);
+    expect(calls[0].level.premium).toBe(BASE_RULES.prices.consumable[1]);
   });
 });
 
@@ -172,7 +172,7 @@ describe('the barracks', () => {
   it('sends a soldier to train and fields a loaned mercenary in his place', () => {
     const { app, calls, newStory, openBase, openPanel, row, panelAct, click, attack } = setup();
     newStory();
-    app.story = { ...app.story!, research: { done: ['training1'], active: null } };
+    app.story = { ...app.story!, research: { done: ['training1'], active: null, studied: [] } };
     openBase();
     openPanel('training');
     row(0);
@@ -297,6 +297,6 @@ describe('saving and old saves', () => {
     expect(app.screen).toBe('planet');
     expect(app.story?.soldiers.map((s) => s.name)).toEqual(['Alvarez', 'Brandt', 'Chen', 'Dubois']);
     expect(app.story?.credits).toBe(BASE_RULES.startCredits);
-    expect(NODES.length).toBe(22);
+    expect(NODES.length).toBe(24);
   });
 });

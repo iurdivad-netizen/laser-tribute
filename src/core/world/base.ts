@@ -18,6 +18,7 @@ export interface ResearchNode {
     contracts?: number;
     hospital?: number;
     training?: number;
+    armory?: number;
   };
 }
 
@@ -49,13 +50,32 @@ export const NODES: readonly ResearchNode[] = [
   node('training1', 'Training facility I', 80, 5, [], { training: 1 }),
   node('training2', 'Training facility II', 140, 6, ['training1'], { training: 2 }),
   node('training3', 'Training facility III', 200, 7, ['training2'], { training: 3 }),
+  node('armory1', 'Armory I', 60, 4, [], { armory: 1 }),
+  node('armory2', 'Armory II', 100, 5, ['armory1'], { armory: 2 }),
 ];
 
 /** Every number of the base in one place (starting values for project 4 to tune). */
 export const BASE_RULES = {
   startCredits: 150,
-  /** Locked gear costs its base price times this on the equipment screen. */
-  premium: 1.5,
+  /** Gear prices as multiples of the base price: [researched, not researched] on the market; workshop and sale. */
+  prices: { durable: [2, 3], consumable: [1, 1.5], build: 1.2, sale: 0.4 },
+  studyFactor: 0.5,
+  /** Credits a day for each soldier beyond the `freeSoldiers` the base pays nothing for. */
+  wage: 2,
+  freeSoldiers: 4,
+  /** The share each allied region takes off market prices, up to `maxDiscount`. */
+  alliedDiscount: 0.03,
+  maxDiscount: 0.15,
+  /** The story armory: its starting stock, its space and the most of one item a save can hold. */
+  armory: {
+    startRifles: 2,
+    weaponSlots: 8,
+    slotsPerLevel: 4,
+    caps: { medkit: 4, armour: 4, scanner: 4, scope: 4, clip: 8 },
+    maxCount: 99,
+  },
+  /** Credits for winning a mission: `base` plus `perType` times the map type (0 to 9). */
+  pay: { base: 20, perType: 5 },
   /** Credits per kill by the squad, paid at the result. */
   bounty: 5,
   startBeds: 6,
@@ -80,6 +100,7 @@ export interface BaseLevels {
   contracts: number;
   hospital: number;
   training: number;
+  armory: number;
 }
 
 export function nodeById(id: string): ResearchNode | undefined {
@@ -88,7 +109,7 @@ export function nodeById(id: string): ResearchNode | undefined {
 
 /** The highest level reached in each base track (0 when none). */
 export function levelsOf(done: readonly string[]): BaseLevels {
-  const out: BaseLevels = { beds: 0, labs: 0, contracts: 0, hospital: 0, training: 0 };
+  const out: BaseLevels = { beds: 0, labs: 0, contracts: 0, hospital: 0, training: 0, armory: 0 };
   for (const id of done) {
     const g = nodeById(id)?.gives;
     if (!g) continue;
@@ -103,9 +124,17 @@ export function levelsOf(done: readonly string[]): BaseLevels {
 export const bedCount = (done: readonly string[]): number =>
   BASE_RULES.startBeds + BASE_RULES.bedsPerLevel * levelsOf(done).beds;
 
-/** How many days a node takes with the labs built so far (at least 1). */
-export function researchDays(n: ResearchNode, done: readonly string[]): number {
-  return Math.max(1, Math.ceil(n.days * BASE_RULES.labFactor[levelsOf(done).labs]));
+/** The share of a node's credits and days left to pay once its loot has been studied. */
+const studyFactor = (n: ResearchNode, studied: readonly string[]): number =>
+  studied.includes(n.id) ? BASE_RULES.studyFactor : 1;
+
+/** What a node costs: less when its loot has been studied. */
+export const researchCost = (n: ResearchNode, studied: readonly string[]): number =>
+  Math.round(n.cost * studyFactor(n, studied));
+
+/** How many days a node takes with the labs built so far (at least 1); a studied one takes less. */
+export function researchDays(n: ResearchNode, done: readonly string[], studied: readonly string[] = []): number {
+  return Math.max(1, Math.ceil(n.days * BASE_RULES.labFactor[levelsOf(done).labs] * studyFactor(n, studied)));
 }
 
 /** What the squad may carry: the starting kit plus every researched gear node. */
@@ -125,7 +154,9 @@ export function unlocksOf(done: readonly string[]): Unlocks {
   return { weapons, throwables, gadgets, attachments };
 }
 
-export const storyGearRules = (done: readonly string[]): GearRules => ({
+/** Locked gear can always be bought in the story (`premium` is set); the price comes from `market`. */
+export const storyGearRules = (done: readonly string[], discount = 0): GearRules => ({
   unlocks: unlocksOf(done),
-  premium: BASE_RULES.premium,
+  premium: BASE_RULES.prices.consumable[1],
+  market: { durable: BASE_RULES.prices.durable, consumable: BASE_RULES.prices.consumable, discount },
 });

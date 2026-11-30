@@ -70,7 +70,7 @@ describe('resolve: a lost fight', () => {
     expect(next.regions[spec.region].attempts).toBe(1);
     expect(next.day).toBe(9);
     expect(next.status).toBe('active');
-    expect(next.stash).toEqual(w.stash);
+    expect(next.stash.rifle).toBe(0); // the two rifles taken into the fight are lost with it
   });
 
   it('keeps the game going while any region is held, even after losing on the last conquered one', () => {
@@ -115,7 +115,7 @@ describe('visit', () => {
     const w = hold(fresh(), [2]);
     const next = visit(w, 3);
     expect(next.regions[3]).toMatchObject({ holder: 'wild', visited: true });
-    expect(next.stash.rifle).toBe(1); // region 3: 3 % 3 === 0 -> rifle
+    expect(next.stash.rifle).toBe(w.stash.rifle + 1); // region 3: 3 % 3 === 0 -> rifle
     expect(next.day).toBe(2);
     expect(() => visit(next, 3)).toThrow();
   });

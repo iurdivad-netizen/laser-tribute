@@ -6,6 +6,7 @@ import { DIFFICULTY_IDS } from '../src/core/world/difficulty';
 import { storyGearRules } from '../src/core/world/base';
 import { deployed, kitBudget } from '../src/core/world/barracks';
 import { bedCount } from '../src/core/world/base';
+import type { World } from '../src/core/world/world';
 import { runStory, type PlayMission } from '../src/sim/story';
 
 /** A "fight" that is decided by the stub: builds the real state, then sets the outcome and who died. */
@@ -38,6 +39,29 @@ describe('runStory with a fixed outcome', () => {
     expect(run.researched).toBeGreaterThanOrEqual(1);
     expect(run.final.research.done.length).toBe(run.researched);
   });
+
+  it('reports what the run earned', () => {
+    const run = runStory(1, 'calm', stub('won'), 30);
+    expect(run.earned.pay).toBeGreaterThan(0);
+    expect(run.earned.income).toBeGreaterThan(0);
+    expect(run.earned.bounty).toBe(0); // the stubbed fights kill nobody
+    expect(run.earned.sales).toBeGreaterThanOrEqual(0);
+    expect(runStory(1, 'calm', stub('lost'), 10).earned.pay).toBe(0);
+  });
+
+  it('goes into fights having built rifles when short and sold weapons beyond four', () => {
+    const seen: World[] = [];
+    const watch = (play: PlayMission): PlayMission => (spec, world, loadout) => {
+      seen.push(world);
+      return play(spec, world, loadout);
+    };
+    // wins until it is rich, then loses: the rifles go while the credits stay
+    runStory(1, 'calm', watch((spec, world, loadout) => stub(world.credits > 500 ? 'lost' : 'won')(spec, world, loadout)));
+    expect(seen.some((w) => w.production?.item === 'rifle')).toBe(true);
+    for (const w of seen) {
+      for (const key of ['rifle', 'shotgun', 'smg', 'sniper'] as const) expect(w.stash[key], key).toBeLessThanOrEqual(4);
+    }
+  }, 60_000);
 
   it('hires replacements while winning and losing a soldier each time, and still takes the capital', () => {
     const run = runStory(1, 'calm', stub('won', [0]));

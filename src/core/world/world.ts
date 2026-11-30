@@ -1,11 +1,12 @@
 import { CAMPAIGN, soldierName, type RosterSoldier } from '../campaign';
 import type { Loadout } from '../loadout';
-import { addStash, capStash, lootFrom } from '../loot';
-import { emptyStash, nextStash, stashOf, type Stash } from '../stash';
+import { addStash } from '../loot';
+import { stashOf, type Stash, type StashKey } from '../stash';
 import { seededRandom } from '../rng';
 import type { GameState } from '../types';
 import { RANKS } from '../ranks';
 import { BASE_RULES, levelsOf } from './base';
+import { missionPay, settleGear, trimArmory } from './armory';
 import { autoSquad, deployed } from './barracks';
 import { DAYS, DIFFICULTIES, type DifficultyId } from './difficulty';
 import {
@@ -43,8 +44,10 @@ export interface World {
   regions: RegionState[];
   /** The credit stockpile: income arrives daily, kit, research and hiring spend it. */
   credits: number;
-  /** Finished research ids, and the one project in progress (one at a time). */
-  research: { done: string[]; active: { node: string; daysLeft: number } | null };
+  /** Finished research ids, the one project in progress (one at a time) and the nodes helped by studied loot. */
+  research: { done: string[]; active: { node: string; daysLeft: number } | null; studied: string[] };
+  /** The one workshop job in progress. */
+  production: { item: StashKey; daysLeft: number } | null;
   /** Everyone in the barracks, including those training or wounded. */
   soldiers: PoolSoldier[];
   /** The names picked for the next mission (at most four, all ready); loaned mercenaries fill the rest. */
@@ -86,14 +89,15 @@ export function newWorld(seed: number, difficulty: DifficultyId): World {
     status: 'active',
     regions: REGIONS.map((r) => ({ holder: HOLDER_AT_START[r.kind], garrison: r.garrison, visited: false, attempts: 0 })),
     credits: BASE_RULES.startCredits,
-    research: { done: [], active: null },
+    research: { done: [], active: null, studied: [] },
+    production: null,
     soldiers: Array.from({ length: CAMPAIGN.rosterSize }, (_, i) => ({
       name: soldierName(i), kills: 0, trained: 0, status: 'ready' as const, daysLeft: 0,
     })),
     squad: Array.from({ length: CAMPAIGN.rosterSize }, (_, i) => soldierName(i)),
     fallen: [],
     namesUsed: CAMPAIGN.rosterSize,
-    stash: emptyStash(),
+    stash: stashOf({ rifle: BASE_RULES.armory.startRifles }),
     seen: [],
     chosen: {},
   };
@@ -110,6 +114,13 @@ export const incomeRegions = (w: World): number => count(w, 'player', 'allied');
 /** Credits earned per day: every held or allied region pays the preset's rate plus one per supply-contracts level. */
 export const incomePerDay = (w: World): number =>
   incomeRegions(w) * (DIFFICULTIES[w.difficulty].income + levelsOf(w.research.done).contracts);
+
+/** Credits paid out per day: the base keeps the first few soldiers for nothing. */
+export const wagesPerDay = (w: World): number =>
+  BASE_RULES.wage * Math.max(0, w.soldiers.length - BASE_RULES.freeSoldiers);
+
+/** What a day adds after wages, shown to the player; never below zero. */
+export const netIncomePerDay = (w: World): number => Math.max(0, incomePerDay(w) - wagesPerDay(w));
 
 export const capitalOpen = (w: World): boolean =>
   CAPITAL_GATES.filter((g) => w.regions[g].holder === 'player').length >= CAPITAL_UNLOCK;
@@ -158,13 +169,25 @@ export function advance(w: World, days: number): World {
   const rules = DIFFICULTIES[w.difficulty];
   let next = clone(w);
   for (let d = w.day + 1; d <= w.day + days; d++) {
-    next.credits += incomePerDay(next);
+    // wages come out of the day's income and the savings, never below zero; the top is the most a save can hold
+    next.credits = Math.min(999999, Math.max(0, next.credits + incomePerDay(next) - wagesPerDay(next)));
     const project = next.research.active;
     if (project) {
       project.daysLeft -= 1;
       if (project.daysLeft <= 0) {
         next.research.done.push(project.node);
         next.research.active = null;
+      }
+    }
+    // after the research, so slots added today already count
+    const job = next.production;
+    if (job) {
+      job.daysLeft -= 1;
+      if (job.daysLeft <= 0) {
+        next.production = null;
+        const stocked = trimArmory(next, addStash(next.stash, stashOf({ [job.item]: 1 })));
+        next.stash = stocked.stash;
+        next.credits = Math.min(999999, next.credits + stocked.credits);
       }
     }
     for (const soldier of next.soldiers) {
@@ -222,7 +245,12 @@ function raiseByTraining(s: PoolSoldier, level: number): void {
 const clone = (w: World): World => ({
   ...w,
   regions: w.regions.map((r) => ({ ...r })),
-  research: { done: [...w.research.done], active: w.research.active ? { ...w.research.active } : null },
+  research: {
+    done: [...w.research.done],
+    active: w.research.active ? { ...w.research.active } : null,
+    studied: [...w.research.studied],
+  },
+  production: w.production ? { ...w.production } : null,
   soldiers: w.soldiers.map((r) => ({ ...r })),
   squad: [...w.squad],
   fallen: w.fallen.map((r) => ({ ...r })),
@@ -233,6 +261,12 @@ const clone = (w: World): World => ({
 
 const LOOT_BY_REGION = ['rifle', 'pistol', 'clip'] as const;
 
+/** A wilderness region's find, and the armory after taking it in, with what had to be sold. */
+export function visitFind(w: World, id: number): { found: (typeof LOOT_BY_REGION)[number] } & ReturnType<typeof trimArmory> {
+  const found = LOOT_BY_REGION[id % 3];
+  return { found, ...trimArmory(w, addStash(w.stash, stashOf({ [found]: 1 }))) };
+}
+
 /** A neutral settlement becomes an ally; a wilderness yields one stash item, once. Costs days. */
 export function visit(w: World, id: number): World {
   if (!canVisit(w, id)) throw new Error(`cannot visit region ${id}`);
@@ -242,16 +276,18 @@ export function visit(w: World, id: number): World {
     s.holder = 'allied';
   } else {
     s.visited = true;
-    next.stash = capStash(addStash(next.stash, stashOf({ [LOOT_BY_REGION[id % 3]]: 1 })));
+    const found = visitFind(w, id);
+    next.stash = found.stash;
+    next.credits += found.credits;
   }
   return advance(next, DAYS.visit);
 }
 
 /**
  * Folds a finished fight into the world. The deployed soldiers' kills go to the pool; a dead soldier is gone for good
- * (a free replacement no longer exists: hire or borrow). The kit and loan fees are paid, the squad's kills pay a bounty,
- * a win takes the region (and the game when it is the capital), a loss costs extra days. The game is lost when no region
- * is held.
+ * (a free replacement no longer exists: hire or borrow). The kit and loan fees are paid, the squad's kills pay a bounty
+ * and the armory settles the gear. A win pays the mission, sells what does not fit and takes the region (and the game
+ * when it is the capital); a loss loses the deployed gear and costs extra days. The game is lost when no region is held.
  */
 export function resolve(w: World, spec: MissionSpec, finished: GameState, used: Loadout, kitCost: number): World {
   if (w.status !== 'active') throw new Error('the story is over');
@@ -288,8 +324,11 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
     const [gone] = next.soldiers.splice(at, 1);
     next.fallen.push({ name: gone.name, kills: gone.kills, trained: gone.trained });
   }
-  next.credits = Math.max(0, next.credits - kitCost - BASE_RULES.mercFee * mercs) + bounty;
-  if (won) next.stash = capStash(addStash(nextStash(w.stash, used, finished), lootFrom(finished)));
+  const gear = settleGear(w, used, finished);
+  const pay = won ? missionPay(spec.type) : 0;
+  const paid = Math.max(0, next.credits - kitCost - BASE_RULES.mercFee * mercs);
+  next.credits = Math.min(999999, paid + bounty + pay + gear.saleCredits);
+  next.stash = gear.stash;
   next.squad = autoSquad(next);
   const region = next.regions[spec.region];
   region.attempts += 1;
