@@ -2,6 +2,7 @@ import { ATTACHMENTS, GADGETS, THROWABLES, WEAPONS, WEAPON_IDS, THROWABLE_IDS, G
 import type { GearKind, GearRules } from '../gear';
 import { unlocked } from '../gear';
 import { attachmentPrice, gadgetPrice, throwablePrice, weaponPrice } from '../loadout';
+import type { StashKey } from '../stash';
 import type { GadgetId, ThrowableId, WeaponId } from '../types';
 import { storyRulesOf } from './armory';
 import { BASE_RULES, NODES, nodeById, researchDays } from './base';
@@ -127,6 +128,13 @@ export function itemCard(ref: ItemRef, w: World | null): ItemCard {
     rows.push(['STATUS', unlocked(rules, gearKind(ref), idOf(ref)) ? 'OWNED' : `PREMIUM ${paid(rules)} CR`]);
   }
   return { title, rows, goodFor: GOOD_FOR[idOf(ref)] };
+}
+
+/** The item a stored key is, for its card; spare clips have none. */
+export function itemOfKey(key: StashKey): ItemRef | null {
+  if (key === 'clip') return null;
+  if (key === 'grenade') return { kind: 'throwable', id: 'frag' };
+  return ALL_ITEMS.find((r) => r.kind !== 'node' && idOf(r) === key) ?? null;
 }
 
 /** The item a research node gives, or null for a base upgrade (or an unknown node). */

@@ -1,6 +1,8 @@
 import { ATTACHMENTS, GADGETS, THROWABLES, WEAPONS, WEAPON_IDS } from '../config';
 import type { GearRules } from '../gear';
-import { LOADOUT, type Loadout } from '../loadout';
+import {
+  LOADOUT, attachmentPrice, clipPrice, gadgetPrice, throwablePrice, weaponPrice, type Loadout,
+} from '../loadout';
 import { addStash, lootFrom } from '../loot';
 import { STASH_KEYS, coverage, emptyStash, throwableKey, type Stash, type StashKey } from '../stash';
 import type { GameState, WeaponId } from '../types';
@@ -156,6 +158,51 @@ export function settleGear(w: World, used: Loadout, finished: GameState): Settle
   const loot = lootFrom(finished);
   const { stash, sold, credits } = trimArmory(w, addStash(addStash(home, returnedGear(used, finished)), loot));
   return { stash, loot, sold, saleCredits: credits, lost: emptyStash() };
+}
+
+/** What the armory screen lists: everything it can hold. */
+export const ARMORY_KEYS: readonly StashKey[] = STASH_KEYS.filter((k) => k !== 'pistol');
+
+/** What one item costs in the market now: the same price as on the equipment screen. */
+export function marketPrice(w: World, key: StashKey): number {
+  const rules = storyRulesOf(w);
+  switch (key) {
+    case 'rifle':
+    case 'pistol':
+    case 'shotgun':
+    case 'smg':
+    case 'sniper':
+      return weaponPrice(key, rules);
+    case 'grenade':
+      return throwablePrice({ throwable: 'frag' }, rules);
+    case 'smoke':
+    case 'flash':
+    case 'incendiary':
+      return throwablePrice({ throwable: key }, rules);
+    case 'medkit':
+    case 'armour':
+    case 'scanner':
+      return gadgetPrice(key, rules);
+    case 'scope':
+      return attachmentPrice('scope', rules);
+    case 'clip':
+      return clipPrice(rules);
+  }
+}
+
+export const canBuy = (w: World, key: StashKey): boolean =>
+  w.status === 'active' && hasRoom(w, key) && w.credits >= marketPrice(w, key);
+
+export const canSell = (w: World, key: StashKey): boolean => w.status === 'active' && w.stash[key] > 0;
+
+export function buy(w: World, key: StashKey): World {
+  if (!canBuy(w, key)) throw new Error(`cannot buy ${key}`);
+  return { ...w, credits: w.credits - marketPrice(w, key), stash: { ...w.stash, [key]: w.stash[key] + 1 } };
+}
+
+export function sell(w: World, key: StashKey): World {
+  if (!canSell(w, key)) throw new Error(`cannot sell ${key}`);
+  return { ...w, credits: Math.min(999999, w.credits + salePrice(key)), stash: { ...w.stash, [key]: w.stash[key] - 1 } };
 }
 
 /** Paid for winning a mission on a map of this type. */

@@ -23,7 +23,7 @@ import { REGIONS } from './core/world/planet';
 import {
   canAttack, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
 } from './core/world/world';
-import { storyRulesOf } from './core/world/armory';
+import { ARMORY_KEYS, buy, sell, storyRulesOf } from './core/world/armory';
 import { BASE_RULES } from './core/world/base';
 import { autoSquad, deployed, fillSquad, hire, kitBudget, setSquad, startTraining } from './core/world/barracks';
 import { NODES } from './core/world/base';
@@ -51,7 +51,7 @@ import { scenePainting, type TitleArtId } from './screens/titleart';
 import { PLANET_ART_DATA } from './art/planet.generated';
 import { STORY_EQUIPMENT_BACK, drawPlanet, planetHit, storyEquipmentBackHit } from './screens/planet';
 import { baseHit, drawBase } from './screens/base';
-import { drawPanel, panelAction, panelHit, panelItem, panelSoldier, type PanelId } from './screens/basepanels';
+import { drawPanel, keyName, panelAction, panelHit, panelItem, panelSoldier, type PanelId } from './screens/basepanels';
 import { drawInfoBox, drawItemCard, drawSoldierCard } from './screens/baseinfo';
 import { itemCard, type ItemRef } from './core/world/iteminfo';
 import { buildingInfo } from './core/world/buildinginfo';
@@ -743,7 +743,7 @@ export class App {
     const soldier = this.cardName !== null ? w.soldiers.find((x) => x.name === this.cardName) : undefined;
     if (this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, w));
     else if (soldier) drawSoldierCard(ctx, soldierStats(soldier, w));
-    else if (this.infoOpen && this.screen === 'panel') drawInfoBox(ctx, buildingInfo(this.panelId, w));
+    else if (this.infoOpen && this.screen === 'panel') drawInfoBox(ctx, buildingInfo(this.panelId === 'stock' ? 'market' : this.panelId, w));
   }
 
   /** Time passed outside a fight (a visit, a wait): if the planet fell in the meantime the story is over. */
@@ -770,6 +770,12 @@ export class App {
       const node = NODES.find((n) => n.id === `hospital${w.research.done.filter((d) => d.startsWith('hospital')).length + 1}`)!;
       next = startResearch(w, node.id);
       notice = `Researching ${node.name}.`;
+    } else if (this.panelId === 'stock' && sel !== null) {
+      next = sell(w, ARMORY_KEYS[sel]);
+      notice = `Sold ${keyName(ARMORY_KEYS[sel])}.`;
+    } else if (this.panelId === 'market' && sel !== null) {
+      next = buy(w, ARMORY_KEYS[sel]);
+      notice = `Bought ${keyName(ARMORY_KEYS[sel])}.`;
     } else if (this.panelId === 'barracks') {
       next = hire(w);
       notice = `Hired ${next.soldiers[next.soldiers.length - 1].name}.`;
@@ -994,7 +1000,7 @@ export class App {
       case 'base': {
         const hit = baseHit(mp.x, mp.y, pointer === 'touch' ? 5 : 0);
         if (hit === 'planet') this.backToPlanet();
-        else if (hit) this.openPanel(hit);
+        else if (hit) this.openPanel(hit === 'market' ? 'stock' : hit);
         return;
       }
       case 'panel': {
@@ -1022,7 +1028,8 @@ export class App {
           this.panelSelected = hit.index;
           this.baseNotice = '';
           this.sound.play('click', 0.9);
-        } else if (hit.kind === 'act') this.doPanelAction();
+        } else if (hit.kind === 'tab') this.openPanel(hit.view);
+        else if (hit.kind === 'act') this.doPanelAction();
         else if (hit.kind === 'back') this.backToBase();
         else if (hit.kind === 'next') this.panelPage += 1;
         else this.panelPage = Math.max(0, this.panelPage - 1);

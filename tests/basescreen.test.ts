@@ -63,7 +63,7 @@ describe('building status lines', () => {
     expect(text(newWorld(1, 'calm'), 'barracks')).toContain('4/6');
     expect(text(newWorld(1, 'calm'), 'training')).toContain('NOT BUILT');
     expect(text(newWorld(1, 'calm'), 'hospital')).toContain('NOT BUILT');
-    expect(text(newWorld(1, 'calm'), 'market')).toContain('+50%');
+    expect(text(newWorld(1, 'calm'), 'market')).toContain('WEAPONS 2/8');
     const planet = text(newWorld(1, 'calm'), 'planet');
     expect(planet).toContain('DAY 0');
     expect(planet).toContain('150');

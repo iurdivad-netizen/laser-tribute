@@ -1,4 +1,5 @@
 import { NO_ART, type Art } from '../art/planetimages';
+import { weaponCount, weaponSlots } from '../core/world/armory';
 import { BASE_RULES, NODES, bedCount, levelsOf, nodeById } from '../core/world/base';
 import { incomePerDay, type World } from '../core/world/world';
 import { VIEW } from '../render/layout';
@@ -21,7 +22,7 @@ export interface Building extends Rect {
 export const BUILDINGS: readonly Building[] = [
   { id: 'lab', name: 'LAB', x: 45, y: 50, w: 130, h: 106 },
   { id: 'barracks', name: 'BARRACKS', x: 320, y: 50, w: 130, h: 106 },
-  { id: 'market', name: 'MARKET', x: 45, y: 230, w: 130, h: 106 },
+  { id: 'market', name: 'ARMORY', x: 45, y: 230, w: 130, h: 106 },
   { id: 'training', name: 'TRAINING', x: 222, y: 248, w: 68, h: 88 },
   { id: 'hospital', name: 'HOSPITAL', x: 326, y: 230, w: 130, h: 106 },
   { id: 'wait', name: 'WAIT', x: 258, y: 176, w: 56, h: 60 },
@@ -52,7 +53,7 @@ export function buildingStatus(w: World, id: BuildingId): string[] {
       return [`SOLDIERS ${w.soldiers.length}/${bedCount(done)}`, `${w.soldiers.filter((s) => s.status === 'ready').length} READY`];
     case 'market': {
       const locked = NODES.filter((n) => !done.includes(n.id) && (n.gives.weapon || n.gives.throwable || n.gives.gadget || n.gives.attachment)).length;
-      return [`PREMIUM +${Math.round((BASE_RULES.prices.consumable[1] - 1) * 100)}%`, `${locked} ITEMS LOCKED`];
+      return [`WEAPONS ${weaponCount(w.stash)}/${weaponSlots(done)}`, `${locked} ITEMS LOCKED`];
     }
     case 'training': {
       if (levels.training === 0) return ['NOT BUILT', 'RESEARCH IT FIRST'];

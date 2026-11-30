@@ -7,7 +7,7 @@ import { onText } from '../src/ui/text';
 
 const fresh = () => newWorld(1, 'calm');
 const centre = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
-const PANELS: PanelId[] = ['lab', 'market', 'barracks', 'training', 'hospital', 'wait'];
+const PANELS: PanelId[] = ['lab', 'stock', 'market', 'barracks', 'training', 'hospital', 'wait'];
 const overlap = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
   !(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
 

@@ -151,7 +151,7 @@ describe('the painted camp', () => {
     const w = fresh();
     const plain = texts((ctx) => drawBase(ctx, w, 'Hired Eriksen.', NO_ART));
     const painted = texts((ctx) => drawBase(ctx, w, 'Hired Eriksen.', ALL));
-    for (const name of ['LAB', 'BARRACKS', 'MARKET', 'TRAINING', 'HOSPITAL', 'WAIT']) {
+    for (const name of ['LAB', 'BARRACKS', 'ARMORY', 'TRAINING', 'HOSPITAL', 'WAIT']) {
       expect(plain, name).toContain(name);
       expect(painted, name).toContain(name);
     }

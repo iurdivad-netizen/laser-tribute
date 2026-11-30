@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { THROWABLES, WEAPONS } from '../src/core/config';
 import { NODES } from '../src/core/world/base';
 import { newWorld } from '../src/core/world/world';
 import {
@@ -10,7 +9,7 @@ import { onText, type TextRun } from '../src/ui/text';
 
 const fresh = () => newWorld(1, 'calm');
 const centre = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
-const IDS: PanelId[] = ['lab', 'market', 'barracks', 'training', 'hospital', 'wait'];
+const IDS: PanelId[] = ['lab', 'stock', 'market', 'barracks', 'training', 'hospital', 'wait'];
 
 function runs(draw: (ctx: CanvasRenderingContext2D) => void): TextRun[] {
   const out: TextRun[] = [];
@@ -40,21 +39,6 @@ describe('lab rows', () => {
     expect(panelAction('lab', w, NODES.findIndex((n) => n.id === 'smg'))).toBeNull();
     expect(panelAction('lab', w, null)).toBeNull();
     expect(panelAction('lab', { ...w, credits: 10 }, 0)).toBeNull();
-  });
-});
-
-describe('market rows', () => {
-  it('shows the base and the market price of each unresearched gear item', () => {
-    const rows = panelRows('market', fresh());
-    expect(rows).toHaveLength(9);
-    const shotgun = rows.find((r) => r.label === 'SHOTGUN')!;
-    expect(shotgun.detail).toContain(`${WEAPONS.shotgun.price}`);
-    expect(shotgun.detail).toContain(`${Math.round(WEAPONS.shotgun.price * 1.5)}`);
-    const smoke = rows.find((r) => r.label === 'SMOKE GRENADE')!;
-    expect(smoke.detail).toContain(`${Math.round(THROWABLES.smoke.price * 1.5)}`);
-    const owned = panelRows('market', { ...fresh(), research: { done: ['shotgun'], active: null, studied: [] } });
-    expect(owned.find((r) => r.label === 'SHOTGUN')!.detail).toBe('OWNED');
-    expect(panelAction('market', fresh(), 0)).toBeNull();
   });
 });
 

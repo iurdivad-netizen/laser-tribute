@@ -32,7 +32,7 @@ describe('the barracks list', () => {
     const w = newWorld(1, 'calm');
     const none = textRuns((ctx) => drawPanel(ctx, 'barracks', w, null, 0, ''));
     expect(none.some((t) => t.align === 'left' && t.x === rowsOf()[0].x + 8)).toBe(true);
-    for (const id of ['lab', 'market', 'training', 'hospital', 'wait'] as const) {
+    for (const id of ['lab', 'stock', 'market', 'training', 'hospital', 'wait'] as const) {
       const { ctx, calls } = recorder();
       drawPanel(ctx, id, w, null, 0, '');
       expect(images(calls), id).toHaveLength(0);

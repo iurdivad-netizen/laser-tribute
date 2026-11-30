@@ -62,11 +62,12 @@ function setup() {
 }
 
 
-describe('the item card from the Market and the Lab', () => {
+describe('the item card from the armory and the Lab', () => {
   it('opens from a gear row name, shows the item with its status, and any click closes it', () => {
     const s = setup();
     s.openPanel('market');
-    s.click(s.nameOf(0)); // the shotgun, the first gear node
+    s.click(s.nameOf(1)); // the shotgun, the second armory row
+    expect(s.priv().cardItem).toEqual({ kind: 'weapon', id: 'shotgun' });
     expect(s.texts()).toContain(SHOTGUN);
     expect(s.texts()).toContain('PRICE');
     expect(s.priv().cardItem).not.toBeNull();
