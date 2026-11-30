@@ -1,5 +1,5 @@
 import type { GameState, Unit } from '../core/types';
-import { bodyFigure, type Figure, type FigureSide, type FigureView } from './figure';
+import { bodyFigure, figureSide, type Figure, type FigureSide, type FigureView } from './figure';
 import { corpseImage } from './theme';
 
 /** The blood under a body: a bright red that stands out from the dark floor, with a lighter shine. */
@@ -45,7 +45,7 @@ export function corpsePose(side: FigureSide, index: number): Figure {
       if (!inside) return null;
       return (x * 3 + y * 5) % 7 === 0 ? POOL_COLOUR.light : POOL_COLOUR.base;
     });
-    f = { name: `corpse_${side === 'squad' ? 'player' : 'enemy'}_p${i}`, width: lying.width, height: lying.height, pixels };
+    f = { name: `corpse_${side === 'squad' ? 'player' : side}_p${i}`, width: lying.width, height: lying.height, pixels };
     poses.set(key, f);
   }
   return f;
@@ -81,7 +81,7 @@ export function corpseLook(s: GameState, u: Unit): CorpseLook {
   const first = h & 1 ? 1 : -1;
   const extend = [first, -first as 1 | -1].find((d) => roomFor(s, u.pos.x + d, u.pos.y));
   if (extend === undefined) return compact;
-  return { image: corpsePose(u.side === 'player' ? 'squad' : 'enemy', (h >>> 8) % POSES), extend: extend as 1 | -1 };
+  return { image: corpsePose(figureSide(u.side, u.role), (h >>> 8) % POSES), extend: extend as 1 | -1 };
 }
 
 const halves = new Map<Figure, [Figure, Figure]>();
