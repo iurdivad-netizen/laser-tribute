@@ -30,6 +30,10 @@ describe('moodFor in a story', () => {
     }
   });
 
+  it('leaves the music as it is on the comic page', () => {
+    expect(moodFor('comic', { active: true, fight: true }, 'action', 'base')).toBe('base');
+  });
+
   it('ends the story on the planet theme', () => {
     expect(moodFor('end', story, 'calm', 'base')).toBe('planet');
   });
