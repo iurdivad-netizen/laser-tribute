@@ -6,7 +6,7 @@ import {
 import { addStash, lootFrom } from '../loot';
 import { STASH_KEYS, coverage, emptyStash, throwableKey, type Stash, type StashKey } from '../stash';
 import type { GameState, WeaponId } from '../types';
-import { BASE_RULES, levelsOf, storyGearRules } from './base';
+import { BASE_RULES, levelsOf, storyGearRules, unlocksOf } from './base';
 import type { World } from './world';
 
 /** The weapons enemies carry that the squad can lack: loot of these kinds can be studied. */
@@ -14,6 +14,9 @@ export const STUDYABLE: readonly string[] = ['shotgun', 'smg', 'sniper'];
 
 /** What the workshop can build, and how many days each takes. Labs do not shorten it. */
 export const BUILD_DAYS: Partial<Record<StashKey, number>> = { rifle: 2, shotgun: 2, smg: 3, sniper: 4, armour: 2, scope: 2 };
+
+/** The items the workshop lists, in order. */
+export const BUILD_KEYS = Object.keys(BUILD_DAYS) as StashKey[];
 
 /** The base price of one stored item, from the config tables. */
 export function basePrice(key: StashKey): number {
@@ -216,6 +219,24 @@ export function buy(w: World, key: StashKey): World {
 export function sell(w: World, key: StashKey): World {
   if (!canSell(w, key)) throw new Error(`cannot sell ${key}`);
   return { ...w, credits: Math.min(999999, w.credits + salePrice(key)), stash: { ...w.stash, [key]: w.stash[key] - 1 } };
+}
+
+export const buildPrice = (key: StashKey): number => Math.round(basePrice(key) * BASE_RULES.prices.build);
+
+/** Whether the lab has this weapon, armour or scope (the rifle counts from the start). */
+export function isResearched(w: World, key: StashKey): boolean {
+  const u = unlocksOf(w.research.done);
+  return ([...u.weapons, ...u.gadgets, ...u.attachments] as readonly string[]).includes(key);
+}
+
+export const canBuild = (w: World, key: StashKey): boolean =>
+  w.status === 'active' && Object.hasOwn(BUILD_DAYS, key) && isResearched(w, key) && w.production === null
+  && w.credits >= buildPrice(key) && hasRoom(w, key);
+
+/** Pays for one item and puts the workshop to work on it. Throws unless `canBuild`. The credits are not refunded. */
+export function startBuild(w: World, key: StashKey): World {
+  if (!canBuild(w, key)) throw new Error(`cannot build ${key}`);
+  return { ...w, credits: w.credits - buildPrice(key), production: { item: key, daysLeft: BUILD_DAYS[key]! } };
 }
 
 /** Paid for winning a mission on a map of this type. */

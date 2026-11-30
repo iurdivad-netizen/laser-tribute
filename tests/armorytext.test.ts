@@ -90,7 +90,7 @@ describe('the armory building info', () => {
     const text = info.lines.join(' ');
     expect(text).not.toContain('150%');
     for (const part of ['2x', '1.5x', '0.4x', 'lost', 'sold']) expect(text).toContain(part);
-    expect(info.lines).toHaveLength(3);
+    expect(info.lines).toHaveLength(4);
   });
 });
 

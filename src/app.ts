@@ -23,7 +23,7 @@ import { REGIONS } from './core/world/planet';
 import {
   canAttack, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
 } from './core/world/world';
-import { ARMORY_KEYS, buy, missionPay, sell, settleGear, storyRulesOf, study } from './core/world/armory';
+import { ARMORY_KEYS, BUILD_KEYS, buy, missionPay, sell, settleGear, startBuild, storyRulesOf, study } from './core/world/armory';
 import { BASE_RULES } from './core/world/base';
 import { autoSquad, deployed, fillSquad, hire, kitBudget, setSquad, startTraining } from './core/world/barracks';
 import { NODES } from './core/world/base';
@@ -51,10 +51,10 @@ import { scenePainting, type TitleArtId } from './screens/titleart';
 import { PLANET_ART_DATA } from './art/planet.generated';
 import { STORY_EQUIPMENT_BACK, drawPlanet, planetHit, storyEquipmentBackHit } from './screens/planet';
 import { baseHit, drawBase } from './screens/base';
-import { drawPanel, keyName, panelAction, panelAltAction, panelHit, panelItem, panelSoldier, type PanelId } from './screens/basepanels';
+import { drawPanel, isArmory, keyName, panelAction, panelAltAction, panelHit, panelItem, panelSoldier, type PanelId } from './screens/basepanels';
 import { drawInfoBox, drawItemCard, drawSoldierCard } from './screens/baseinfo';
 import { itemCard, type ItemRef } from './core/world/iteminfo';
-import { buildingInfo } from './core/world/buildinginfo';
+import { buildingInfo, type InfoId } from './core/world/buildinginfo';
 import { soldierStats } from './core/world/soldierinfo';
 import { drawSquad, squadHit } from './screens/squad';
 import { drawScene, sceneHit, type SceneView } from './screens/scene';
@@ -746,7 +746,7 @@ export class App {
     const soldier = this.cardName !== null ? w.soldiers.find((x) => x.name === this.cardName) : undefined;
     if (this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, w));
     else if (soldier) drawSoldierCard(ctx, soldierStats(soldier, w));
-    else if (this.infoOpen && this.screen === 'panel') drawInfoBox(ctx, buildingInfo(this.panelId === 'stock' ? 'market' : this.panelId, w));
+    else if (this.infoOpen && this.screen === 'panel') drawInfoBox(ctx, buildingInfo(isArmory(this.panelId) ? 'market' : this.panelId as InfoId, w));
   }
 
   /** Time passed outside a fight (a visit, a wait): if the planet fell in the meantime the story is over. */
@@ -782,6 +782,9 @@ export class App {
     } else if (this.panelId === 'market' && sel !== null) {
       next = buy(w, ARMORY_KEYS[sel]);
       notice = `Bought ${keyName(ARMORY_KEYS[sel])}.`;
+    } else if (this.panelId === 'build' && sel !== null) {
+      next = startBuild(w, BUILD_KEYS[sel]);
+      notice = `Building ${keyName(BUILD_KEYS[sel])}.`;
     } else if (this.panelId === 'barracks') {
       next = hire(w);
       notice = `Hired ${next.soldiers[next.soldiers.length - 1].name}.`;

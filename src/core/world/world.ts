@@ -171,6 +171,17 @@ export function advance(w: World, days: number): World {
         next.research.active = null;
       }
     }
+    // after the research, so slots added today already count
+    const job = next.production;
+    if (job) {
+      job.daysLeft -= 1;
+      if (job.daysLeft <= 0) {
+        next.production = null;
+        const stocked = trimArmory(next, addStash(next.stash, stashOf({ [job.item]: 1 })));
+        next.stash = stocked.stash;
+        next.credits += stocked.credits;
+      }
+    }
     for (const soldier of next.soldiers) {
       if (soldier.status === 'ready') continue;
       soldier.daysLeft -= 1;

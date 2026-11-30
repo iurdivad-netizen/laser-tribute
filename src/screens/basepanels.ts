@@ -3,7 +3,10 @@ import { NAME_W } from './baseinfo';
 import { itemCard, itemOfKey, itemOfNode, type ItemRef } from '../core/world/iteminfo';
 import { rankFor, rankShort } from '../core/ranks';
 import type { StashKey } from '../core/stash';
-import { ARMORY_KEYS, canBuy, canSell, canStudy, marketPrice, salePrice, weaponCount, weaponSlots } from '../core/world/armory';
+import {
+  ARMORY_KEYS, BUILD_DAYS, BUILD_KEYS, buildPrice, canBuild, canBuy, canSell, canStudy, isResearched, marketPrice, salePrice,
+  weaponCount, weaponSlots,
+} from '../core/world/armory';
 import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchCost, researchDays, type ResearchNode } from '../core/world/base';
 import { canHire, canTrain } from '../core/world/barracks';
 import { canResearch, needsMet } from '../core/world/research';
@@ -12,7 +15,7 @@ import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
 
-export type PanelId = 'lab' | 'stock' | 'market' | 'barracks' | 'training' | 'hospital' | 'wait';
+export type PanelId = 'lab' | 'stock' | 'market' | 'build' | 'barracks' | 'training' | 'hospital' | 'wait';
 
 export interface PanelRow {
   label: string;
@@ -35,17 +38,17 @@ export const PANEL = {
   /** The INFO button in the header: it explains the building. */
   info: { x: 326, y: 5, w: 70, h: 20 },
   /** The armory's two views, in the header. */
-  tabs: { stock: { x: 90, y: 5, w: 70, h: 20 }, market: { x: 166, y: 5, w: 70, h: 20 } },
+  tabs: { stock: { x: 90, y: 5, w: 70, h: 20 }, market: { x: 166, y: 5, w: 70, h: 20 }, build: { x: 242, y: 5, w: 70, h: 20 } },
 } as const;
 
-const TABS = [['stock', 'STOCK'], ['market', 'BUY']] as const;
+const TABS = [['stock', 'STOCK'], ['market', 'BUY'], ['build', 'BUILD']] as const;
 
-const isArmory = (id: PanelId): boolean => id === 'stock' || id === 'market';
+export const isArmory = (id: PanelId): boolean => TABS.some(([view]) => view === id);
 
 export type PanelHit = { kind: 'row'; index: number } | { kind: 'name'; index: number } | { kind: 'info' } | { kind: 'act' } | { kind: 'alt' } | { kind: 'back' } | { kind: 'prev' } | { kind: 'next' } | { kind: 'tab'; view: PanelId };
 
 const TITLE: Record<PanelId, string> = {
-  lab: 'LAB: RESEARCH', stock: 'ARMORY', market: 'ARMORY', barracks: 'BARRACKS', training: 'TRAINING', hospital: 'FIELD HOSPITAL', wait: 'WAIT',
+  lab: 'LAB: RESEARCH', stock: 'ARMORY', market: 'ARMORY', build: 'ARMORY', barracks: 'BARRACKS', training: 'TRAINING', hospital: 'FIELD HOSPITAL', wait: 'WAIT',
 };
 
 /** An item's name: what the armory rows and notices call it. */
@@ -103,6 +106,14 @@ export function panelRows(id: PanelId, w: World): PanelRow[] {
         detail: `PRICE ${marketPrice(w, key)}  HAVE ${w.stash[key]}`,
         enabled: canBuy(w, key),
       }));
+    case 'build':
+      return BUILD_KEYS.map((key) => {
+        const job = w.production;
+        let detail = `COST ${buildPrice(key)}  ${BUILD_DAYS[key]}D`;
+        if (job?.item === key) detail = `BUILDING ${job.daysLeft}D`;
+        else if (!isResearched(w, key)) detail = 'NEEDS RESEARCH';
+        return { label: keyName(key).toUpperCase(), detail, enabled: canBuild(w, key) };
+      });
     case 'barracks':
       return w.soldiers.map((s) => ({
         label: soldierLabel(s),
@@ -151,6 +162,7 @@ export function panelAction(id: PanelId, w: World, selected: number | null): str
     case 'lab': return row?.enabled ? 'START' : null;
     case 'stock': return row?.enabled ? 'SELL' : null;
     case 'market': return row?.enabled ? 'BUY' : null;
+    case 'build': return row?.enabled ? 'BUILD' : null;
     case 'barracks': return canHire(w) ? 'HIRE' : null;
     case 'training': return row?.enabled ? 'TRAIN' : null;
     case 'hospital': {
@@ -179,7 +191,7 @@ const pages = (count: number): number => Math.max(1, Math.ceil(count / PANEL_PAG
 /** The item an armory or Lab row shows (its absolute row index), the research node for a Lab upgrade row, or null for the spare clip, past the last row and on every other panel. */
 export function panelItem(id: PanelId, index: number): ItemRef | null {
   if (isArmory(id)) {
-    const key = ARMORY_KEYS[index];
+    const key = (id === 'build' ? BUILD_KEYS : ARMORY_KEYS)[index];
     return key ? itemOfKey(key) : null;
   }
   if (id === 'lab') {
@@ -245,7 +257,11 @@ export function drawPanel(
   if (id === 'barracks') info = `BEDS ${w.soldiers.length}/${bedCount(w.research.done)}   HIRE ${BASE_RULES.hireCost} CR`;
   else if (id === 'lab' && w.research.active) info = `RESEARCHING ${nodeById(w.research.active.node)!.name.toUpperCase()} ${w.research.active.daysLeft}D`;
   else if (id === 'training') info = `FACILITY LEVEL ${levelsOf(w.research.done).training}`;
-  else if (isArmory(id)) info = `WEAPONS ${weaponCount(w.stash)}/${weaponSlots(done)}`;
+  else if (isArmory(id)) {
+    info = `WEAPONS ${weaponCount(w.stash)}/${weaponSlots(done)}`;
+    const job = w.production;
+    if (job) info += `   BUILDING ${keyName(job.item).toUpperCase()} ${job.daysLeft}D`;
+  }
   if (info) drawText(ctx, clipText(info, 440), 18, 318, UI.dim, 'left');
   if (notice) drawText(ctx, clipText(notice.toUpperCase(), 440), 18, 328, UI.accent, 'left');
   const label = panelAction(id, w, selected);
