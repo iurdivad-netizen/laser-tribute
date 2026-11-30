@@ -23,8 +23,17 @@ shoulders, dark moody lighting, scarred, worn, realistic proportions".
 | `face_chen.png` (+ `_s`) | 64 x 64 | wry medic-tinkerer, round goggles pushed up, messy black hair, dark teal collar | `652162ed-ad30-4c25-8dbe-2c30a1f4d306` |
 | `face_dubois.png` (+ `_s`) | 64 x 64 | young hopeful soldier, freckled face, crooked grin, messy ginger hair, dark brown collar | `1ab62128-4f4e-4046-90fb-f82c36215656` |
 
-Not painted yet (the game falls back to its plain look for each): the state sprites `lab_busy`,
-`training_busy`, `hospital_busy`. Prompts for them are in `docs/superpowers/plans/2026-11-24-story-mode-camp-portraits.md` (Task 7).
+The three busy states were made on 2026-11-30 with `edit_image_pixen` (1 generation each, trial bonus, one attempt each)
+from the idle or built sprite, so the building stays the same. They are used as downloaded, with no colour reduction: cutting
+them to 24 colours lost the lab's grass and the hospital's lit windows. Each prompt ended with "Keep the building, its shape,
+size and position exactly the same" ("the ring" for training).
+
+| File | Source | Edit prompt (shortened) | PixelLab job id |
+|---|---|---|---|
+| `lab_busy.png` | `lab_idle.png` | door, windows and dome glow bright blue, small puffs of white steam rise from the pipes | `d735dc7f-b92b-4129-bbf8-ec9958d488d8` |
+| `training_busy.png` | `training_built.png` | one small soldier in a blue uniform and blue helmet in the middle of the ring, doing a punching drill | `70f622cd-735d-47c0-974b-7672a2f1c606` |
+| `hospital_busy.png` | `hospital_built.png` | two stretchers with bandaged soldiers and a small bed in front, warm light in the windows (the result shows a bed and lit windows, no soldiers) | `c9d0c043-1f4a-4315-911f-26c8b4d1f586` |
+
 The second batch (2026-11-25, five bonus generations, one attempt each) painted the three named faces and the two empty-plot sprites,
 processed the same way as above.
 
