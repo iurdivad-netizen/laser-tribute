@@ -1268,6 +1268,8 @@ export class App {
         }
         return false;
       case 'mission':
+        // Space and Enter end the turn: a press that just turned the last page, or is still held, must not
+        if ((k === ' ' || k === 'Enter') && (repeat || this.locked())) return true;
         if (this.controller?.ui.card) {
           // the soldier card is modal: I or Escape close it, Tab, Shift+Tab and 1 to 4 browse soldiers, the rest is ignored
           if ((k === 'i' || k === 'I') && !repeat) this.controller.ui.card = false;

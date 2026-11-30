@@ -110,6 +110,19 @@ describe('the comic before a mission', () => {
     expect([app.screen, view().shown]).toEqual(['comic', 3]);
   });
 
+  it.each([' ', 'Enter'])('does not end turn 1 with a held or doubled "%s" from the last panel', (k) => {
+    const { app, press, click, wait } = setup();
+    click(START);
+    for (let n = 1; n <= 5; n++) press(k);
+    expect(app.screen).toBe('mission');
+    app.key(k); // a second tap inside the input lock
+    wait();
+    app.key(k, true); // the same press still held after it
+    expect(app.controller!.state.turn).toBe('player');
+    press(k); // a deliberate press still ends the turn
+    expect(app.controller!.state.turn).not.toBe('player');
+  });
+
   it('ignores the second click of a double-click on START and on panel 5', () => {
     const { app, click, view } = setup();
     click(START);
