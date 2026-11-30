@@ -59,6 +59,10 @@ export interface World {
   seen: string[];
   /** The option taken (0 or 1) in each scene that had a choice. */
   chosen: Record<string, 0 | 1>;
+  /** Ids of the mission banter already heard, oldest first. */
+  heard: string[];
+  /** Wins (positive) or losses (negative) in a row. */
+  streak: number;
 }
 
 /** What the tactical game needs to play one region fight. */
@@ -100,6 +104,8 @@ export function newWorld(seed: number, difficulty: DifficultyId): World {
     stash: stashOf({ rifle: BASE_RULES.armory.startRifles }),
     seen: [],
     chosen: {},
+    heard: [],
+    streak: 0,
   };
 }
 
@@ -257,6 +263,7 @@ const clone = (w: World): World => ({
   stash: { ...w.stash },
   seen: [...w.seen],
   chosen: { ...w.chosen },
+  heard: [...w.heard],
 });
 
 const LOOT_BY_REGION = ['rifle', 'pistol', 'clip'] as const;
@@ -296,6 +303,7 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   const { roster, mercs } = deployed(w);
   const players = finished.units.filter((u) => u.side === 'player');
   const next = clone(w);
+  next.streak = won ? Math.max(w.streak, 0) + 1 : Math.min(w.streak, 0) - 1;
   let bounty = 0;
   const dead: string[] = [];
   roster.forEach((r, i) => {

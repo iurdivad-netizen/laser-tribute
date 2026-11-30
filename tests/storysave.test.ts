@@ -68,7 +68,7 @@ describe('parseStory', () => {
   });
 
   it('rejects the wrong version, planet version, difficulty or status', () => {
-    reject((o) => { o.version = 5; });
+    reject((o) => { o.version = 6; });
     reject((o) => { o.world.planetVersion = 99; });
     reject((o) => { o.world.difficulty = 'iron'; });
     reject((o) => { o.world.status = 'paused'; });
