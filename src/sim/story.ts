@@ -6,11 +6,15 @@ import type { GameState } from '../core/types';
 import type { DifficultyId } from '../core/world/difficulty';
 import { CAPITAL_REGION, REGIONS } from '../core/world/planet';
 import {
-  attackable, canVisit, missionFor, newWorld, regionsHeld, resolve, visit, type MissionSpec, type World, type WorldStatus,
+  attackable, canVisit, incomePerDay, missionFor, newWorld, regionsHeld, resolve, visit, visitFind,
+  type MissionSpec, type World, type WorldStatus,
 } from '../core/world/world';
-import { storyRulesOf } from '../core/world/armory';
+import {
+  STUDYABLE, buildPrice, canBuild, canStudy, missionPay, salePrice, sell, settleGear, startBuild, storyRulesOf, study,
+  weaponCount,
+} from '../core/world/armory';
 import { autoSquad, canHire, canTrain, deployed, hire, kitBudget, setSquad, startTraining } from '../core/world/barracks';
-import { nodeById, researchCost } from '../core/world/base';
+import { BASE_RULES, nodeById, researchCost } from '../core/world/base';
 import { researchOptions, startResearch } from '../core/world/research';
 import { choose, nextScene, see } from '../core/world/story';
 import { botTurn, type BotMode } from './bot';
@@ -38,6 +42,13 @@ export function playWithBot(mode: BotMode = 'basic'): PlayMission {
   };
 }
 
+export interface Earned {
+  income: number;
+  bounty: number;
+  pay: number;
+  sales: number;
+}
+
 export interface StoryRun {
   status: WorldStatus;
   steps: number;
@@ -47,6 +58,11 @@ export interface StoryRun {
   /** Research projects finished, and soldiers hired, over the run. */
   researched: number;
   hired: number;
+  /**
+   * Credits by source. `income` is an estimate (the rate after each step times the days it took, before wages), and
+   * `sales` leaves out what the workshop sold for lack of room.
+   */
+  earned: Earned;
   /** The ids of the story scenes seen, in order (every choice takes option 0). */
   scenes: string[];
   final: World;
@@ -64,16 +80,33 @@ function playScenes(w: World, seen: string[]): World {
 
 const costOf = (w: World, id: string): number => researchCost(nodeById(id)!, w.research.studied);
 
+const BOT_WEAPONS = ['rifle', 'shotgun', 'smg', 'sniper'] as const;
+
 /**
- * The base policy before each fight: research the cheapest project that leaves 60 credits spare, hire while fewer than
- * four soldiers are ready, train the first soldier who can, then field the best four.
+ * The base policy before each fight: study a recovered weapon it can spare, research the cheapest project that leaves 60
+ * credits spare, build a rifle when short of them and rich enough, sell weapons of a kind beyond four, hire while fewer
+ * than four soldiers are ready, train the first soldier who can, then field the best four.
  */
-function tendBase(w: World, counters: { hired: number }): World {
+function tendBase(w: World, counters: { hired: number; earned: Earned }): World {
   let next = w;
+  for (const key of BOT_WEAPONS) {
+    // spare: another of the kind stays, or four other weapons arm the squad
+    if (STUDYABLE.includes(key) && canStudy(next, key)
+      && (next.stash[key] > 1 || weaponCount(next.stash) - next.stash[key] >= 4)) next = study(next, key);
+  }
   const options = researchOptions(next)
     .filter((id) => next.credits - costOf(next, id) >= 60)
     .sort((a, b) => costOf(next, a) - costOf(next, b));
   if (options.length > 0) next = startResearch(next, options[0]);
+  if (next.stash.rifle < 4 && canBuild(next, 'rifle') && next.credits - buildPrice('rifle') >= 100) {
+    next = startBuild(next, 'rifle');
+  }
+  for (const key of BOT_WEAPONS) {
+    while (next.stash[key] > 4) {
+      next = sell(next, key);
+      counters.earned.sales += salePrice(key);
+    }
+  }
   while (next.soldiers.filter((s) => s.status === 'ready').length < 4 && canHire(next)) {
     next = hire(next);
     counters.hired += 1;
@@ -93,8 +126,10 @@ export function runStory(seed: number, difficulty: DifficultyId, play: PlayMissi
   let w = playScenes(newWorld(seed, difficulty), scenes);
   let steps = 0;
   let losses = 0;
-  const counters = { hired: 0 };
+  const counters = { hired: 0, earned: { income: 0, bounty: 0, pay: 0, sales: 0 } };
+  const { earned } = counters;
   while (w.status === 'active' && steps < maxSteps) {
+    const day = w.day;
     const targets = attackable(w);
     const target = targets.includes(CAPITAL_REGION) ? CAPITAL_REGION : targets[0];
     if (target !== undefined) {
@@ -104,15 +139,21 @@ export function runStory(seed: number, difficulty: DifficultyId, play: PlayMissi
       const loadout = chooseLoadout(kitBudget(w), w.stash, rules);
       const finished = play(spec, w, loadout);
       if (finished.status === 'lost') losses += 1;
+      if (finished.status === 'won') earned.pay += missionPay(spec.type);
+      const squad = finished.units.filter((u) => u.side === 'player').slice(0, deployed(w).roster.length);
+      earned.bounty += squad.reduce((sum, u) => sum + BASE_RULES.bounty * u.kills, 0);
+      earned.sales += settleGear(w, loadout, finished).saleCredits;
       w = playScenes(resolve(w, spec, finished, loadout, loadoutCost(loadout, w.stash, rules)), scenes);
     } else {
       const place = REGIONS.find((r) => canVisit(w, r.id));
       if (!place) break;
+      if (w.regions[place.id].holder === 'wild') earned.sales += visitFind(w, place.id).credits;
       w = playScenes(visit(w, place.id), scenes);
     }
+    earned.income += incomePerDay(w) * (w.day - day);
     steps += 1;
   }
   return {
-    status: w.status, steps, day: w.day, held: regionsHeld(w), losses, researched: w.research.done.length, hired: counters.hired, scenes, final: w,
+    status: w.status, steps, day: w.day, held: regionsHeld(w), losses, researched: w.research.done.length, hired: counters.hired, earned, scenes, final: w,
   };
 }
