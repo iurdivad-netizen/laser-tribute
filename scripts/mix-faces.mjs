@@ -1,29 +1,9 @@
 // Writes every allowed face (see src/art/facemix.ts) to one contact sheet, to judge the swaps by eye.
 // usage: node scripts/mix-faces.mjs <sheet.png>
 import { writeFileSync } from 'node:fs';
-import { crc32, deflateSync } from 'node:zlib';
 import { allowedPicks, canvas, get, mixFace, set } from '../src/art/facemix.ts';
+import { encodePng } from './art-lib.mjs';
 import { preparePortraits } from './build-faces.mjs';
-
-function encodePng({ w, h, rgba }) {
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const out = Buffer.alloc(12 + data.length);
-    out.writeUInt32BE(data.length, 0);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc32(body), 8 + data.length);
-    return out;
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(w, 0);
-  head.writeUInt32BE(h, 4);
-  head[8] = 8; // bit depth
-  head[9] = 6; // RGBA
-  const raw = Buffer.alloc(h * (w * 4 + 1));
-  for (let y = 0; y < h; y++) raw.set(rgba.subarray(y * w * 4, (y + 1) * w * 4), y * (w * 4 + 1) + 1);
-  const magic = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  return Buffer.concat([magic, chunk('IHDR', head), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
-}
 
 const file = process.argv[2];
 if (!file) throw new Error('usage: node scripts/mix-faces.mjs <sheet.png>');
