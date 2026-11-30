@@ -49,7 +49,7 @@ describe('the name area of Market and Lab gear rows', () => {
   });
 
   it('follows the second page of the Lab', () => {
-    for (let i = 0; i < NODES.length - PANEL_PAGE; i++) {
+    for (let i = 0; i < PANEL_PAGE; i++) {
       const row = PANEL.rows[i];
       const hit = panelHit('lab', row.x + 10, row.y + 5, fresh(), 1);
       const node = NODES[PANEL_PAGE + i];

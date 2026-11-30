@@ -11,8 +11,8 @@ const UPGRADES = NODES.filter((n) => itemOfNode(n.id) === null);
 const value = (id: string, label: string, w: World | null = null): string | undefined => nodeCard(id, w)?.rows.find((r) => r[0] === label)?.[1];
 
 describe('nodeCard', () => {
-  it('exists for exactly the 13 upgrade nodes', () => {
-    expect(UPGRADES).toHaveLength(13);
+  it('exists for exactly the 15 upgrade nodes', () => {
+    expect(UPGRADES).toHaveLength(15);
     for (const n of NODES) expect(nodeCard(n.id, null) !== null, n.id).toBe(itemOfNode(n.id) === null);
     expect(nodeCard('nope', null)).toBeNull();
     expect(nodeCard('shotgun', null)).toBeNull();
@@ -36,8 +36,10 @@ describe('nodeCard', () => {
     expect(value('training1', 'EFFECT')).toBe(`CAP 2 (${rankFor(BASE_RULES.trainCaps[0]).name.toUpperCase()})`);
     for (const n of UPGRADES) {
       const g = n.gives;
-      const level = (g.beds ?? g.labs ?? g.contracts ?? g.hospital ?? g.training)!;
-      const expected = g.beds
+      const level = (g.beds ?? g.labs ?? g.contracts ?? g.hospital ?? g.training ?? g.armory)!;
+      const expected = g.armory
+        ? `${BASE_RULES.armory.weaponSlots + BASE_RULES.armory.slotsPerLevel * level} WEAPON SLOTS`
+        : g.beds
         ? `+${BASE_RULES.bedsPerLevel} BEDS (TOTAL ${BASE_RULES.startBeds + BASE_RULES.bedsPerLevel * level})`
         : g.labs
           ? `RESEARCH ${Math.round(BASE_RULES.labFactor[level] * 100)}% OF DAYS`

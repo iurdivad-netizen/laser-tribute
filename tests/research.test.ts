@@ -44,7 +44,7 @@ describe('starting research', () => {
 describe('research options', () => {
   it('lists every affordable root of the tree in table order on a new world', () => {
     expect(researchOptions(fresh())).toEqual([
-      'shotgun', 'smoke', 'armour', 'scanner', 'scope', 'beds1', 'labs1', 'contracts1', 'hospital1', 'training1',
+      'shotgun', 'smoke', 'armour', 'scanner', 'scope', 'beds1', 'labs1', 'contracts1', 'hospital1', 'training1', 'armory1',
     ]);
   });
 

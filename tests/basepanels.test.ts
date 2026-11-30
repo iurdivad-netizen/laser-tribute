@@ -22,7 +22,7 @@ function runs(draw: (ctx: CanvasRenderingContext2D) => void): TextRun[] {
 const left = (r: TextRun): number => (r.align === 'left' ? r.x : r.align === 'right' ? r.x - r.width : r.x - Math.floor(r.width / 2));
 
 describe('lab rows', () => {
-  it('lists the 22 nodes in tree order and enables only what can start', () => {
+  it('lists the 24 nodes in tree order and enables only what can start', () => {
     const rows = panelRows('lab', fresh());
     expect(rows).toHaveLength(NODES.length);
     expect(rows[0].label).toBe('SHOTGUN');
@@ -107,8 +107,8 @@ describe('panel hits and drawing', () => {
     expect(panelHit('lab', centre(PANEL.next).x, centre(PANEL.next).y, w, 0)).toEqual({ kind: 'next' });
     expect(panelHit('lab', centre(PANEL.prev).x, centre(PANEL.prev).y, w, 1)).toEqual({ kind: 'prev' });
     expect(panelHit('barracks', centre(PANEL.rows[8]).x, centre(PANEL.rows[8]).y, w, 0)).toBeNull(); // only 4 soldiers
-    expect(panelHit('lab', centre(PANEL.rows[10]).x, centre(PANEL.rows[10]).y, w, 1)).toEqual({ kind: 'row', index: 21 }); // the last of 22
-    expect(panelHit('lab', centre(PANEL.next).x, centre(PANEL.next).y, w, 1)).toBeNull(); // no page after the last
+    expect(panelHit('lab', centre(PANEL.rows[1]).x, centre(PANEL.rows[1]).y, w, 2)).toEqual({ kind: 'row', index: 23 }); // the last of 24
+    expect(panelHit('lab', centre(PANEL.next).x, centre(PANEL.next).y, w, 2)).toBeNull(); // no page after the last
   });
 
   it('keeps rows and buttons apart', () => {

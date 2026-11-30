@@ -145,6 +145,7 @@ const TRACK_GOOD_FOR: Record<string, string> = {
   contracts: 'More credits every day from the regions you hold.',
   hospital: 'A better chance to save a soldier who falls in a won fight.',
   training: 'Raises how far a soldier can be trained between fights.',
+  armory: 'More room for weapons, so less loot has to be sold.',
 };
 
 /** The card for a research upgrade (a base level), or null for a gear node or an unknown id. */
@@ -167,6 +168,9 @@ export function nodeCard(nodeId: string, w: World | null): ItemCard | null {
   } else if (g.hospital !== undefined) {
     track = 'hospital';
     effect = `${pct(BASE_RULES.hospitalChance[g.hospital])} SECOND CHANCE`;
+  } else if (g.armory !== undefined) {
+    track = 'armory';
+    effect = `${BASE_RULES.armory.weaponSlots + BASE_RULES.armory.slotsPerLevel * g.armory} WEAPON SLOTS`;
   } else {
     const cap = BASE_RULES.trainCaps[(g.training ?? 1) - 1];
     track = 'training';

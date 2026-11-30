@@ -1,7 +1,11 @@
-import { ATTACHMENTS, GADGETS, THROWABLES, WEAPONS } from '../config';
-import { LOADOUT } from '../loadout';
-import type { StashKey } from '../stash';
-import { BASE_RULES } from './base';
+import { ATTACHMENTS, GADGETS, THROWABLES, WEAPONS, WEAPON_IDS } from '../config';
+import type { GearRules } from '../gear';
+import { LOADOUT, type Loadout } from '../loadout';
+import { addStash, lootFrom } from '../loot';
+import { STASH_KEYS, coverage, emptyStash, throwableKey, type Stash, type StashKey } from '../stash';
+import type { GameState, WeaponId } from '../types';
+import { BASE_RULES, levelsOf, storyGearRules } from './base';
+import type { World } from './world';
 
 /** The weapons enemies carry that the squad can lack: loot of these kinds can be studied. */
 export const STUDYABLE: readonly string[] = ['shotgun', 'smg', 'sniper'];
@@ -36,3 +40,123 @@ export function basePrice(key: StashKey): number {
 }
 
 export const salePrice = (key: StashKey): number => Math.max(1, Math.round(basePrice(key) * BASE_RULES.prices.sale));
+
+/** The story's price rules for this world. */
+export const storyRulesOf = (w: World): GearRules => storyGearRules(w.research.done);
+
+/** Weapons carried in the armory; pistols are standard issue and are never stored. */
+const STORED_WEAPONS: readonly WeaponId[] = WEAPON_IDS.filter((id) => id !== 'pistol');
+const isStoredWeapon = (key: StashKey): boolean => (STORED_WEAPONS as readonly string[]).includes(key);
+
+export const weaponSlots = (done: readonly string[]): number =>
+  BASE_RULES.armory.weaponSlots + BASE_RULES.armory.slotsPerLevel * levelsOf(done).armory;
+
+export const weaponCount = (s: Stash): number => STORED_WEAPONS.reduce((sum, id) => sum + s[id], 0);
+
+/** The most of one item the armory keeps; weapons are limited by slots instead. */
+export function capOf(key: StashKey): number {
+  const caps: Partial<Record<StashKey, number>> = BASE_RULES.armory.caps;
+  return caps[key] ?? BASE_RULES.armory.maxCount;
+}
+
+/** Whether the armory can take one more of this item (never a pistol). */
+export function hasRoom(w: World, key: StashKey): boolean {
+  if (key === 'pistol') return false;
+  return isStoredWeapon(key) ? weaponCount(w.stash) < weaponSlots(w.research.done) : w.stash[key] < capOf(key);
+}
+
+/** Whether studying loot of this kind would still help: a studyable weapon not researched, running or studied. */
+export function canStillStudy(w: World, key: StashKey): boolean {
+  const { done, active, studied } = w.research;
+  return STUDYABLE.includes(key) && !done.includes(key) && active?.node !== key && !studied.includes(key);
+}
+
+/**
+ * Sells what the armory cannot hold: every pistol, then surplus weapons cheapest first (one copy of a weapon that can
+ * still be studied is kept), then whatever is over a cap.
+ */
+export function trimArmory(w: World, stash: Stash): { stash: Stash; sold: Stash; credits: number } {
+  const kept: Stash = { ...stash };
+  const sold = emptyStash();
+  let credits = 0;
+  const sell = (key: StashKey, n: number) => {
+    kept[key] -= n;
+    sold[key] += n;
+    credits += n * salePrice(key);
+  };
+  sell('pistol', kept.pistol);
+  const cheapest = [...STORED_WEAPONS].sort((a, b) => salePrice(a) - salePrice(b));
+  while (weaponCount(kept) > weaponSlots(w.research.done)) {
+    const key = cheapest.find((id) => kept[id] > (canStillStudy(w, id) ? 1 : 0));
+    if (!key) break;
+    sell(key, 1);
+  }
+  for (const key of STASH_KEYS) if (kept[key] > capOf(key)) sell(key, kept[key] - capOf(key));
+  return { stash: kept, sold, credits };
+}
+
+export interface Settlement {
+  /** The armory after the mission. */
+  stash: Stash;
+  /** What the dead enemies yielded (nothing after a defeat). */
+  loot: Stash;
+  /** What did not fit and was sold, and for how much. */
+  sold: Stash;
+  saleCredits: number;
+  /** Deployed gear that did not come back because the mission was lost. */
+  lost: Stash;
+}
+
+/** Everything the squad took into the mission, as stored items: no pistols, and no clip beyond the spares. */
+function deployedGear(used: Loadout): Stash {
+  const out = emptyStash();
+  for (const s of used) {
+    if (s.weapon !== 'pistol') out[s.weapon] += 1;
+    out[throwableKey(s.throwable ?? 'frag')] += s.grenades;
+    out.clip += Math.max(0, s.clips - 1);
+    if (s.gadget) out[s.gadget] += 1;
+    if (s.attachment) out[s.attachment] += 1;
+  }
+  return out;
+}
+
+/** What the squad brings home from a won mission, a fallen soldier's gear included. */
+function returnedGear(used: Loadout, finished: GameState): Stash {
+  const out = emptyStash();
+  const squad = finished.units.filter((u) => u.side === 'player').slice(0, used.length);
+  // A swapped-out deployed weapon comes back, and one passed between soldiers counts once.
+  // shortcut: undercounts by one if a soldier drops a weapon of kind k while another picks a second k off the ground.
+  for (const id of STORED_WEAPONS) {
+    out[id] = Math.max(used.filter((s) => s.weapon === id).length, squad.filter((u) => u.weapon === id).length);
+  }
+  for (const u of squad) {
+    out[throwableKey(u.throwable)] += u.grenades;
+    out.clip += Math.max(0, u.clips - 1);
+    if (u.gadget) out[u.gadget] += 1;
+    if (u.attachment) out[u.attachment] += 1;
+  }
+  return out;
+}
+
+/** The armory after a finished mission fought with `used`; `w` is the world as it was before the mission. */
+export function settleGear(w: World, used: Loadout, finished: GameState): Settlement {
+  // What the armory did not lend out. The rest of the kit was bought for this mission and travels with it.
+  const home: Stash = { ...w.stash };
+  coverage(used, w.stash).forEach((c, i) => {
+    const s = used[i];
+    if (c.weapon) home[s.weapon] -= 1;
+    home[throwableKey(s.throwable ?? 'frag')] -= c.grenades;
+    home.clip -= c.clips;
+    if (c.gadget && s.gadget) home[s.gadget] -= 1;
+    if (c.attachment && s.attachment) home[s.attachment] -= 1;
+  });
+  if (finished.status !== 'won') {
+    return { stash: home, loot: emptyStash(), sold: emptyStash(), saleCredits: 0, lost: deployedGear(used) };
+  }
+  const loot = lootFrom(finished);
+  const { stash, sold, credits } = trimArmory(w, addStash(addStash(home, returnedGear(used, finished)), loot));
+  return { stash, loot, sold, saleCredits: credits, lost: emptyStash() };
+}
+
+/** Paid for winning a mission on a map of this type. */
+export const missionPay = (type: number): number => BASE_RULES.pay.base + BASE_RULES.pay.perType * type;

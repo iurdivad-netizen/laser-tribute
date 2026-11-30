@@ -297,6 +297,6 @@ describe('saving and old saves', () => {
     expect(app.screen).toBe('planet');
     expect(app.story?.soldiers.map((s) => s.name)).toEqual(['Alvarez', 'Brandt', 'Chen', 'Dubois']);
     expect(app.story?.credits).toBe(BASE_RULES.startCredits);
-    expect(NODES.length).toBe(22);
+    expect(NODES.length).toBe(24);
   });
 });

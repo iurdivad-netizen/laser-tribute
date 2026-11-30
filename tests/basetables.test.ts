@@ -18,7 +18,7 @@ describe('research tree', () => {
       for (const n of NODES) if (n.needs.every((d) => done.has(d))) done.add(n.id);
     }
     expect(done.size).toBe(NODES.length);
-    expect(NODES.length).toBe(22);
+    expect(NODES.length).toBe(24);
   });
 
   it('holds the starting costs, days and prerequisites', () => {
@@ -31,6 +31,7 @@ describe('research tree', () => {
       contracts1: [70, 4, []], contracts2: [110, 5, ['contracts1']], contracts3: [160, 6, ['contracts2']],
       hospital1: [80, 5, []], hospital2: [140, 6, ['hospital1']],
       training1: [80, 5, []], training2: [140, 6, ['training1']], training3: [200, 7, ['training2']],
+      armory1: [60, 4, []], armory2: [100, 5, ['armory1']],
     };
     for (const [id, [cost, days, needs]] of Object.entries(table)) expect(row(id), id).toEqual([cost, days, needs]);
   });
@@ -43,7 +44,7 @@ describe('research tree', () => {
 
 describe('derived levels', () => {
   it('reads the highest level in each track', () => {
-    expect(levelsOf([])).toEqual({ beds: 0, labs: 0, contracts: 0, hospital: 0, training: 0 });
+    expect(levelsOf([])).toEqual({ beds: 0, labs: 0, contracts: 0, hospital: 0, training: 0, armory: 0 });
     expect(levelsOf(['beds1', 'beds2', 'labs1'])).toMatchObject({ beds: 2, labs: 1 });
   });
 

@@ -18,6 +18,7 @@ export interface ResearchNode {
     contracts?: number;
     hospital?: number;
     training?: number;
+    armory?: number;
   };
 }
 
@@ -49,6 +50,8 @@ export const NODES: readonly ResearchNode[] = [
   node('training1', 'Training facility I', 80, 5, [], { training: 1 }),
   node('training2', 'Training facility II', 140, 6, ['training1'], { training: 2 }),
   node('training3', 'Training facility III', 200, 7, ['training2'], { training: 3 }),
+  node('armory1', 'Armory I', 60, 4, [], { armory: 1 }),
+  node('armory2', 'Armory II', 100, 5, ['armory1'], { armory: 2 }),
 ];
 
 /** Every number of the base in one place (starting values for project 4 to tune). */
@@ -64,6 +67,8 @@ export const BASE_RULES = {
     caps: { medkit: 4, armour: 4, scanner: 4, scope: 4, clip: 8 },
     maxCount: 99,
   },
+  /** Credits for winning a mission: `base` plus `perType` times the map type (0 to 9). */
+  pay: { base: 20, perType: 5 },
   /** Credits per kill by the squad, paid at the result. */
   bounty: 5,
   startBeds: 6,
@@ -88,6 +93,7 @@ export interface BaseLevels {
   contracts: number;
   hospital: number;
   training: number;
+  armory: number;
 }
 
 export function nodeById(id: string): ResearchNode | undefined {
@@ -96,7 +102,7 @@ export function nodeById(id: string): ResearchNode | undefined {
 
 /** The highest level reached in each base track (0 when none). */
 export function levelsOf(done: readonly string[]): BaseLevels {
-  const out: BaseLevels = { beds: 0, labs: 0, contracts: 0, hospital: 0, training: 0 };
+  const out: BaseLevels = { beds: 0, labs: 0, contracts: 0, hospital: 0, training: 0, armory: 0 };
   for (const id of done) {
     const g = nodeById(id)?.gives;
     if (!g) continue;
