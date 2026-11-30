@@ -1,6 +1,5 @@
 import type { RosterSoldier } from '../campaign';
 import { recruitName } from './names';
-import { cheapLoadout, loadoutCost } from '../loadout';
 import { BASE_RULES, bedCount, levelsOf } from './base';
 import type { World } from './world';
 
@@ -44,11 +43,11 @@ export function setSquad(w: World, names: string[]): World {
 }
 
 /**
- * What the equipment screen can spend: credits less the loan fees of the mercenaries who will fill the squad, but never
- * less than the cheapest kit costs, so a broke player can always field a squad (the shortfall is simply not paid).
+ * What the equipment screen can spend: credits less the loan fees of the mercenaries who will fill the squad, never below
+ * zero. A broke player can still fight: pistols are free in the story.
  */
 export function kitBudget(w: World): number {
-  return Math.max(loadoutCost(cheapLoadout()), w.credits - BASE_RULES.mercFee * deployed(w).mercs);
+  return Math.max(0, w.credits - BASE_RULES.mercFee * deployed(w).mercs);
 }
 
 /** Whether a rookie can be hired: the story is on, a bed is free and the credits cover him. */

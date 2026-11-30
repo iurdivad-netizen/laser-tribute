@@ -154,7 +154,7 @@ describe('research', () => {
     attack(attackable(app.story)[0]);
     click(START);
     expect(calls[0].level.unlocks.weapons).toContain('shotgun');
-    expect(calls[0].level.premium).toBe(BASE_RULES.premium);
+    expect(calls[0].level.premium).toBe(BASE_RULES.prices.consumable[1]);
   });
 });
 

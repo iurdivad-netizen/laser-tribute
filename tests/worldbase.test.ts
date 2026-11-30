@@ -120,11 +120,11 @@ describe('squad and loans', () => {
     expect(kitBudget(w)).toBe(150 - 2 * BASE_RULES.mercFee);
   });
 
-  it('always leaves enough to field the cheapest kit, so a broke player can still fight', () => {
-    const cheap = loadoutCost(cheapLoadout());
+  it('never goes below zero, and free pistols let a broke player fight', () => {
     const broke = { ...newWorld(1, 'calm'), credits: 0, squad: [] as string[] };
-    expect(kitBudget(broke)).toBe(cheap);
-    expect(validateLoadout(cheapLoadout(), kitBudget(broke), emptyStash(), storyGearRules([]))).toBeNull();
+    expect(kitBudget(broke)).toBe(0);
+    const free = cheapLoadout().map((s) => ({ ...s, grenades: 0 }));
+    expect(validateLoadout(free, kitBudget(broke), emptyStash(), storyGearRules([]))).toBeNull();
     expect(validateLoadout(defaultLoadout(), kitBudget(broke), emptyStash(), storyGearRules([]))).not.toBeNull();
   });
 });

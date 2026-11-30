@@ -40,7 +40,7 @@ export function buildingInfo(id: InfoId, w: World): BuildingInfo {
         title: 'MARKET',
         lines: [
           'Gear you have not researched can still be bought on the equipment screen.',
-          `It costs ${pct(BASE_RULES.premium)}% of its normal price until the lab researches it.`,
+          `It costs ${pct(BASE_RULES.prices.consumable[1])}% of its normal price until the lab researches it.`,
           'Researching an item removes the extra cost for good.',
         ],
       };

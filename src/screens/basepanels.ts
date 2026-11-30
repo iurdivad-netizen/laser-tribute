@@ -82,7 +82,7 @@ export function panelRows(id: PanelId, w: World): PanelRow[] {
     case 'market':
       return NODES.filter(isGear).map((n) => {
         const base = basePrice(n);
-        const premium = Math.max(1, Math.round(base * BASE_RULES.premium));
+        const premium = Math.max(1, Math.round(base * BASE_RULES.prices.consumable[1]));
         return {
           label: n.name.toUpperCase(),
           detail: done.includes(n.id) ? 'OWNED' : `BASE ${base}   MARKET ${premium}`,

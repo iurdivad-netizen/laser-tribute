@@ -54,8 +54,8 @@ export const NODES: readonly ResearchNode[] = [
 /** Every number of the base in one place (starting values for project 4 to tune). */
 export const BASE_RULES = {
   startCredits: 150,
-  /** Locked gear costs its base price times this on the equipment screen. */
-  premium: 1.5,
+  /** Gear prices as multiples of the base price: [researched, not researched] on the market; workshop and sale. */
+  prices: { durable: [2, 3], consumable: [1, 1.5], build: 1.2, sale: 0.4 },
   /** Credits per kill by the squad, paid at the result. */
   bounty: 5,
   startBeds: 6,
@@ -125,7 +125,9 @@ export function unlocksOf(done: readonly string[]): Unlocks {
   return { weapons, throwables, gadgets, attachments };
 }
 
-export const storyGearRules = (done: readonly string[]): GearRules => ({
+/** Locked gear can always be bought in the story (`premium` is set); the price comes from `market`. */
+export const storyGearRules = (done: readonly string[], discount = 0): GearRules => ({
   unlocks: unlocksOf(done),
-  premium: BASE_RULES.premium,
+  premium: BASE_RULES.prices.consumable[1],
+  market: { durable: BASE_RULES.prices.durable, consumable: BASE_RULES.prices.consumable, discount },
 });

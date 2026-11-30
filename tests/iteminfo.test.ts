@@ -1,3 +1,4 @@
+import { unlocked, type GearKind } from '../src/core/gear';
 import { describe, expect, it } from 'vitest';
 import { ATTACHMENTS, GADGETS, GADGET_IDS, THROWABLES, THROWABLE_IDS, WEAPONS, WEAPON_IDS } from '../src/core/config';
 import { attachmentPrice, gadgetPrice, throwablePrice, weaponPrice } from '../src/core/loadout';
@@ -137,8 +138,8 @@ describe('the price status', () => {
     for (const ref of [weapon('pistol'), weapon('rifle'), throwable('frag'), gadget('medkit')]) {
       expect(value(ref, 'STATUS', w), JSON.stringify(ref)).toBe('OWNED');
     }
-    expect(value(weapon('sniper'), 'STATUS', w)).toBe('PREMIUM 60 CR');
-    expect(value(weapon('shotgun'), 'STATUS', w)).toBe('PREMIUM 33 CR');
+    expect(value(weapon('sniper'), 'STATUS', w)).toBe('PREMIUM 120 CR');
+    expect(value(weapon('shotgun'), 'STATUS', w)).toBe('PREMIUM 66 CR');
   });
 
   it('turns to OWNED once researched, and always equals what the equipment screen charges', () => {
@@ -150,12 +151,12 @@ describe('the price status', () => {
       const rules = storyGearRules(done);
       const world = withResearch(done);
       const premium = (n: number) => `PREMIUM ${n} CR`;
-      const expectStatus = (ref: ItemRef, price: number, base: number) =>
-        expect(value(ref, 'STATUS', world), JSON.stringify(ref)).toBe(price === base ? 'OWNED' : premium(price));
-      for (const id of WEAPON_IDS) expectStatus(weapon(id), weaponPrice(id, rules), weaponPrice(id));
-      for (const id of THROWABLE_IDS) expectStatus(throwable(id), throwablePrice({ throwable: id }, rules), throwablePrice({ throwable: id }));
-      for (const id of GADGET_IDS) expectStatus(gadget(id), gadgetPrice(id, rules), gadgetPrice(id));
-      expectStatus(SCOPE, attachmentPrice('scope', rules), attachmentPrice('scope'));
+      const expectStatus = (ref: ItemRef, kind: GearKind, id: string, price: number) =>
+        expect(value(ref, 'STATUS', world), JSON.stringify(ref)).toBe(unlocked(rules, kind, id) ? 'OWNED' : premium(price));
+      for (const id of WEAPON_IDS) expectStatus(weapon(id), 'weapon', id, weaponPrice(id, rules));
+      for (const id of THROWABLE_IDS) expectStatus(throwable(id), 'throwable', id, throwablePrice({ throwable: id }, rules));
+      for (const id of GADGET_IDS) expectStatus(gadget(id), 'gadget', id, gadgetPrice(id, rules));
+      expectStatus(SCOPE, 'attachment', 'scope', attachmentPrice('scope', rules));
     }
   });
 });

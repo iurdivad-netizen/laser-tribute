@@ -16,6 +16,15 @@ export interface Unlocks {
 export interface GearRules {
   unlocks: Unlocks;
   premium: number | null;
+  /** Story only: market multipliers by class and research. When set they replace `premium`, and the pistol is free. */
+  market?: Market;
+}
+
+export interface Market {
+  durable: readonly [researched: number, not: number];
+  consumable: readonly [researched: number, not: number];
+  /** The share taken off every market price. */
+  discount: number;
 }
 
 /** A unlock level (the tutorial and the campaign, as always) or full rules (the story). */
@@ -44,7 +53,13 @@ export function unlocked(rules: GearRules, kind: GearKind, id: string): boolean 
   return list.includes(id);
 }
 
-/** 1 for unlocked gear or when there is no premium; the premium for locked gear. */
+/** The factor on an item's base price: the story market's when set, else the premium for locked gear, else 1. */
 export function priceFactor(rules: GearRules, kind: GearKind, id: string): number {
+  const market = rules.market;
+  if (market) {
+    if (kind === 'weapon' && id === 'pistol') return 0;
+    const durable = kind === 'weapon' || kind === 'attachment' || id === 'armour';
+    return market[durable ? 'durable' : 'consumable'][unlocked(rules, kind, id) ? 0 : 1] * (1 - market.discount);
+  }
   return rules.premium !== null && !unlocked(rules, kind, id) ? rules.premium : 1;
 }

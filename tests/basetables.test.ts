@@ -78,7 +78,7 @@ describe('unlocks', () => {
   });
 
   it('carries the marketplace premium', () => {
-    expect(storyGearRules([]).premium).toBe(BASE_RULES.premium);
-    expect(BASE_RULES.premium).toBe(1.5);
+    expect(storyGearRules([]).premium).toBe(1.5);
+    expect(BASE_RULES.prices).toEqual({ durable: [2, 3], consumable: [1, 1.5], build: 1.2, sale: 0.4 });
   });
 });

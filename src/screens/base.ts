@@ -52,7 +52,7 @@ export function buildingStatus(w: World, id: BuildingId): string[] {
       return [`SOLDIERS ${w.soldiers.length}/${bedCount(done)}`, `${w.soldiers.filter((s) => s.status === 'ready').length} READY`];
     case 'market': {
       const locked = NODES.filter((n) => !done.includes(n.id) && (n.gives.weapon || n.gives.throwable || n.gives.gadget || n.gives.attachment)).length;
-      return [`PREMIUM +${Math.round((BASE_RULES.premium - 1) * 100)}%`, `${locked} ITEMS LOCKED`];
+      return [`PREMIUM +${Math.round((BASE_RULES.prices.consumable[1] - 1) * 100)}%`, `${locked} ITEMS LOCKED`];
     }
     case 'training': {
       if (levels.training === 0) return ['NOT BUILT', 'RESEARCH IT FIRST'];
