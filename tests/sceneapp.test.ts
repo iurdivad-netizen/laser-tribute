@@ -120,7 +120,7 @@ describe('scenes in the app', () => {
     expect(app.screen).toBe('result');
     click(RESULT_CONTINUE);
     expect(app.screen).toBe('scene');
-    expect(drain()).toEqual(['first-blood']);
+    expect(drain()).toEqual(['banter', 'first-blood']);
     expect(app.screen).toBe('planet');
   });
 
@@ -188,8 +188,9 @@ describe('scenes in the app', () => {
     app.update(2200);
     click(RESULT_CONTINUE);
     expect(app.screen).toBe('scene');
-    expect(drain()).toEqual(['victory']);
+    expect(drain()).toEqual(['victory']); // no banter once the story is over
     expect(app.screen).toBe('end');
+    expect(app.story?.heard).toEqual([]);
   });
 
   it('leaves the campaign save alone', () => {
@@ -259,5 +260,77 @@ describe('scene input safety', () => {
     again.click(mid(TITLE.story));
     expect(again.app.screen).toBe('scene');
     expect(again.playing()?.scene.id).toBe('landing');
+  });
+});
+
+describe('banter after a mission', () => {
+  type Harness = ReturnType<typeof setup>;
+  /** Attacks region 1 and ends the first turn, which wins the stub mission: the result card is up. */
+  const fight = (h: Harness) => {
+    h.click(region(1));
+    h.click(mid(PLANET.act));
+    h.click(mid(SQUAD.start));
+    h.click(START);
+    h.app.controller!.key('e');
+    h.app.update(1000);
+    h.app.update(2200);
+    expect(h.app.screen).toBe('result');
+  };
+  const atResult = (opts: AppOptions = {}) => {
+    const h = setup(memory(), opts);
+    h.newStory();
+    h.drain();
+    fight(h);
+    return h;
+  };
+
+  it('plays banter once, outside the scene limit, and never as seen', () => {
+    const h = atResult();
+    h.click(RESULT_CONTINUE);
+    expect(h.playing()?.scene.id).toBe('banter');
+    expect((h.app as unknown as { scenesThisStop: number }).scenesThisStop).toBe(0);
+    const heard = h.app.story!.heard;
+    expect(heard.length).toBeGreaterThan(0);
+    expect(h.app.story!.seen).not.toContain('banter');
+    const again = setup(h.storage); // a reload during banter drops it
+    again.click(mid(TITLE.story));
+    expect(again.app.story?.heard).toEqual(heard);
+    expect(again.playing()?.scene.id).toBe('first-blood');
+  });
+
+  it('Escape ends all banter and goes on to the story scenes', () => {
+    const h = atResult();
+    h.click(RESULT_CONTINUE);
+    h.press('Escape');
+    expect(h.playing()?.scene.id).toBe('first-blood');
+    expect(h.app.story!.seen).not.toContain('banter');
+  });
+
+  it('a second click right after the result does not skip the first line', () => {
+    const h = atResult();
+    h.click(RESULT_CONTINUE);
+    h.app.click(NEXT);
+    expect(h.playing()).toMatchObject({ scene: { id: 'banter' }, index: 0 });
+  });
+
+  it('no banter with scenes off', () => {
+    const h = setup(memory(), { scenes: false });
+    h.newStory();
+    fight(h);
+    h.click(RESULT_CONTINUE);
+    expect(h.app.screen).toBe('planet');
+    expect(h.app.story?.heard).toEqual([]);
+  });
+
+  it('a hired speaker shows their own name', () => {
+    const h = setup();
+    h.newStory();
+    h.drain();
+    const w = h.app.story!;
+    h.app.story = { ...w, soldiers: [{ ...w.soldiers[0], name: 'Evans' }], squad: ['Evans'], namesUsed: 5 };
+    fight(h);
+    h.click(RESULT_CONTINUE);
+    expect(h.playing()?.scene.id).toBe('banter');
+    expect((h.app as unknown as { sceneView(): { speaker: string } }).sceneView().speaker).toBe('Evans');
   });
 });
