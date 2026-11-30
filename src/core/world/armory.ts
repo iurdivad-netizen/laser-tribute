@@ -46,8 +46,15 @@ export function basePrice(key: StashKey): number {
 
 export const salePrice = (key: StashKey): number => Math.max(1, Math.round(basePrice(key) * BASE_RULES.prices.sale));
 
+/** The share the allied regions take off market prices. */
+export function alliedDiscount(w: World): number {
+  const allies = w.regions.filter((r) => r.holder === 'allied').length;
+  // rounded so five allies are exactly 0.15
+  return Math.round(Math.min(BASE_RULES.maxDiscount, BASE_RULES.alliedDiscount * allies) * 100) / 100;
+}
+
 /** The story's price rules for this world. */
-export const storyRulesOf = (w: World): GearRules => storyGearRules(w.research.done);
+export const storyRulesOf = (w: World): GearRules => storyGearRules(w.research.done, alliedDiscount(w));
 
 /** Weapons carried in the armory; pistols are standard issue and are never stored. */
 const STORED_WEAPONS: readonly WeaponId[] = WEAPON_IDS.filter((id) => id !== 'pistol');

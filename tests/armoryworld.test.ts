@@ -52,7 +52,7 @@ describe('mission money and gear', () => {
     const w = { ...newWorld(1, 'calm'), credits: 999999, stash: stashOf({ rifle: 12 }) };
     const { next } = fight(w, 'won');
     expect(next.stash.rifle).toBe(8);
-    expect(next.credits - DAYS.attack * incomePerDay(next)).toBe(999999);
+    expect(next.credits).toBe(999999);
   });
 
   it('starts a mission with no credits and an empty armory', () => {

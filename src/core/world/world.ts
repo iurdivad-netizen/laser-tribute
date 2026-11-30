@@ -115,6 +115,13 @@ export const incomeRegions = (w: World): number => count(w, 'player', 'allied');
 export const incomePerDay = (w: World): number =>
   incomeRegions(w) * (DIFFICULTIES[w.difficulty].income + levelsOf(w.research.done).contracts);
 
+/** Credits paid out per day: the base keeps the first few soldiers for nothing. */
+export const wagesPerDay = (w: World): number =>
+  BASE_RULES.wage * Math.max(0, w.soldiers.length - BASE_RULES.freeSoldiers);
+
+/** What a day adds after wages, shown to the player; never below zero. */
+export const netIncomePerDay = (w: World): number => Math.max(0, incomePerDay(w) - wagesPerDay(w));
+
 export const capitalOpen = (w: World): boolean =>
   CAPITAL_GATES.filter((g) => w.regions[g].holder === 'player').length >= CAPITAL_UNLOCK;
 
@@ -162,7 +169,8 @@ export function advance(w: World, days: number): World {
   const rules = DIFFICULTIES[w.difficulty];
   let next = clone(w);
   for (let d = w.day + 1; d <= w.day + days; d++) {
-    next.credits += incomePerDay(next);
+    // wages come out of the day's income and the savings, never below zero; the top is the most a save can hold
+    next.credits = Math.min(999999, Math.max(0, next.credits + incomePerDay(next) - wagesPerDay(next)));
     const project = next.research.active;
     if (project) {
       project.daysLeft -= 1;
@@ -179,7 +187,7 @@ export function advance(w: World, days: number): World {
         next.production = null;
         const stocked = trimArmory(next, addStash(next.stash, stashOf({ [job.item]: 1 })));
         next.stash = stocked.stash;
-        next.credits += stocked.credits;
+        next.credits = Math.min(999999, next.credits + stocked.credits);
       }
     }
     for (const soldier of next.soldiers) {

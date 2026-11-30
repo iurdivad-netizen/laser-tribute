@@ -3,7 +3,7 @@ import { weaponCount, weaponSlots } from '../core/world/armory';
 import { keyName } from './basepanels';
 import { BASE_RULES, NODES, bedCount, levelsOf, nodeById } from '../core/world/base';
 import { needsMet } from '../core/world/research';
-import { incomePerDay, type World } from '../core/world/world';
+import { netIncomePerDay, type World } from '../core/world/world';
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
@@ -70,7 +70,7 @@ export function buildingStatus(w: World, id: BuildingId): string[] {
       return [`LEVEL ${levels.hospital}`, `${Math.round(BASE_RULES.hospitalChance[levels.hospital] * 100)}% SECOND CHANCE`];
     }
     case 'wait':
-      return ['WAIT 1 OR 3 DAYS', `INCOME ${incomePerDay(w)} A DAY`];
+      return ['WAIT 1 OR 3 DAYS', `INCOME ${netIncomePerDay(w)} A DAY`];
     case 'planet':
       return [`DAY ${w.day}`, `CREDITS ${w.credits}`];
   }

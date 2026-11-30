@@ -60,6 +60,12 @@ export const BASE_RULES = {
   /** Gear prices as multiples of the base price: [researched, not researched] on the market; workshop and sale. */
   prices: { durable: [2, 3], consumable: [1, 1.5], build: 1.2, sale: 0.4 },
   studyFactor: 0.5,
+  /** Credits a day for each soldier beyond the `freeSoldiers` the base pays nothing for. */
+  wage: 2,
+  freeSoldiers: 4,
+  /** The share each allied region takes off market prices, up to `maxDiscount`. */
+  alliedDiscount: 0.03,
+  maxDiscount: 0.15,
   /** The story armory: its starting stock, its space and the most of one item a save can hold. */
   armory: {
     startRifles: 2,

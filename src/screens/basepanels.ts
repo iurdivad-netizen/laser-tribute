@@ -4,13 +4,13 @@ import { itemCard, itemOfKey, itemOfNode, type ItemRef } from '../core/world/ite
 import { rankFor, rankShort } from '../core/ranks';
 import type { StashKey } from '../core/stash';
 import {
-  ARMORY_KEYS, BUILD_DAYS, BUILD_KEYS, buildPrice, canBuild, canBuy, canSell, canStudy, isResearched, marketPrice, salePrice,
+  ARMORY_KEYS, BUILD_DAYS, BUILD_KEYS, alliedDiscount, buildPrice, canBuild, canBuy, canSell, canStudy, isResearched, marketPrice, salePrice,
   weaponCount, weaponSlots,
 } from '../core/world/armory';
 import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchCost, researchDays, type ResearchNode } from '../core/world/base';
 import { canHire, canTrain } from '../core/world/barracks';
 import { canResearch, needsMet } from '../core/world/research';
-import { incomePerDay, type PoolSoldier, type World } from '../core/world/world';
+import { netIncomePerDay, wagesPerDay, type PoolSoldier, type World } from '../core/world/world';
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
@@ -148,7 +148,7 @@ export function panelRows(id: PanelId, w: World): PanelRow[] {
     case 'wait':
       return BASE_RULES.waitOptions.map((d) => ({
         label: d === 1 ? 'WAIT 1 DAY' : `WAIT ${d} DAYS`,
-        detail: `INCOME +${incomePerDay(w) * d}`,
+        detail: `INCOME +${netIncomePerDay(w) * d}`,
         enabled: w.status === 'active',
       }));
   }
@@ -254,11 +254,16 @@ export function drawPanel(
     drawText(ctx, `PAGE ${page + 1} OF ${pages(rows.length)}`, 180, 298, UI.hint, 'left');
   }
   let info = '';
-  if (id === 'barracks') info = `BEDS ${w.soldiers.length}/${bedCount(w.research.done)}   HIRE ${BASE_RULES.hireCost} CR`;
+  if (id === 'barracks') {
+    info = `BEDS ${w.soldiers.length}/${bedCount(w.research.done)}   HIRE ${BASE_RULES.hireCost} CR`;
+    if (wagesPerDay(w) > 0) info += `   WAGES ${wagesPerDay(w)}/DAY`;
+  }
   else if (id === 'lab' && w.research.active) info = `RESEARCHING ${nodeById(w.research.active.node)!.name.toUpperCase()} ${w.research.active.daysLeft}D`;
   else if (id === 'training') info = `FACILITY LEVEL ${levelsOf(w.research.done).training}`;
   else if (isArmory(id)) {
     info = `WEAPONS ${weaponCount(w.stash)}/${weaponSlots(done)}`;
+    const off = Math.round(alliedDiscount(w) * 100);
+    if (id === 'market' && off > 0) info += `   ALLIES -${off}%`;
     const job = w.production;
     if (job) info += `   BUILDING ${keyName(job.item).toUpperCase()} ${job.daysLeft}D`;
   }

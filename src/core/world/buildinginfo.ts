@@ -1,6 +1,6 @@
 import { rankFor } from '../ranks';
 import { BASE_RULES, bedCount, levelsOf } from './base';
-import { incomePerDay, type World } from './world';
+import { netIncomePerDay, wagesPerDay, type World } from './world';
 
 export type InfoId = 'lab' | 'market' | 'barracks' | 'training' | 'hospital' | 'wait';
 
@@ -30,19 +30,20 @@ export function buildingInfo(id: InfoId, w: World): BuildingInfo {
         title: 'BARRACKS',
         lines: [
           `Your soldiers sleep here: ${w.soldiers.length} of ${bedCount(w.research.done)} beds are in use.`,
-          `Hiring costs ${BASE_RULES.hireCost} credits and needs a free bed.`,
+          `Hiring costs ${BASE_RULES.hireCost} credits and needs a free bed. Each soldier beyond ${BASE_RULES.freeSoldiers} is paid ${BASE_RULES.wage} credits a day.`,
           `A fight needs four. Each missing soldier is replaced by a loaned mercenary for ${BASE_RULES.mercFee} credits.`,
           'More beds come from the Barracks projects in the lab.',
         ],
       };
     case 'market': {
       const { durable, consumable, sale, build } = BASE_RULES.prices;
+      const { alliedDiscount, maxDiscount } = BASE_RULES;
       return {
         title: 'ARMORY',
         lines: [
-          `Researched weapons, armour and scopes cost ${durable[0]}x their base price and supplies ${consumable[0]}x; unresearched ${durable[1]}x and ${consumable[1]}x. The armory buys at ${sale}x.`,
+          `Researched weapons, armour and scopes cost ${durable[0]}x base price, supplies ${consumable[0]}x; unresearched ${durable[1]}x and ${consumable[1]}x. It buys at ${sale}x.`,
           'Gear you do not use stays here. A won fight brings it back; a lost one means what the squad took is lost.',
-          'What does not fit is sold automatically, cheapest first.',
+          `What does not fit is sold automatically, cheapest first. Each allied region cuts market prices ${pct(alliedDiscount)}%, up to ${pct(maxDiscount)}%.`,
           `The workshop builds researched weapons, armour and scopes for ${build}x, one at a time.`,
         ],
       };
@@ -74,7 +75,7 @@ export function buildingInfo(id: InfoId, w: World): BuildingInfo {
         title: 'WAIT',
         lines: [
           `Waiting passes ${BASE_RULES.waitOptions.join(' or ')} days with nothing else done.`,
-          `Income arrives every day: now ${incomePerDay(w)} credits a day.`,
+          `Income arrives every day: now ${netIncomePerDay(w)} credits a day${wagesPerDay(w) > 0 ? ' after wages' : ''}.`,
           'Research, training and healing move forward.',
           'On harder settings the enemy grows stronger or counterattacks.',
         ],
