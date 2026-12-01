@@ -10,11 +10,34 @@ The five panels shown on the way to a mission (`src/screens/comic.ts`). The file
 | `comic_arrival_south.png`, `_west`, `_centre`, `_east`, `_north` | 4, the target from above, one per planet map area | 232 x 168 |
 | `comic_deploy.png` | 5, landing and deployment | 232 x 168 |
 
+## PixelLab panels (2026-12-01)
+
+Run, takeoff, flight and deploy are PixelLab pictures (trial daily bonus, 1 generation each), used as returned.
+
+| File | Tool | Job id | Made from |
+|---|---|---|---|
+| `comic_flight.png` | `create_image_pixen` | `395fc25f-09eb-465d-999c-2e3e9ad27749` | text |
+| `comic_takeoff.png` | `edit_image_pixen` | `ca0da4b2-da3c-463e-9cb3-12e7dae4d1bf` | flight |
+| `comic_run.png` | `edit_image_pixen` | `a1275df1-32cd-4930-b82e-d9f72c6ea7f6` | a first run edit of takeoff (`13465960-497f-4f67-98f1-38f6758f3463`) |
+| `comic_deploy.png` | `edit_image_pixen` | `01444d2e-8adc-449c-8a6a-8f1da7062836` | a first deploy edit of takeoff (`09029f0e-d5a1-4383-a2a3-e0ed70be8ccb`) |
+
+Flight settings: 152 x 168, `view: side`, `direction: east`, `outline: lineless`, `detail: medium detail`. Prompt:
+
+> side view of a dark olive green military transport helicopter flying to the right over a dusty frontier valley at
+> dusk, open side door, gritty hand-painted pixel art, lineless, dark moody lighting, muted warm browns and rust with a
+> dim violet sky. The helicopter is large in the upper middle, main rotor and tail rotor fully inside the picture. Far
+> below, barren dust flats, low rocky mesas and a thin river. Science fiction. No text, no logos, no flags.
+
+Edits kept the helicopter the same across panels: each instruction said what to change and to keep the sky, colours and
+style. Known flaws, kept: the flight helicopter is cut off at the left edge; the run panel has a boxy block under the
+helicopter and five soldiers.
+
 ## Placeholders
 
-All nine are placeholders drawn by script: `node scripts/draw-comic-placeholders.mjs`. It only writes pictures that are
-missing. Name a picture to draw it again: `node scripts/draw-comic-placeholders.mjs comic_run`. The squad views come
-from `art-src/pixellab/squad/`; the arrival views are cut from `art-src/planet/backdrop.png`.
+The five arrival views are still placeholders drawn by script: `node scripts/draw-comic-placeholders.mjs`. It only
+writes pictures that are missing. They are cut from `art-src/planet/backdrop.png`. Naming a picture (for example
+`node scripts/draw-comic-placeholders.mjs comic_arrival_south`) draws it again and **replaces the file**, so do not
+name one of the four PixelLab panels.
 
 ## Replacing one
 
