@@ -80,6 +80,6 @@ describe('unlocks', () => {
 
   it('carries the marketplace premium', () => {
     expect(storyGearRules([]).premium).toBe(1.5);
-    expect(BASE_RULES.prices).toEqual({ durable: [2, 3], consumable: [1, 1.5], build: 1.2, sale: 0.4 });
+    expect(BASE_RULES.prices).toEqual({ durable: [2, 3], consumable: [1, 1.5], build: { durable: 1.2, consumable: 0.8 }, sale: 0.4 });
   });
 });

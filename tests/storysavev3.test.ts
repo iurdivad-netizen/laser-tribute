@@ -64,7 +64,7 @@ describe('version 4 story saves', () => {
   );
 
   it.each([
-    [{ item: 'pistol', daysLeft: 1 }], [{ item: 'medkit', daysLeft: 1 }], [{ item: 'rifle', daysLeft: 0 }],
+    [{ item: 'pistol', daysLeft: 1 }], [{ item: 'medkit', daysLeft: 2 }], [{ item: 'rifle', daysLeft: 0 }],
     [{ item: 'rifle', daysLeft: 3 }], [{}], [undefined],
   ])('rejects corrupt production %j', (production) => expect(parseStory(v4({ production }))).toBeNull());
 });

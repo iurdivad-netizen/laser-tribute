@@ -12,8 +12,10 @@ import type { World } from './world';
 /** The weapons enemies carry that the squad can lack: loot of these kinds can be studied. */
 export const STUDYABLE: readonly string[] = ['shotgun', 'smg', 'sniper'];
 
-/** What the workshop can build, and how many days each takes. Labs do not shorten it. */
-export const BUILD_DAYS: Partial<Record<StashKey, number>> = { rifle: 2, shotgun: 2, smg: 3, sniper: 4, armour: 2, scope: 2 };
+/** What the workshop can build (every stored item, in the market's order), and how many days each takes. Labs do not shorten it. */
+export const BUILD_DAYS: Partial<Record<StashKey, number>> = {
+  rifle: 2, shotgun: 2, smg: 3, sniper: 4, grenade: 1, smoke: 1, flash: 1, incendiary: 1, clip: 1, medkit: 1, armour: 2, scanner: 2, scope: 2,
+};
 
 /** The items the workshop lists, in order. */
 export const BUILD_KEYS = Object.keys(BUILD_DAYS) as StashKey[];
@@ -237,12 +239,18 @@ export function sell(w: World, key: StashKey): World {
   return { ...w, credits: Math.min(999999, w.credits + salePrice(key)), stash: { ...w.stash, [key]: w.stash[key] - 1 } };
 }
 
-export const buildPrice = (key: StashKey): number => Math.round(basePrice(key) * BASE_RULES.prices.build);
+/** Weapons, armour and the scope last; grenades, clips, medkits and scanners are used up. */
+const isDurable = (key: StashKey): boolean => isStoredWeapon(key) || key === 'armour' || key === 'scope';
 
-/** Whether the lab has this weapon, armour or scope (the rifle counts from the start). */
+export const buildPrice = (key: StashKey): number =>
+  Math.max(1, Math.round(basePrice(key) * BASE_RULES.prices.build[isDurable(key) ? 'durable' : 'consumable']));
+
+/** Whether the lab has this item: rifles, frags, medkits and clips count from the start. */
 export function isResearched(w: World, key: StashKey): boolean {
+  if (key === 'clip') return true;
   const u = unlocksOf(w.research.done);
-  return ([...u.weapons, ...u.gadgets, ...u.attachments] as readonly string[]).includes(key);
+  const throwables = u.throwables.map((t) => throwableKey(t));
+  return ([...u.weapons, ...throwables, ...u.gadgets, ...u.attachments] as readonly string[]).includes(key);
 }
 
 export const canBuild = (w: World, key: StashKey): boolean =>
