@@ -5,7 +5,7 @@ import { rankFor, rankShort } from '../core/ranks';
 import type { StashKey } from '../core/stash';
 import {
   ARMORY_KEYS, BUILD_DAYS, BUILD_KEYS, alliedDiscount, buildPrice, canBuild, canBuy, canSell, canStudy, isResearched, marketPrice, salePrice,
-  weaponCount, weaponSlots,
+  armorySpace, spaceTaken,
 } from '../core/world/armory';
 import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchCost, researchDays, type ResearchNode } from '../core/world/base';
 import { canHire, canTrain } from '../core/world/barracks';
@@ -261,7 +261,7 @@ export function drawPanel(
   else if (id === 'lab' && w.research.active) info = `RESEARCHING ${nodeById(w.research.active.node)!.name.toUpperCase()} ${w.research.active.daysLeft}D`;
   else if (id === 'training') info = `FACILITY LEVEL ${levelsOf(w.research.done).training}`;
   else if (isArmory(id)) {
-    info = `WEAPONS ${weaponCount(w.stash)}/${weaponSlots(done)}`;
+    info = `SPACE ${spaceTaken(w)}/${armorySpace(done)}`;
     const off = Math.round(alliedDiscount(w) * 100);
     if (id === 'market' && off > 0) info += `   ALLIES -${off}%`;
     const job = w.production;

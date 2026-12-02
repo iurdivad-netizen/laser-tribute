@@ -38,7 +38,7 @@ describe('nodeCard', () => {
       const g = n.gives;
       const level = (g.beds ?? g.labs ?? g.contracts ?? g.hospital ?? g.training ?? g.armory)!;
       const expected = g.armory
-        ? `${BASE_RULES.armory.weaponSlots + BASE_RULES.armory.slotsPerLevel * level} WEAPON SLOTS`
+        ? `SPACE ${BASE_RULES.armory.space + BASE_RULES.armory.spacePerLevel * level}`
         : g.beds
         ? `+${BASE_RULES.bedsPerLevel} BEDS (TOTAL ${BASE_RULES.startBeds + BASE_RULES.bedsPerLevel * level})`
         : g.labs

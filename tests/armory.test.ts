@@ -5,7 +5,7 @@ import { createMission } from '../src/core/missions';
 import { emptyStash, stashOf } from '../src/core/stash';
 import type { GameState, Unit } from '../src/core/types';
 import {
-  canStillStudy, capOf, hasRoom, missionPay, settleGear, storyRulesOf, trimArmory, weaponCount, weaponSlots,
+  armorySpace, canStillStudy, hasRoom, missionPay, settleGear, spaceUsed, storyRulesOf, trimArmory, weaponCount,
 } from '../src/core/world/armory';
 import { storyGearRules } from '../src/core/world/base';
 import { deployed } from '../src/core/world/barracks';
@@ -30,16 +30,16 @@ const four = (weapon: 'pistol' | 'rifle', grenades = 0, clips = 1): Loadout =>
 describe('armory space', () => {
   it('pays by map type', () => expect([missionPay(0), missionPay(9)]).toEqual([20, 65]));
 
-  it('has 8, 12, 16 weapon slots', () =>
-    expect([[], ['armory1'], ['armory1', 'armory2']].map(weaponSlots)).toEqual([8, 12, 16]));
+  it('has 40, 60, 80 spaces', () =>
+    expect([[], ['armory1'], ['armory1', 'armory2']].map(armorySpace)).toEqual([40, 60, 80]));
 
-  it('counts weapons without pistols, and says whether one more item fits', () => {
-    const full = fresh({ stash: stashOf({ rifle: 8, pistol: 3, medkit: 4, clip: 7 }) });
-    expect(weaponCount(full.stash)).toBe(8);
-    expect([capOf('medkit'), capOf('clip'), capOf('grenade')]).toEqual([4, 8, 99]);
+  it('counts every stored item but pistols in one space, and says whether one more fits', () => {
+    const full = fresh({ stash: stashOf({ rifle: 8, pistol: 3, medkit: 10, clip: 12, grenade: 10 }) });
+    expect(spaceUsed(full.stash)).toBe(40);
     expect((['rifle', 'pistol', 'medkit', 'clip', 'grenade'] as const).map((k) => hasRoom(full, k)))
-      .toEqual([false, false, false, true, true]);
-    expect(hasRoom({ ...full, research: { done: ['armory1'], active: null, studied: [] } }, 'rifle')).toBe(true);
+      .toEqual([false, false, false, false, false]);
+    const roomy = { ...full, research: { done: ['armory1'], active: null, studied: [] } };
+    expect((['rifle', 'pistol', 'medkit', 'scope'] as const).map((k) => hasRoom(roomy, k))).toEqual([true, false, true, true]);
   });
 
   it('can still study a weapon that is not researched, running or studied', () => {
@@ -48,16 +48,30 @@ describe('armory space', () => {
     expect(canStillStudy(fresh({ research: { done: [], active: null, studied: ['smg'] } }), 'smg')).toBe(false);
   });
 
-  it('sells surplus weapons cheapest first and keeps one studyable', () => {
-    const t = trimArmory(fresh(), stashOf({ rifle: 8, shotgun: 2, pistol: 1 }));
-    expect(t.stash).toEqual(stashOf({ rifle: 7, shotgun: 1 }));
-    expect(t.sold).toEqual(stashOf({ rifle: 1, shotgun: 1, pistol: 1 }));
-    expect(t.credits).toBe(10 + 9 + 4);
+  it('sells what is over the space cheapest first and keeps one studyable', () => {
+    // shotguns sell for less than rifles, but the last one is kept for study
+    const t = trimArmory(fresh(), stashOf({ rifle: 40, shotgun: 3, pistol: 1 }));
+    expect(t.stash).toEqual(stashOf({ rifle: 39, shotgun: 1 }));
+    expect(t.sold).toEqual(stashOf({ rifle: 1, shotgun: 2, pistol: 1 }));
   });
 
-  it('caps consumables and the save limit', () => {
-    const t = trimArmory(fresh(), stashOf({ clip: 10, medkit: 5, grenade: 101 }));
-    expect(t.stash).toEqual(stashOf({ clip: 8, medkit: 4, grenade: 99 }));
+  it('keeps an older save that holds more than the space, selling only what is added past it', () => {
+    const old = fresh({ stash: stashOf({ smoke: 99, rifle: 10 }) });
+    expect(trimArmory(old, old.stash).sold).toEqual(stashOf({}));
+    const t = trimArmory(old, { ...old.stash, rifle: 11 });
+    expect(t.stash.rifle + t.stash.smoke).toBe(109);
+    expect(hasRoom(old, 'rifle')).toBe(false);
+  });
+
+  it('keeps many of one item while there is space', () => {
+    const t = trimArmory(fresh(), stashOf({ clip: 10, medkit: 5, grenade: 20 }));
+    expect(t.stash).toEqual(stashOf({ clip: 10, medkit: 5, grenade: 20 }));
+  });
+
+  it('sells the cheapest kind first when one kind overflows the space', () => {
+    const t = trimArmory(fresh(), stashOf({ grenade: 101, armour: 2 }));
+    expect(t.stash).toEqual(stashOf({ grenade: 38, armour: 2 }));
+    expect(t.sold.grenade).toBe(63);
   });
 });
 
@@ -123,5 +137,5 @@ describe('settling a mission', () => {
 
 describe('armory research', () => {
   it('shows a card for an armory node', () =>
-    expect(nodeCard('armory1', null)!.rows[0]).toEqual(['EFFECT', '12 WEAPON SLOTS']));
+    expect(nodeCard('armory1', null)!.rows[0]).toEqual(['EFFECT', 'SPACE 60']));
 });

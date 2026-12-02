@@ -33,9 +33,9 @@ describe('buying and selling', () => {
   });
 
   it('does not buy past the room or the save limit', () => {
-    expect(canBuy({ ...rich, stash: stashOf({ rifle: 8 }) }, 'smg')).toBe(false);
+    expect(canBuy({ ...rich, stash: stashOf({ rifle: 40 }) }, 'smg')).toBe(false);
     expect(canBuy({ ...rich, stash: stashOf({ grenade: 99 }) }, 'grenade')).toBe(false);
-    expect(canBuy({ ...rich, stash: stashOf({ medkit: 4 }) }, 'medkit')).toBe(false);
+    expect(canBuy({ ...rich, stash: stashOf({ medkit: 30, clip: 10 }) }, 'medkit')).toBe(false);
   });
 
   it('refuses what it cannot do', () => {
@@ -86,13 +86,13 @@ describe('armory rows', () => {
     expect(itemOfKey('grenade')).toEqual({ kind: 'throwable', id: 'frag' });
   });
 
-  it('has STOCK and BUY tabs on the armory views only, with the weapon slots in use', () => {
+  it('has STOCK and BUY tabs on the armory views only, with the armory space in use', () => {
     const at = mid(PANEL.tabs.market);
     expect(panelHit('stock', at.x, at.y, fresh(), 0)).toEqual({ kind: 'tab', view: 'market' });
     expect(panelHit('lab', at.x, at.y, fresh(), 0)).toBeNull();
     for (const view of ['stock', 'market'] as const) {
       const texts = runs((c) => drawPanel(c, view, fresh(), null, 0, '')).map((r) => r.text);
-      expect(texts).toEqual(expect.arrayContaining(['ARMORY', 'STOCK', 'BUY', 'WEAPONS 2/8']));
+      expect(texts).toEqual(expect.arrayContaining(['ARMORY', 'STOCK', 'BUY', 'SPACE 2/40']));
     }
     expect(runs((c) => drawPanel(c, 'lab', fresh(), null, 0, '')).map((r) => r.text)).not.toContain('STOCK');
   });
@@ -110,9 +110,12 @@ describe('armory rows', () => {
     }
   });
 
-  it('is the ARMORY building in the base, showing the weapon slots', () => {
+  it('is the ARMORY building in the base, showing the space in use', () => {
     expect(BUILDINGS.find((b) => b.id === 'market')!.name).toBe('ARMORY');
-    expect(buildingStatus(fresh(), 'market')).toEqual(['WEAPONS 2/8', '9 ITEMS LOCKED']);
+    expect(buildingStatus(fresh(), 'market')).toEqual(['SPACE 2/40', '9 ITEMS LOCKED']);
+    // the workshop's running job holds a space too
+    const busy = { ...fresh(), production: { item: 'clip' as const, daysLeft: 1 } };
+    expect(runs((c) => drawPanel(c, 'stock', busy, null, 0, '')).map((r) => r.text).join(' ')).toContain('SPACE 3/40');
   });
 });
 

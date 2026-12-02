@@ -73,6 +73,6 @@ describe('the allied discount', () => {
     expect(info('market', withAllies(3))).toContain('ALLIES -9%');
     expect(info('market', withAllies(0))).not.toContain('ALLIES');
     expect(info('stock', withAllies(3))).not.toContain('ALLIES');
-    expect(buildingInfo('market', fresh()).lines.join(' ')).toContain('allied region cuts market prices 3%, up to 15%');
+    expect(buildingInfo('market', fresh()).lines.join(' ')).toContain('Allies cut prices 3% each, up to 15%');
   });
 });

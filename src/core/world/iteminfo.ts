@@ -177,7 +177,7 @@ export function nodeCard(nodeId: string, w: World | null): ItemCard | null {
     effect = `${pct(BASE_RULES.hospitalChance[g.hospital])} SECOND CHANCE`;
   } else if (g.armory !== undefined) {
     track = 'armory';
-    effect = `${BASE_RULES.armory.weaponSlots + BASE_RULES.armory.slotsPerLevel * g.armory} WEAPON SLOTS`;
+    effect = `SPACE ${BASE_RULES.armory.space + BASE_RULES.armory.spacePerLevel * g.armory}`;
   } else {
     const cap = BASE_RULES.trainCaps[(g.training ?? 1) - 1];
     track = 'training';
