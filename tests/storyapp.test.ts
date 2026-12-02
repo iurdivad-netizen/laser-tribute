@@ -102,7 +102,7 @@ describe('starting a story', () => {
 });
 
 describe('the planet', () => {
-  it('attacks a region: equipment with the story budget, then the mission with split levels', () => {
+  it('attacks a region: equipment from the armory (nothing bought), then the mission with split levels', () => {
     const { app, calls, newStory, attack, click } = setup();
     newStory();
     attack(1);
@@ -110,7 +110,7 @@ describe('the planet', () => {
     click(START);
     expect(app.screen).toBe('mission');
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({ budget: 150, level: { premium: 1.5 }, enemyLevel: REGIONS[1].type + 1 });
+    expect(calls[0]).toMatchObject({ budget: 0, level: { premium: 1.5 }, enemyLevel: REGIONS[1].type + 1 });
   });
 
   it('does nothing when the action is not possible', () => {

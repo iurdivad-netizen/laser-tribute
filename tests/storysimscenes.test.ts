@@ -3,7 +3,7 @@ import { generateMission } from '../src/core/gen';
 import { createMission } from '../src/core/missions';
 import type { GameState } from '../src/core/types';
 import { storyGearRules } from '../src/core/world/base';
-import { deployed, kitBudget } from '../src/core/world/barracks';
+import { deployed, STORY_KIT_BUDGET } from '../src/core/world/barracks';
 import { SCENES } from '../src/core/world/story';
 import { runStory, type PlayMission } from '../src/sim/story';
 
@@ -11,7 +11,7 @@ import { runStory, type PlayMission } from '../src/sim/story';
 const stub = (status: 'won' | 'lost'): PlayMission => (spec, world, loadout) => {
   const def = generateMission(spec.type, spec.variation, spec.difficulty, true);
   const s: GameState = createMission(
-    def, spec.seed, deployed(world).roster, loadout, kitBudget(world), world.stash, storyGearRules(world.research.done), spec.enemyLevel,
+    def, spec.seed, deployed(world).roster, loadout, STORY_KIT_BUDGET, world.stash, storyGearRules(world.research.done), spec.enemyLevel,
   );
   if (status === 'lost') for (const u of s.units) if (u.side === 'player') u.alive = false;
   s.status = status;

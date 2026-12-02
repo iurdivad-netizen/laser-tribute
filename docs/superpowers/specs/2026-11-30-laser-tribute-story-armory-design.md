@@ -45,7 +45,7 @@ New weapons or enemy-only gear, item condition or repair, a market with changing
 ### Armory and ownership
 
 - Kind of item: weapons, armour and scope are durable. Grenades, clips, medkit and scanner are consumables (a used medkit or scanner is gone, as today).
-- Buying, in the market or on the equipment screen, adds to the armory. Unused gear returns after a mission.
+- Buying in the market adds to the armory. Unused gear returns after a mission. (Changed 2026-12-02: the equipment screen no longer buys; see below.)
 - **Won mission:** all deployed gear comes back, including a fallen soldier's. Used consumables do not.
 - **Lost mission:** all deployed gear is lost.
 - **Pistol:** standard issue. Always free, never stored, never sold. Looted pistols are sold automatically.
@@ -98,7 +98,7 @@ I earlier suggested selling at about 40% of the buy price. This draft uses 40% o
 ## Screens
 
 - The MARKET building becomes **ARMORY**, using the same painting. Its panel has three views: STOCK (sell, study), BUY and BUILD.
-- The equipment screen keeps its flow. It shows market prices; owned gear is free.
+- The equipment screen keeps its flow but takes kit only from the armory, plus free pistols (changed 2026-12-02 at Rui's request). It shows no prices or credit budget; when the armory runs out of an item it says so.
 - The result screen shows mission pay, loot recovered, items sold and, after a loss, gear lost.
 - Building info and item cards describe the new prices.
 

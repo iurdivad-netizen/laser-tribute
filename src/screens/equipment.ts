@@ -60,6 +60,10 @@ export const EQ = {
   start: { x: 170, y: 330, w: 140, h: 30 },
 } as const;
 
+/** Why a change is blocked by cost: in the story nothing is bought here, so the armory has simply run out. */
+const shortBy = (need: number, gear: GearArg): string =>
+  gearRulesOf(gear).market ? 'None left in the armory' : `Need ${need} more credits`;
+
 const scopeAllowed = (rules: ReturnType<typeof gearRulesOf>, stash: Stash): boolean =>
   unlocked(rules, 'attachment', 'scope') || stash.scope > 0 || rules.premium !== null;
 
@@ -71,7 +75,7 @@ export function scopeBlockReason(
   if (!scopeAllowed(rules, stash)) return 'The scope is locked';
   const after = l.map((s, j) => (j === i ? { ...s, attachment: 'scope' as const } : s));
   const need = loadoutCost(after, stash, rules) - budget;
-  return need > 0 ? `Need ${need} more credits` : null;
+  return need > 0 ? shortBy(need, gear) : null;
 }
 
 export function toggleScope(
@@ -149,7 +153,7 @@ export function toggleBlockReason(
 ): string | null {
   const after = l.map((s, j) => (j === i ? { ...s, weapon: nextAffordableWeapon(l, i, budget, stash, level) } : s));
   const need = loadoutCost(after, stash, gearRulesOf(level)) - budget;
-  return need > 0 ? `Need ${need} more credits` : null;
+  return need > 0 ? shortBy(need, level) : null;
 }
 
 export function toggleWeapon(
@@ -166,7 +170,7 @@ export function throwableBlockReason(
   if (next === (l[i].throwable ?? 'frag')) return 'No other throwable unlocked';
   const after = l.map((s, j) => (j === i ? { ...s, throwable: next } : s));
   const need = loadoutCost(after, stash, gearRulesOf(level)) - budget;
-  return need > 0 ? `Need ${need} more credits` : null;
+  return need > 0 ? shortBy(need, level) : null;
 }
 
 export function cycleThrowable(
@@ -185,7 +189,7 @@ export function grenadeBlockReason(
   if (delta === 1) {
     const after = l.map((s, j) => (j === i ? { ...s, grenades: next } : s));
     const need = loadoutCost(after, stash, gearRulesOf(gear)) - budget;
-    if (need > 0) return `Need ${need} more credits`;
+    if (need > 0) return shortBy(need, gear);
   }
   return null;
 }
@@ -206,7 +210,7 @@ export function clipBlockReason(
   if (delta === 1) {
     const after = l.map((s, j) => (j === i ? { ...s, clips: next } : s));
     const need = loadoutCost(after, stash, gearRulesOf(gear)) - budget;
-    if (need > 0) return `Need ${need} more credits`;
+    if (need > 0) return shortBy(need, gear);
   }
   return null;
 }
@@ -343,10 +347,14 @@ export function drawEquipment(
   const labelX = view.infoButtons ? 196 : 190;
   const cost = loadoutCost(l, view.stash, rules);
   drawText(ctx, view.title, 20, 8, UI.accent);
-  drawText(ctx, `Credits ${cost}/${view.budget}  (${view.budget - cost} left)`, 20, 22, UI.dim);
-  drawFrame(ctx, 18, 32, 444, 12, 'inset');
-  ctx.fillStyle = cost <= view.budget ? UI.blue : UI.red;
-  ctx.fillRect(20, 34, Math.round(440 * Math.min(1, cost / view.budget)), 8);
+  if (rules.market) {
+    drawText(ctx, 'Gear comes from the armory; buy more at the base', 20, 22, UI.dim);
+  } else {
+    drawText(ctx, `Credits ${cost}/${view.budget}  (${view.budget - cost} left)`, 20, 22, UI.dim);
+    drawFrame(ctx, 18, 32, 444, 12, 'inset');
+    ctx.fillStyle = cost <= view.budget ? UI.blue : UI.red;
+    ctx.fillRect(20, 34, Math.round(440 * Math.min(1, cost / view.budget)), 8);
+  }
   drawText(ctx, view.breakdown, 20, 47, UI.hint);
 
   l.forEach((s, i) => {
@@ -360,11 +368,11 @@ export function drawEquipment(
     } else {
       drawText(ctx, `P${i + 1}`, 8, y + 3, UI.text);
     }
-    // the story's standard-issue pistol costs nothing, which reads better as FREE
-    const tag = (free: boolean, price: number) => (free || (price === 0 && rules.market) ? 'FREE' : `${price}`);
+    // story gear all comes from the armory, so it shows no price
+    const tagged = (name: string, free: boolean, price: number) => (rules.market ? name : `${name} (${free ? 'FREE' : price})`);
     drawButton(
       ctx, { x: EQ.weapon.x, y, w: EQ.weapon.w, h: EQ.btnH },
-      `${WEAPONS[s.weapon].name} (${tag(cover.weapon, weaponPrice(s.weapon, rules))})`,
+      tagged(WEAPONS[s.weapon].name, cover.weapon, weaponPrice(s.weapon, rules)),
       buttonState(toggleBlockReason(l, i, view.budget, view.stash, level) === null, hot('weapon')),
     );
     drawButton(
@@ -389,12 +397,12 @@ export function drawEquipment(
     const g = s.gadget;
     drawButton(
       ctx, { x: EQ.gadget.x, y: cy, w: EQ.gadget.w, h: EQ.btnH },
-      g ? `${GADGETS[g].name.toUpperCase()} (${tag(cover.gadget, gadgetPrice(g, rules))})` : 'NO GADGET',
+      g ? tagged(GADGETS[g].name.toUpperCase(), cover.gadget, gadgetPrice(g, rules)) : 'NO GADGET',
       buttonState(true, hot('gadget')),
     );
     drawButton(
       ctx, { x: EQ.scope.x, y: cy, w: EQ.scope.w, h: EQ.btnH },
-      s.attachment ? `SCOPE (${tag(cover.attachment, attachmentPrice('scope', rules))})` : 'NO SCOPE',
+      s.attachment ? tagged('SCOPE', cover.attachment, attachmentPrice('scope', rules)) : 'NO SCOPE',
       buttonState(scopeBlockReason(l, i, view.budget, view.stash, level) === null, hot('scope')),
     );
     if (view.infoButtons) {
@@ -402,8 +410,10 @@ export function drawEquipment(
         if (r.index === i) drawButton(ctx, { x: r.x, y: r.y, w: r.w, h: r.h }, '?', buttonState(true, false));
       }
     }
-    const net = netSoldierCost(l, i, view.stash, rules);
-    drawText(ctx, net === 0 ? 'FREE' : `${net} cr`, 432, y + 8, net === 0 ? UI.green : UI.dim);
+    if (!rules.market) {
+      const net = netSoldierCost(l, i, view.stash, rules);
+      drawText(ctx, net === 0 ? 'FREE' : `${net} cr`, 432, y + 8, net === 0 ? UI.green : UI.dim);
+    }
   });
 
   const reason = hover ? blockReasonFor(l, hover, view.budget, view.stash, level) : null;

@@ -10,10 +10,11 @@ import {
   type MissionSpec, type World, type WorldStatus,
 } from '../core/world/world';
 import {
-  STUDYABLE, buildPrice, canBuild, canStudy, missionPay, salePrice, sell, settleGear, startBuild, storyRulesOf, study,
-  weaponCount,
+  STUDYABLE, buildPrice, buy, canBuild, canBuy, canStudy, marketPrice, missionPay, salePrice, sell, settleGear, startBuild,
+  storyRulesOf, study, weaponCount,
 } from '../core/world/armory';
-import { autoSquad, canHire, canTrain, deployed, hire, kitBudget, setSquad, startTraining } from '../core/world/barracks';
+import { autoSquad, canHire, canTrain, deployed, hire, setSquad, startTraining, STORY_KIT_BUDGET } from '../core/world/barracks';
+import type { StashKey } from '../core/stash';
 import { BASE_RULES, nodeById, researchCost } from '../core/world/base';
 import { researchOptions, startResearch } from '../core/world/research';
 import { choose, nextScene, see } from '../core/world/story';
@@ -28,7 +29,7 @@ export function playWithBot(mode: BotMode = 'basic'): PlayMission {
   return (spec, world, loadout) => {
     const def = generateMission(spec.type, spec.variation, spec.difficulty, true);
     let s = createMission(
-      def, spec.seed, deployed(world).roster, loadout, kitBudget(world), world.stash, storyRulesOf(world), spec.enemyLevel,
+      def, spec.seed, deployed(world).roster, loadout, STORY_KIT_BUDGET, world.stash, storyRulesOf(world), spec.enemyLevel,
     );
     while (s.status === 'playing') {
       if (s.turnNumber > TURN_LIMIT) {
@@ -113,7 +114,20 @@ function tendBase(w: World, counters: { hired: number; earned: Earned }): World 
   }
   const trainee = next.soldiers.find((s) => canTrain(next, s.name));
   if (trainee) next = startTraining(next, trainee.name);
-  return setSquad(next, autoSquad(next));
+  return stockUp(setSquad(next, autoSquad(next)));
+}
+
+/** What the bot keeps in the armory before a fight, in the order it buys: a rifle each, a spare clip and a grenade each, two medkits, then more. */
+const WANTS: readonly [StashKey, number][] = [['rifle', 4], ['clip', 4], ['grenade', 4], ['medkit', 2], ['clip', 8], ['grenade', 8]];
+
+/** Buys the kit it wants in the market, keeping enough credits for the mercenaries' loan fees. */
+function stockUp(w: World): World {
+  let next = w;
+  const reserve = BASE_RULES.mercFee * deployed(w).mercs;
+  for (const [key, want] of WANTS) {
+    while (next.stash[key] < want && canBuy(next, key) && next.credits - marketPrice(next, key) >= reserve) next = buy(next, key);
+  }
+  return next;
 }
 
 /**
@@ -136,7 +150,7 @@ export function runStory(seed: number, difficulty: DifficultyId, play: PlayMissi
       w = playScenes(tendBase(w, counters), scenes);
       const spec = missionFor(w, target);
       const rules = storyRulesOf(w);
-      const loadout = chooseLoadout(kitBudget(w), w.stash, rules);
+      const loadout = chooseLoadout(STORY_KIT_BUDGET, w.stash, rules);
       const finished = play(spec, w, loadout);
       if (finished.status === 'lost') losses += 1;
       if (finished.status === 'won') earned.pay += missionPay(spec.type);

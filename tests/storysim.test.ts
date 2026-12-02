@@ -4,16 +4,16 @@ import { createMission } from '../src/core/missions';
 import type { GameState } from '../src/core/types';
 import { DIFFICULTY_IDS } from '../src/core/world/difficulty';
 import { storyGearRules } from '../src/core/world/base';
-import { deployed, kitBudget } from '../src/core/world/barracks';
+import { deployed, STORY_KIT_BUDGET } from '../src/core/world/barracks';
 import { bedCount } from '../src/core/world/base';
-import type { World } from '../src/core/world/world';
+import { newWorld, type World } from '../src/core/world/world';
 import { runStory, type PlayMission } from '../src/sim/story';
 
 /** A "fight" that is decided by the stub: builds the real state, then sets the outcome and who died. */
 const stub = (status: 'won' | 'lost', dead: number[] = []): PlayMission => (spec, world, loadout) => {
   const def = generateMission(spec.type, spec.variation, spec.difficulty, true);
   const s: GameState = createMission(
-    def, spec.seed, deployed(world).roster, loadout, kitBudget(world), world.stash, storyGearRules(world.research.done), spec.enemyLevel,
+    def, spec.seed, deployed(world).roster, loadout, STORY_KIT_BUDGET, world.stash, storyGearRules(world.research.done), spec.enemyLevel,
   );
   if (status === 'lost') for (const u of s.units) if (u.side === 'player') u.alive = false;
   s.units.filter((u) => u.side === 'player').forEach((u, i) => { if (dead.includes(i)) u.alive = false; });
@@ -47,6 +47,17 @@ describe('runStory with a fixed outcome', () => {
     expect(run.earned.bounty).toBe(0); // the stubbed fights kill nobody
     expect(run.earned.sales).toBeGreaterThanOrEqual(0);
     expect(runStory(1, 'calm', stub('lost'), 10).earned.pay).toBe(0);
+  });
+
+  it('buys gear in the market before its first fight and takes its rifles from the armory', () => {
+    const kits: { stash: World['stash']; rifles: number }[] = [];
+    runStory(1, 'calm', (spec, world, loadout) => {
+      kits.push({ stash: world.stash, rifles: loadout.filter((s) => s.weapon === 'rifle').length });
+      return stub('won')(spec, world, loadout);
+    }, 1);
+    const start = newWorld(1, 'calm').stash;
+    expect((['rifle', 'clip', 'grenade', 'medkit'] as const).some((k) => kits[0].stash[k] > start[k])).toBe(true);
+    expect(kits[0].rifles).toBe(Math.min(4, kits[0].stash.rifle)); // every rifle in the armory goes out
   });
 
   it('goes into fights having built rifles when short and sold weapons beyond four', () => {
