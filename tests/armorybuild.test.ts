@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { App } from '../src/app';
 import { defaultLoadout } from '../src/core/loadout';
 import { stashOf, type StashKey } from '../src/core/stash';
-import { BUILD_KEYS, buildPrice, canBuild, hasRoom, startBuild, trimArmory, weaponCount } from '../src/core/world/armory';
+import {
+  ARMORY_KEYS, BUILD_KEYS, buildPrice, canBuild, hasRoom, marketPrice, salePrice, startBuild, trimArmory, weaponCount,
+} from '../src/core/world/armory';
 import { NODES } from '../src/core/world/base';
 import { buildingInfo } from '../src/core/world/buildinginfo';
 import { advance, incomePerDay, newWorld, type World } from '../src/core/world/world';
@@ -28,8 +30,23 @@ const texts = (draw: (c: CanvasRenderingContext2D) => void): string[] => {
 
 describe('the workshop', () => {
   it('prices and times builds', () => {
-    expect(BUILD_KEYS).toEqual(['rifle', 'shotgun', 'smg', 'sniper', 'armour', 'scope']);
-    expect(BUILD_KEYS.map(buildPrice)).toEqual([30, 26, 34, 48, 24, 22]);
+    expect(BUILD_KEYS).toEqual(ARMORY_KEYS); // every item the armory stores, in the market's order
+    expect((['rifle', 'shotgun', 'smg', 'sniper', 'armour', 'scope'] as const).map(buildPrice)).toEqual([30, 26, 34, 48, 24, 22]);
+  });
+
+  it('builds consumables for less than the market charges, and more than they sell for', () => {
+    for (const key of ['grenade', 'smoke', 'flash', 'incendiary', 'clip', 'medkit', 'scanner'] as const) {
+      expect(buildPrice(key), key).toBeLessThan(marketPrice(withDone(NODES.map((n) => n.id)), key));
+      expect(buildPrice(key), key).toBeGreaterThan(salePrice(key));
+    }
+  });
+
+  it('builds frags, clips and medkits from the start; other grenades and gadgets after research', () => {
+    for (const key of ['grenade', 'clip', 'medkit'] as const) expect(canBuild(rich, key), key).toBe(true);
+    for (const key of ['smoke', 'flash', 'incendiary', 'scanner'] as const) expect(canBuild(rich, key), key).toBe(false);
+    const all: World = { ...withDone(NODES.map((n) => n.id)), credits: 999 };
+    for (const key of ARMORY_KEYS) expect(canBuild(all, key), key).toBe(true);
+    expect(advance(startBuild(rich, 'grenade'), 1).stash.grenade).toBe(1);
   });
 
   it('keeps a slot for the job, so a delivery never sells anything', () => {
@@ -68,7 +85,7 @@ describe('the workshop', () => {
   it('builds one at a time and only researched gear', () => {
     expect(canBuild(rich, 'rifle')).toBe(true);
     expect(canBuild(startBuild(rich, 'rifle'), 'rifle')).toBe(false);
-    for (const key of ['sniper', 'armour', 'scope', 'pistol', 'medkit'] as StashKey[]) expect(canBuild(rich, key), key).toBe(false);
+    for (const key of ['sniper', 'armour', 'scope', 'pistol', 'smoke'] as StashKey[]) expect(canBuild(rich, key), key).toBe(false);
     for (const key of ['armour', 'scope'] as const) expect(canBuild({ ...rich, research: { done: [key], active: null, studied: [] } }, key)).toBe(true);
     expect(canBuild({ ...rich, credits: 29 }, 'rifle')).toBe(false);
     expect(canBuild({ ...rich, status: 'lost' }, 'rifle')).toBe(false);
@@ -93,21 +110,23 @@ describe('the workshop', () => {
 describe('the BUILD view', () => {
   const job = startBuild(fresh(), 'rifle');
 
-  it('lists the six items with cost, research and the running job', () => {
-    expect(panelRows('build', fresh()).map((r) => [r.label, r.detail, r.enabled])).toEqual([
+  it('lists every stored item with cost, research and the running job', () => {
+    const rows = panelRows('build', fresh()).map((r) => [r.label, r.detail, r.enabled]);
+    expect(rows).toHaveLength(ARMORY_KEYS.length);
+    expect(rows.slice(0, 5)).toEqual([
       ['RIFLE', 'COST 30  2D', true],
       ['SHOTGUN', 'NEEDS RESEARCH', false],
       ['SMG', 'NEEDS RESEARCH', false],
       ['SNIPER', 'NEEDS RESEARCH', false],
-      [expect.any(String), 'NEEDS RESEARCH', false],
-      [expect.any(String), 'NEEDS RESEARCH', false],
+      [expect.any(String), `COST ${buildPrice('grenade')}  1D`, true],
     ]);
+    expect(rows[10]).toEqual([expect.any(String), 'NEEDS RESEARCH', false]); // armour
     expect(panelRows('build', job)[0]).toEqual({ label: 'RIFLE', detail: 'BUILDING 2D', enabled: false });
     expect(panelAction('build', fresh(), 0)).toBe('BUILD');
     expect(panelAction('build', job, 0)).toBeNull();
     expect(panelAction('build', fresh(), 1)).toBeNull();
-    expect(panelItem('build', 4)).toEqual({ kind: 'gadget', id: 'armour' });
-    expect(panelItem('build', 6)).toBeNull();
+    expect(panelItem('build', 10)).toEqual({ kind: 'gadget', id: 'armour' });
+    expect(panelItem('build', ARMORY_KEYS.length)).toBeNull();
   });
 
   it('has a third tab and shows the job on every armory view and the camp', () => {

@@ -57,8 +57,8 @@ export const NODES: readonly ResearchNode[] = [
 /** Every number of the base in one place (starting values for project 4 to tune). */
 export const BASE_RULES = {
   startCredits: 150,
-  /** Gear prices as multiples of the base price: [researched, not researched] on the market; workshop and sale. */
-  prices: { durable: [2, 3], consumable: [1, 1.5], build: 1.2, sale: 0.4 },
+  /** Gear prices as multiples of the base price: [researched, not researched] on the market; workshop (under the market for used-up gear) and sale. */
+  prices: { durable: [2, 3], consumable: [1, 1.5], build: { durable: 1.2, consumable: 0.8 }, sale: 0.4 },
   studyFactor: 0.5,
   /** Credits a day for each soldier beyond the `freeSoldiers` the base pays nothing for. */
   wage: 2,
