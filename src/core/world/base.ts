@@ -66,14 +66,8 @@ export const BASE_RULES = {
   /** The share each allied region takes off market prices, up to `maxDiscount`. */
   alliedDiscount: 0.03,
   maxDiscount: 0.15,
-  /** The story armory: its starting stock, its space and the most of one item a save can hold. */
-  armory: {
-    startRifles: 2,
-    weaponSlots: 8,
-    slotsPerLevel: 4,
-    caps: { medkit: 4, armour: 4, scanner: 4, scope: 4, clip: 8 },
-    maxCount: 99,
-  },
+  /** The story armory: its starting stock, its space (one per stored item, more with each Armory level) and the most of one item a save can hold. */
+  armory: { startRifles: 2, space: 40, spacePerLevel: 20, maxCount: 99 },
   /** Credits for winning a mission: `base` plus `perType` times the map type (0 to 9). */
   pay: { base: 20, perType: 5 },
   /** Credits per kill by the squad, paid at the result. */

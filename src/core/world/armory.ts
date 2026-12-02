@@ -62,28 +62,23 @@ export const storyRulesOf = (w: World): GearRules => storyGearRules(w.research.d
 const STORED_WEAPONS: readonly WeaponId[] = WEAPON_IDS.filter((id) => id !== 'pistol');
 const isStoredWeapon = (key: StashKey): boolean => (STORED_WEAPONS as readonly string[]).includes(key);
 
-export const weaponSlots = (done: readonly string[]): number =>
-  BASE_RULES.armory.weaponSlots + BASE_RULES.armory.slotsPerLevel * levelsOf(done).armory;
+/** The armory's space: every stored item takes one, whatever it is. */
+export const armorySpace = (done: readonly string[]): number =>
+  BASE_RULES.armory.space + BASE_RULES.armory.spacePerLevel * levelsOf(done).armory;
+
+/** The space the stored items take; pistols are never stored. */
+export const spaceUsed = (s: Stash): number => STASH_KEYS.reduce((sum, key) => sum + (key === 'pistol' ? 0 : s[key]), 0);
 
 export const weaponCount = (s: Stash): number => STORED_WEAPONS.reduce((sum, id) => sum + s[id], 0);
 
-/** The most of one item the armory keeps; weapons are limited by slots instead. */
-export function capOf(key: StashKey): number {
-  const caps: Partial<Record<StashKey, number>> = BASE_RULES.armory.caps;
-  return caps[key] ?? BASE_RULES.armory.maxCount;
-}
-
 /** The space held for the workshop's running job, so its delivery always fits and never sells anything unannounced. */
-const heldFor = (w: World, key: StashKey): number => (w.production?.item === key ? 1 : 0);
-const heldSlots = (w: World): number => (w.production && isStoredWeapon(w.production.item) ? 1 : 0);
+const held = (w: World): number => (w.production ? 1 : 0);
+
+/** The space taken: the stored items and the workshop's running job. */
+export const spaceTaken = (w: World): number => spaceUsed(w.stash) + held(w);
 
 /** Whether the armory can take one more of this item (never a pistol). */
-export function hasRoom(w: World, key: StashKey): boolean {
-  if (key === 'pistol') return false;
-  return isStoredWeapon(key)
-    ? weaponCount(w.stash) + heldSlots(w) < weaponSlots(w.research.done)
-    : w.stash[key] + heldFor(w, key) < capOf(key);
-}
+export const hasRoom = (w: World, key: StashKey): boolean => key !== 'pistol' && spaceTaken(w) < armorySpace(w.research.done);
 
 /** Whether studying loot of this kind would still help: a studyable weapon not researched, running or studied. */
 export function canStillStudy(w: World, key: StashKey): boolean {
@@ -105,8 +100,8 @@ export function study(w: World, key: StashKey): World {
 }
 
 /**
- * Sells what the armory cannot hold: every pistol, then surplus weapons cheapest first (one copy of a weapon that can
- * still be studied is kept), then whatever is over a cap.
+ * Sells what the armory cannot hold: every pistol, then whatever is over the space, cheapest first (one copy of a weapon
+ * that can still be studied is kept).
  */
 export function trimArmory(w: World, stash: Stash): { stash: Stash; sold: Stash; credits: number } {
   const kept: Stash = { ...stash };
@@ -118,15 +113,13 @@ export function trimArmory(w: World, stash: Stash): { stash: Stash; sold: Stash;
     credits += n * salePrice(key);
   };
   sell('pistol', kept.pistol);
-  const cheapest = [...STORED_WEAPONS].sort((a, b) => salePrice(a) - salePrice(b));
-  while (weaponCount(kept) + heldSlots(w) > weaponSlots(w.research.done)) {
-    const key = cheapest.find((id) => kept[id] > (canStillStudy(w, id) ? 1 : 0));
-    if (!key) break;
-    sell(key, 1);
-  }
-  for (const key of STASH_KEYS) {
-    const over = kept[key] + heldFor(w, key) - capOf(key);
-    if (over > 0) sell(key, over);
+  const cheapest = STASH_KEYS.filter((k) => k !== 'pistol').sort((a, b) => salePrice(a) - salePrice(b));
+  // an older save may hold more than the space: it keeps that, and only gains past it are sold
+  const space = Math.max(armorySpace(w.research.done), spaceTaken(w));
+  for (const key of cheapest) {
+    const over = spaceUsed(kept) + held(w) - space;
+    if (over <= 0) break;
+    sell(key, Math.max(0, Math.min(over, kept[key] - (canStillStudy(w, key) ? 1 : 0))));
   }
   return { stash: kept, sold, credits };
 }

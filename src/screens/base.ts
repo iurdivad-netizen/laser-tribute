@@ -1,5 +1,5 @@
 import { NO_ART, type Art } from '../art/planetimages';
-import { weaponCount, weaponSlots } from '../core/world/armory';
+import { armorySpace, spaceTaken } from '../core/world/armory';
 import { keyName } from './basepanels';
 import { BASE_RULES, NODES, bedCount, levelsOf, nodeById } from '../core/world/base';
 import { needsMet } from '../core/world/research';
@@ -57,7 +57,7 @@ export function buildingStatus(w: World, id: BuildingId): string[] {
       const job = w.production;
       if (job) return [`BUILDING ${job.daysLeft}D`, keyName(job.item).toUpperCase()];
       const locked = NODES.filter((n) => !done.includes(n.id) && (n.gives.weapon || n.gives.throwable || n.gives.gadget || n.gives.attachment)).length;
-      return [`WEAPONS ${weaponCount(w.stash)}/${weaponSlots(done)}`, `${locked} ITEMS LOCKED`];
+      return [`SPACE ${spaceTaken(w)}/${armorySpace(done)}`, `${locked} ITEMS LOCKED`];
     }
     case 'training': {
       if (levels.training === 0) return ['NOT BUILT', 'RESEARCH IT FIRST'];

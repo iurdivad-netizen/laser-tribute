@@ -49,9 +49,9 @@ describe('mission money and gear', () => {
   });
 
   it('adds the price of what does not fit, within the limit of a save', () => {
-    const w = { ...newWorld(1, 'calm'), credits: 999999, stash: stashOf({ rifle: 12 }) };
+    const w = { ...newWorld(1, 'calm'), credits: 999999, stash: stashOf({ rifle: 40 }) };
     const { next } = fight(w, 'won');
-    expect(next.stash.rifle).toBe(8);
+    expect(next.stash.rifle).toBe(40);
     expect(next.credits).toBe(999999);
   });
 
@@ -76,10 +76,10 @@ describe('visits and scenes', () => {
   });
 
   it('sells a scene reward that does not fit', () => {
-    const w = { ...newWorld(1, 'calm'), stash: stashOf({ medkit: 4 }) };
+    const w = { ...newWorld(1, 'calm'), stash: stashOf({ medkit: 40 }) };
     const scene = SCENES.find((s) => s.choice?.[0].effect.stash === 'medkit')!;
     const next = choose(w, scene, 0);
-    expect(next.stash.medkit).toBe(4);
+    expect(next.stash.medkit).toBe(40);
     expect(next.credits).toBe(w.credits - 30 + 5);
   });
 

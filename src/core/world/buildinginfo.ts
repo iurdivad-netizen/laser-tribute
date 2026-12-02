@@ -38,12 +38,13 @@ export function buildingInfo(id: InfoId, w: World): BuildingInfo {
     case 'market': {
       const { durable, consumable, sale, build } = BASE_RULES.prices;
       const { alliedDiscount, maxDiscount } = BASE_RULES;
+      const { space, spacePerLevel } = BASE_RULES.armory;
       return {
         title: 'ARMORY',
         lines: [
           `Researched weapons, armour and scopes cost ${durable[0]}x base price, supplies ${consumable[0]}x; unresearched ${durable[1]}x and ${consumable[1]}x. It buys at ${sale}x.`,
           'Gear you do not use stays here. A won fight brings it back; a lost one means what the squad took is lost.',
-          `What does not fit is sold automatically, cheapest first. Each allied region cuts market prices ${pct(alliedDiscount)}%, up to ${pct(maxDiscount)}%.`,
+          `Each item takes 1 of ${space} spaces, +${spacePerLevel} per Armory level; extra is sold, cheapest first. Allies cut prices ${pct(alliedDiscount)}% each, up to ${pct(maxDiscount)}%.`,
           `The workshop builds any researched item, one at a time: weapons, armour and scopes for ${build.durable}x, supplies for ${build.consumable}x.`,
         ],
       };

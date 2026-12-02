@@ -56,9 +56,10 @@ New weapons or enemy-only gear, item condition or repair, a market with changing
 
 ### Space
 
-- 8 weapons, plus 4 per new research node: Armory I (60 credits, 4 days) and Armory II (100, 5).
-- Consumables, armour and scope keep a cap of 4 each, except clips (8). Frags and other grenades stay uncapped, as today.
-- Any gain over a cap sells the surplus at the sale price, cheapest first. One copy of a weapon that can still be studied is never auto-sold. The result screen says what was sold.
+- One shared space for everything stored: every item takes 1 space, whatever it is (pistols are never stored). 40 spaces, plus 20 per research node: Armory I (60 credits, 4 days) and Armory II (100, 5). Changed 2026-12-02 from 8 weapon slots plus per-item caps, which players could not find; every armory tab and the camp show `SPACE n/40`.
+- The workshop's running job holds one space, so its delivery always fits.
+- A save from before the change may hold more than the space (old rules allowed 99 of each grenade). It keeps what it has; buying and building wait until it is under the space, and only gains past what it holds are sold.
+- Any gain over the space sells the surplus at the sale price, cheapest first. One copy of a weapon that can still be studied is never auto-sold. The result screen says what was sold.
 
 ### Prices
 
