@@ -8,7 +8,8 @@ import { buildingInfo } from '../src/core/world/buildinginfo';
 import { itemCard } from '../src/core/world/iteminfo';
 import { attackable, newWorld, type World } from '../src/core/world/world';
 import { LastMode, SaveStore, type SaveStorage } from '../src/save';
-import { DEFAULT_VIEW, drawEquipment, type EquipmentView } from '../src/screens/equipment';
+import { blockReasonFor, DEFAULT_VIEW, drawEquipment, type EquipmentView } from '../src/screens/equipment';
+import { STORY_KIT_BUDGET } from '../src/core/world/barracks';
 import { drawResult, gearLines } from '../src/screens/result';
 import { DIFFICULTY_SCREEN } from '../src/screens/difficulty';
 import { PLANET } from '../src/screens/planet';
@@ -98,11 +99,16 @@ describe('the equipment screen', () => {
   const draw = (view: Partial<EquipmentView>) => texts((c) => drawEquipment(c, defaultLoadout(), null, { ...DEFAULT_VIEW, ...view }));
   const pistols = defaultLoadout().map((s) => ({ ...s, weapon: 'pistol' as const }));
 
-  it('shows a story pistol as FREE and heads the stock line In the armory', () => {
-    const view = { ...DEFAULT_VIEW, level: storyGearRules([]), stash: stashOf({ rifle: 2 }), stashHeading: 'In the armory:' };
-    const drawn = texts((c) => drawEquipment(c, pistols, null, view));
-    expect(drawn).toContain('Pistol (FREE)');
+  it('takes story gear from the armory: no credits or prices, and says when the armory has none left', () => {
+    const rules = storyGearRules([]);
+    const view = { ...DEFAULT_VIEW, budget: STORY_KIT_BUDGET, level: rules, stash: stashOf({ rifle: 2 }), stashHeading: 'In the armory:' };
+    const kit = pistols.map((s) => ({ ...s, grenades: 0 }));
+    const drawn = texts((c) => drawEquipment(c, kit, null, view));
+    expect(drawn).toContain('Pistol');
     expect(drawn).toContain('In the armory: 2 rifles');
+    expect(drawn.filter((t) => /credits|FREE|\d+ cr$|\(\d+\)/i.test(t))).toEqual([]);
+    expect(blockReasonFor(kit, { kind: 'plus', index: 0 }, STORY_KIT_BUDGET, view.stash, rules)).toBe('None left in the armory');
+    expect(drawn).toContain('Gear comes from the armory; buy more at the base');
   });
 
   it('keeps the campaign heading', () => {

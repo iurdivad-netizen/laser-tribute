@@ -25,7 +25,7 @@ import {
 } from './core/world/world';
 import { ARMORY_KEYS, BUILD_KEYS, buy, missionPay, sell, settleGear, startBuild, storyRulesOf, study } from './core/world/armory';
 import { BASE_RULES } from './core/world/base';
-import { autoSquad, deployed, fillSquad, hire, kitBudget, setSquad, startTraining } from './core/world/barracks';
+import { autoSquad, deployed, fillSquad, hire, setSquad, startTraining, STORY_KIT_BUDGET } from './core/world/barracks';
 import { NODES } from './core/world/base';
 import { startResearch } from './core/world/research';
 import type { GearArg } from './core/gear';
@@ -402,7 +402,7 @@ export class App {
   }
 
   private budget(): number {
-    return this.story ? kitBudget(this.story) : campaignBudget(this.campaign);
+    return this.story ? STORY_KIT_BUDGET : campaignBudget(this.campaign);
   }
 
   private gearStash(): Stash {
@@ -471,7 +471,7 @@ export class App {
   private startStoryMission(w: World, spec: MissionSpec): void {
     const def = this.generate(spec.type, spec.variation, spec.difficulty, true);
     const state = this.createMission(
-      def, spec.seed, deployed(w).roster, this.loadout, kitBudget(w), w.stash, storyRulesOf(w), spec.enemyLevel,
+      def, spec.seed, deployed(w).roster, this.loadout, STORY_KIT_BUDGET, w.stash, storyRulesOf(w), spec.enemyLevel,
     );
     this.usedLoadout = this.loadout;
     this.controller = new Controller(state, createUiState('p1'), this.newEffects(), this.sound);
@@ -491,7 +491,7 @@ export class App {
     const w = this.story;
     if (!w) return;
     if (w.status === 'active') {
-      const loadout = fitLoadout(this.loadout, kitBudget(w), w.stash, storyRulesOf(w));
+      const loadout = fitLoadout(this.loadout, STORY_KIT_BUDGET, w.stash, storyRulesOf(w));
       this.storyStore?.save(w, loadout);
       this.storySave = { world: w, loadout };
     } else {
@@ -548,7 +548,7 @@ export class App {
     this.newArmedUntil = 0;
     if (save) {
       this.story = save.world;
-      this.loadout = fitLoadout(save.loadout, kitBudget(save.world), save.world.stash, storyRulesOf(save.world));
+      this.loadout = fitLoadout(save.loadout, STORY_KIT_BUDGET, save.world.stash, storyRulesOf(save.world));
       this.selectedRegion = null;
       this.planetNotice = '';
       this.pendingSpec = null;
@@ -627,7 +627,7 @@ export class App {
     if (!w) return;
     this.closeInfo();
     this.story = setSquad(w, this.squadPicked.filter((n) => w.soldiers.some((s) => s.name === n && s.status === 'ready')));
-    this.loadout = fitLoadout(this.loadout, kitBudget(this.story), this.story.stash, storyRulesOf(this.story));
+    this.loadout = fitLoadout(this.loadout, STORY_KIT_BUDGET, this.story.stash, storyRulesOf(this.story));
     this.screen = 'equipment';
     this.hover = null;
     this.lock();
@@ -1428,7 +1428,7 @@ export class App {
       const r = REGIONS[this.pendingSpec.region];
       const squad = deployed(w);
       return {
-        budget: kitBudget(w),
+        budget: STORY_KIT_BUDGET,
         title: `${r.name.toUpperCase()}: ${w.regions[r.id].garrison} ENEMIES`,
         breakdown: `Credits ${w.credits}` + (squad.mercs > 0 ? `, loans ${squad.mercs} x ${BASE_RULES.mercFee}` : ''),
         soldiers: squad.roster.map((s) => ({ ...s, rank: rankFor(s.kills + (s.trained ?? 0)).name })),

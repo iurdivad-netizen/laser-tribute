@@ -3,7 +3,6 @@ import {
   attachmentPrice, clipPrice, defaultLoadout, fitLoadout, gadgetPrice, throwablePrice, validateLoadout, weaponPrice,
 } from '../src/core/loadout';
 import { emptyStash } from '../src/core/stash';
-import { kitBudget } from '../src/core/world/barracks';
 import { storyGearRules } from '../src/core/world/base';
 import { newWorld } from '../src/core/world/world';
 
@@ -38,9 +37,5 @@ describe('the free fallback kit', () => {
     const kit = fitLoadout(defaultLoadout(), 0, emptyStash(), fresh);
     expect(kit).toEqual(Array(4).fill({ weapon: 'pistol', grenades: 0, clips: 1 }));
     expect(validateLoadout(kit, 0, emptyStash(), fresh)).toBeNull();
-  });
-
-  it('gives a broke story a budget of 0, never negative', () => {
-    expect(kitBudget({ ...newWorld(1, 'calm'), credits: 0, soldiers: [], squad: [] })).toBe(0);
   });
 });

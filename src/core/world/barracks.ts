@@ -42,13 +42,8 @@ export function setSquad(w: World, names: string[]): World {
   return { ...w, squad: [...names] };
 }
 
-/**
- * What the equipment screen can spend: credits less the loan fees of the mercenaries who will fill the squad, never below
- * zero. A broke player can still fight: pistols are free in the story.
- */
-export function kitBudget(w: World): number {
-  return Math.max(0, w.credits - BASE_RULES.mercFee * deployed(w).mercs);
-}
+/** What the story equipment screen can spend: nothing. The kit comes from the armory, plus free pistols; gear is bought in the market. */
+export const STORY_KIT_BUDGET = 0;
 
 /** Whether a rookie can be hired: the story is on, a bed is free and the credits cover him. */
 export function canHire(w: World): boolean {

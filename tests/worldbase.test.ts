@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { generateMission } from '../src/core/gen';
 import { cheapLoadout, defaultLoadout, loadoutCost, validateLoadout } from '../src/core/loadout';
 import { createMission } from '../src/core/missions';
-import { emptyStash } from '../src/core/stash';
+import { emptyStash, stashOf } from '../src/core/stash';
 import type { GameState } from '../src/core/types';
 import { BASE_RULES, storyGearRules } from '../src/core/world/base';
-import { autoSquad, deployed, kitBudget, setSquad } from '../src/core/world/barracks';
+import { autoSquad, deployed, setSquad, STORY_KIT_BUDGET } from '../src/core/world/barracks';
 import { DAYS } from '../src/core/world/difficulty';
 import {
   advance, attackable, incomePerDay, missionFor, newWorld, resolve, type MissionSpec, type PoolSoldier, type World,
@@ -116,17 +116,14 @@ describe('squad and loans', () => {
     expect(setSquad(w, ['Chen', 'Brandt']).squad).toEqual(['Chen', 'Brandt']);
   });
 
-  it('subtracts loan fees from the kit budget', () => {
-    const w = { ...newWorld(1, 'calm'), squad: ['Alvarez', 'Brandt'] };
-    expect(kitBudget(w)).toBe(150 - 2 * BASE_RULES.mercFee);
-  });
-
-  it('never goes below zero, and free pistols let a broke player fight', () => {
-    const broke = { ...newWorld(1, 'calm'), credits: 0, squad: [] as string[] };
-    expect(kitBudget(broke)).toBe(0);
+  it('takes the story kit only from the armory, with free pistols for anyone short', () => {
+    const rules = storyGearRules([]);
     const free = cheapLoadout().map((s) => ({ ...s, grenades: 0 }));
-    expect(validateLoadout(free, kitBudget(broke), emptyStash(), storyGearRules([]))).toBeNull();
-    expect(validateLoadout(defaultLoadout(), kitBudget(broke), emptyStash(), storyGearRules([]))).not.toBeNull();
+    expect(validateLoadout(free, STORY_KIT_BUDGET, emptyStash(), rules)).toBeNull();
+    // two rifles and four grenades in the armory arm the default kit; nothing is bought on the way out
+    expect(validateLoadout(defaultLoadout(), STORY_KIT_BUDGET, emptyStash(), rules)).not.toBeNull();
+    expect(validateLoadout(defaultLoadout(), STORY_KIT_BUDGET, stashOf({ rifle: 2, grenade: 4 }), rules)).toBeNull();
+    expect(validateLoadout(defaultLoadout(), STORY_KIT_BUDGET, stashOf({ rifle: 1, grenade: 4 }), rules)).not.toBeNull();
   });
 });
 

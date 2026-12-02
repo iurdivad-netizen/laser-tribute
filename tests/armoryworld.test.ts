@@ -5,7 +5,7 @@ import { createMission } from '../src/core/missions';
 import { emptyStash, stashOf } from '../src/core/stash';
 import type { GameState } from '../src/core/types';
 import { missionPay, storyRulesOf } from '../src/core/world/armory';
-import { deployed, kitBudget } from '../src/core/world/barracks';
+import { deployed, STORY_KIT_BUDGET } from '../src/core/world/barracks';
 import { DAYS } from '../src/core/world/difficulty';
 import { SCENES, choose } from '../src/core/world/story';
 import {
@@ -57,8 +57,8 @@ describe('mission money and gear', () => {
 
   it('starts a mission with no credits and an empty armory', () => {
     const w = { ...newWorld(1, 'calm'), credits: 0, stash: emptyStash() };
-    const kit = fitLoadout(defaultLoadout(), kitBudget(w), w.stash, storyRulesOf(w));
-    expect(validateLoadout(kit, kitBudget(w), w.stash, storyRulesOf(w))).toBeNull();
+    const kit = fitLoadout(defaultLoadout(), STORY_KIT_BUDGET, w.stash, storyRulesOf(w));
+    expect(validateLoadout(kit, STORY_KIT_BUDGET, w.stash, storyRulesOf(w))).toBeNull();
   });
 });
 
