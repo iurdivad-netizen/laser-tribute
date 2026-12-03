@@ -32,12 +32,26 @@ Edits kept the helicopter the same across panels: each instruction said what to 
 style. Known flaws, kept: the flight helicopter is cut off at the left edge; the run panel has a boxy block under the
 helicopter and five soldiers.
 
-## Placeholders
+## Gemini arrival views (2026-12-03)
 
-The five arrival views are still placeholders drawn by script: `node scripts/draw-comic-placeholders.mjs`. It only
-writes pictures that are missing. They are cut from `art-src/planet/backdrop.png`. Naming a picture (for example
-`node scripts/draw-comic-placeholders.mjs comic_arrival_south`) draws it again and **replaces the file**, so do not
-name one of the four PixelLab panels.
+The five arrival views were made in Gemini (one chat, 1200 x 896 JPEGs, downloaded by Rui). Each prompt began with
+"Aerial view looking down at a steep angle from the open door of a helicopter flying over a frontier colony planet at
+dusk. Gritty hand-painted pixel art, lineless (no black outlines), medium detail, crisp hard-edged pixels." and named
+the same small fenced compound; only the ground changed:
+
+| File | Ground |
+|---|---|
+| `comic_arrival_south.png` | rust-brown cratered plain |
+| `comic_arrival_west.png` | olive marsh with a winding river, giving way to dry steppe |
+| `comic_arrival_centre.png` | pale salt pans with cracked polygons and low dunes |
+| `comic_arrival_east.png` | rust wasteland strewn with scrap |
+| `comic_arrival_north.png` | burnt volcanic ridges and ravines, compound on a plateau |
+
+Conversion: centre crop to 232:168 (the west view instead cut at 140, 40, 1200, 808 to drop the aircraft window
+frame), scaled to 232 x 168 (Lanczos), 128-colour octree palette PNG, 10 to 16 KB each.
+
+`node scripts/draw-comic-placeholders.mjs` still draws a missing arrival view from `art-src/planet/backdrop.png`.
+Naming a picture draws it again and **replaces the file**, so do not name any of these.
 
 ## Replacing one
 
