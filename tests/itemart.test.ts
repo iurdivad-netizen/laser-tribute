@@ -53,22 +53,23 @@ describe('drawItemCard with a picture', () => {
   const pic = {} as CanvasImageSource;
   const b = ITEM_CARD.box;
 
-  it('sits the picture in the top right corner of the card', () => {
-    expect(ITEM_PICTURE.x + ITEM_PICTURE.w).toBeLessThanOrEqual(b.x + b.w);
-    expect(ITEM_PICTURE.x).toBeGreaterThan(b.x + b.w / 2);
-    expect(ITEM_PICTURE.y).toBeGreaterThanOrEqual(b.y);
+  it('sits the picture centred at the top of the card, like the face on the soldier card', () => {
+    expect(ITEM_PICTURE.x * 2 + ITEM_PICTURE.w).toBe(b.x * 2 + b.w);
+    expect(ITEM_PICTURE.y).toBe(b.y + 8);
     const { images } = record((ctx) => drawItemCard(ctx, itemCard(ALL_ITEMS[0], null), pic));
     expect(images).toEqual([[pic, ITEM_PICTURE.x, ITEM_PICTURE.y, ITEM_PICTURE.w, ITEM_PICTURE.h]]);
   });
 
-  it('keeps every title, row and good-for line clear of the picture, for every item', () => {
+  it('starts the title, rows and good-for lines below the picture, at full width, for every item', () => {
     for (const ref of ALL_ITEMS) {
       const { runs } = record((ctx) => drawItemCard(ctx, itemCard(ref, null), pic));
       for (const r of runs) {
         if (r.text === 'BACK') continue;
-        const beside = r.y < ITEM_PICTURE.y + ITEM_PICTURE.h + 2;
-        if (beside) expect(right(r), `${JSON.stringify(ref)} ${r.text}`).toBeLessThan(ITEM_PICTURE.x - 4);
+        expect(r.y, `${JSON.stringify(ref)} ${r.text}`).toBeGreaterThan(ITEM_PICTURE.y + ITEM_PICTURE.h);
       }
+      const values = runs.filter((r) => r.align === 'right');
+      expect(values.length).toBeGreaterThan(0);
+      for (const r of values) expect(right(r)).toBe(b.x + b.w - 14);
     }
   });
 

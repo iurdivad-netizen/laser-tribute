@@ -71,16 +71,16 @@ export function drawInfoBox(ctx: CanvasRenderingContext2D, info: BuildingInfo): 
 
 /** The item card: a framed box with the item's picture, numbers, a line on when to pick it, and BACK. Any click closes it. */
 export const ITEM_CARD = {
-  box: { x: 12, y: 20, w: 456, h: 350 },
-  back: { x: 190, y: 326, w: 100, h: 28 },
+  box: { x: 12, y: 10, w: 456, h: 372 },
+  back: { x: 190, y: 344, w: 100, h: 28 },
 } as const satisfies { box: Rect; back: Rect };
 
-/** Where an item's picture goes: the card's top right corner. */
+/** Where an item's picture goes: centred at the top of the card, like the face on the soldier card. */
 export const ITEM_PICTURE = {
-  x: ITEM_CARD.box.x + ITEM_CARD.box.w - PAD - 120, y: ITEM_CARD.box.y + PAD, w: 120, h: 80,
+  x: ITEM_CARD.box.x + (ITEM_CARD.box.w - 120) / 2, y: ITEM_CARD.box.y + 8, w: 120, h: 80,
 } as const satisfies Rect;
 
-/** `picture` is the item's painting (none for research upgrades); the text keeps to its left while beside it. */
+/** `picture` is the item's painting (none for research upgrades); the text starts below it. */
 export function drawItemCard(ctx: CanvasRenderingContext2D, card: ItemCard, picture: CanvasImageSource | null = null): void {
   dim(ctx);
   const b = ITEM_CARD.box;
@@ -90,16 +90,16 @@ export function drawItemCard(ctx: CanvasRenderingContext2D, card: ItemCard, pict
     drawFrame(ctx, p.x - 2, p.y - 2, p.w + 4, p.h + 4, 'inset');
     ctx.drawImage(picture, p.x, p.y, p.w, p.h);
   }
-  const textRight = picture ? p.x - 12 : b.x + b.w - PAD;
+  const top = b.y + 12 + (picture ? p.h + 4 : 0);
+  const textRight = b.x + b.w - PAD;
   const textW = textRight - b.x - PAD;
-  drawText(ctx, clipText(card.title, textW), b.x + PAD, b.y + 12, UI.accent, 'left');
+  drawText(ctx, clipText(card.title, textW), b.x + PAD, top, UI.accent, 'left');
   card.rows.forEach(([label, value], i) => {
-    const y = b.y + 34 + i * ROW;
+    const y = top + 22 + i * ROW;
     drawText(ctx, label, b.x + PAD, y, UI.dim, 'left');
     drawText(ctx, clipText(value, textW - 90), textRight, y, UI.text, 'right');
   });
-  let y = b.y + 34 + card.rows.length * ROW + 8;
-  if (picture) y = Math.max(y, p.y + p.h + 10); // the full-width lines start below the picture
+  let y = top + 22 + card.rows.length * ROW + 8;
   for (const row of wrapText(card.goodFor, b.w - 2 * PAD)) {
     drawText(ctx, row, b.x + PAD, y, UI.hint, 'left');
     y += TEXT_ROW;

@@ -1,6 +1,6 @@
 # Item card pictures
 
-The painting in the top right of an item's info card (`drawItemCard` in `src/screens/baseinfo.ts`), opened by clicking an
+The painting centred at the top of an item's info card, like the face on the soldier card (`drawItemCard` in `src/screens/baseinfo.ts`), opened by clicking an
 item name in the armory and equipment panels. Research upgrades have no picture. File names are the art ids (see
 `ITEM_ART_IDS` in `src/screens/itemart.ts`); `npm run art` bakes them into `src/art/item.generated.ts`.
 
