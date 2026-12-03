@@ -60,7 +60,7 @@ describe('Atlas', () => {
   it('scales a sprite by whole factors', () => {
     const { atlas, canvases } = makeAtlas();
     const { ctx, calls } = fakeCtx();
-    atlas.draw(ctx, 'boom_2', 10, 20, { scale: 3 });
+    atlas.draw(ctx, 'spark', 10, 20, { scale: 3 });
     expect(calls[0]).toEqual([canvases[0], 10, 20, 48, 48]);
   });
 

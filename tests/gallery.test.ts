@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { drawGallery } from '../src/art/gallery';
 import { IMAGE_NAMES } from '../scripts/figures-lib.mjs';
-import { SPRITE_NAMES } from '../src/art/sprites';
+import { SPRITE_NAMES, SPRITE_ROWS } from '../src/art/sprites';
 
 describe('drawGallery', () => {
-  it('draws every sprite once, enlarged three times, then the fourteen images and the twenty soldiers, inside the canvas', () => {
+  it('draws every sprite once in a 48 px cell (16 px ones enlarged three times), then the fourteen images and the twenty soldiers, inside the canvas', () => {
     const drawn: { name: string; x: number; y: number; scale: number }[] = [];
     const figures: { name: string; flip: boolean; x?: number; y?: number }[] = [];
     const art = {
@@ -24,9 +24,9 @@ describe('drawGallery', () => {
     }) as unknown as CanvasRenderingContext2D;
     drawGallery(ctx, art as never);
     expect(drawn.map((d) => d.name)).toEqual([...SPRITE_NAMES]);
-    expect(SPRITE_NAMES).toHaveLength(14);
+    expect(SPRITE_NAMES).toHaveLength(16);
     for (const d of drawn) {
-      expect(d.scale).toBe(3);
+      expect(d.scale * SPRITE_ROWS[d.name as (typeof SPRITE_NAMES)[number]].length).toBe(48);
       expect(d.x).toBeGreaterThanOrEqual(0);
       expect(d.x + 48).toBeLessThanOrEqual(480);
       expect(d.y + 48).toBeLessThanOrEqual(360);

@@ -4,6 +4,7 @@ import { RISE } from './figure';
 import type { SpriteName } from './sprites';
 
 export const SPRITE_SIZE = 16;
+export const BIG_SPRITE_SIZE = 48;
 
 export interface Sprite {
   name: string;
@@ -14,11 +15,13 @@ export interface Sprite {
 }
 
 export function parseSprite(name: string, rows: readonly string[]): Sprite {
-  if (rows.length !== SPRITE_SIZE) throw new Error(`${name}: expected ${SPRITE_SIZE} rows, got ${rows.length}`);
+  // most sprites are 16x16; a few big effects (explosions) are drawn at 1:1 on a larger square
+  const size = rows.length;
+  if (size !== SPRITE_SIZE && size !== BIG_SPRITE_SIZE) throw new Error(`${name}: expected ${SPRITE_SIZE} or ${BIG_SPRITE_SIZE} rows, got ${size}`);
   const pixels: (string | null)[] = [];
   rows.forEach((row, y) => {
-    if (row.length !== SPRITE_SIZE) {
-      throw new Error(`${name}: row ${y} has ${row.length} characters, expected ${SPRITE_SIZE}`);
+    if (row.length !== size) {
+      throw new Error(`${name}: row ${y} has ${row.length} characters, expected ${size}`);
     }
     for (const ch of row) {
       if (ch === TRANSPARENT) pixels.push(null);
@@ -26,7 +29,7 @@ export function parseSprite(name: string, rows: readonly string[]): Sprite {
       else throw new Error(`${name}: unknown colour '${ch}' in row ${y}`);
     }
   });
-  return { name, width: SPRITE_SIZE, height: SPRITE_SIZE, pixels };
+  return { name, width: size, height: size, pixels };
 }
 
 export function flipHorizontal(s: Sprite): Sprite {
