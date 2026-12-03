@@ -54,10 +54,10 @@ text, no logos".
 | `view_citadel.png` | a corporate fortress at night: walls, antenna tower, floodlights | `dccd0c47-dbc3-4828-8693-54bd9f5bd812` |
 
 The first outpost (PixelLab job `aa03d221-8726-497e-ae2f-94da8585b1d6`) came out as an armoured vehicle by a fence. On
-2026-12-03 Rui made a new one himself (PixelLab trial used up, Gemini refusing more images that day) from this prompt:
-wide side view of a small corporate military outpost on a dusty frontier plain at dusk, grey prefab command building,
-steel watchtower with a searchlight, chain-link fence with razor wire, radio antenna, stacked supply containers, canvas
-tent with a small red flag; buildings only, no vehicles; gritty hand-painted pixel art, lineless, muted browns and rust
-with a dim violet sky; no people, no text, no logos. The 1408 x 768 JPEG was cut to x 160 to 1340 (all 768 rows, keeping
-the tower and the tent), scaled to 116 x 80 with Lanczos (about 5% narrower than true shape) and reduced to a 64-colour
-octree palette PNG.
+2026-12-03 Rui made a new one himself with another image generator (PixelLab trial used up, Gemini refusing more images
+that day) from this prompt: wide side view of a small corporate military outpost on a dusty frontier plain at dusk, grey
+prefab command building, steel watchtower with a searchlight, chain-link fence with razor wire, radio antenna, stacked
+supply containers, canvas tent with a small red flag; buildings only, no vehicles; gritty hand-painted pixel art,
+lineless, muted browns and rust with a dim violet sky; no people, no text, no logos. Of six 768 x 512 results the one
+with the command building and watchtower filling the frame read best at panel size. It was centre-cropped to 116:80
+(x 13 to 755), scaled to 116 x 80 with Lanczos and reduced to a 64-colour octree palette PNG.
