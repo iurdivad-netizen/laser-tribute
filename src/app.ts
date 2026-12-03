@@ -756,7 +756,7 @@ export class App {
     return { speaker: speakerFor(w, last), text: '', choices: choice ? [choice[0].label, choice[1].label] : null, skippable: false, painting };
   }
 
-  /** An item card's painting, or null for an upgrade or a picture not loaded yet. */
+  /** An item card's painting (a building's for a research upgrade), or null for a picture not loaded yet. */
   private itemPicture(ref: ItemRef): CanvasImageSource | null {
     const id = itemArtId(ref);
     return id ? this.itemArt.image(id) : null;
