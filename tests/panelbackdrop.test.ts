@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newWorld } from '../src/core/world/world';
 import { PANEL_BACKDROP, drawPanel, type PanelId } from '../src/screens/basepanels';
+import { drawSquad } from '../src/screens/squad';
 import { BACKDROP_DIM, TITLE_ART_IDS } from '../src/screens/titleart';
 import { UI } from '../src/ui/frame';
 
@@ -48,6 +49,21 @@ describe('the base building backdrops', () => {
   it('stays black without art', () => {
     const none = record();
     drawPanel(none.ctx, 'stock', newWorld(1, 'calm'), null, 0, '');
+    expect(none.calls.find((c) => c.name === 'fillRect')?.fill).toBe(UI.black);
+  });
+
+  it('plays the squad screen over its own darkened barracks yard painting', () => {
+    expect(TITLE_ART_IDS).toContain('squad_barracks');
+    const { ctx, calls } = record();
+    drawSquad(ctx, newWorld(1, 'calm'), [], ART);
+    expect(new Set(pictures(calls))).toEqual(new Set(['squad_barracks'])); // the picture plus its mirrored sides
+    const dim = calls.findIndex((c) => c.name === 'fillRect' && c.fill === BACKDROP_DIM);
+    expect(dim).toBeGreaterThan(calls.findIndex((c) => c.name === 'drawImage'));
+  });
+
+  it('keeps the squad screen black without art', () => {
+    const none = record();
+    drawSquad(none.ctx, newWorld(1, 'calm'), []);
     expect(none.calls.find((c) => c.name === 'fillRect')?.fill).toBe(UI.black);
   });
 });

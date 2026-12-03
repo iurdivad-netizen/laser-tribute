@@ -1552,7 +1552,7 @@ export class App {
     if (this.screen === 'squad' && this.story) {
       const w = this.story;
       this.inMenuSpace(ctx, () => {
-        drawSquad(ctx, w, this.squadPicked);
+        drawSquad(ctx, w, this.squadPicked, this.titleArt);
         this.drawBaseInfo(ctx, w);
       });
       return;

@@ -4,7 +4,9 @@ import type { World } from '../core/world/world';
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
+import type { Art } from '../art/planetimages';
 import { NAME_W } from './baseinfo';
+import { drawShadedBackdrop, type TitleArtId } from './titleart';
 
 /** The squad step: the barracks as a list (up to 12 beds), tap the ready soldiers you want, then START. */
 export const SQUAD = {
@@ -34,9 +36,13 @@ export function squadHit(px: number, py: number, w: World, slop = 0): SquadHit |
   return null;
 }
 
-export function drawSquad(ctx: CanvasRenderingContext2D, w: World, picked: string[]): void {
-  ctx.fillStyle = UI.black;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+export function drawSquad(ctx: CanvasRenderingContext2D, w: World, picked: string[], art?: Art<TitleArtId>): void {
+  if (art) {
+    drawShadedBackdrop(ctx, art, 'squad_barracks');
+  } else {
+    ctx.fillStyle = UI.black;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  }
   drawText(ctx, 'PICK YOUR SQUAD', 18, 12, UI.accent, 'left');
   const real = picked.filter((n) => w.soldiers.some((s) => s.name === n && s.status === 'ready')).length;
   drawText(ctx, `${real} OF 4`, 462, 12, UI.text, 'right');

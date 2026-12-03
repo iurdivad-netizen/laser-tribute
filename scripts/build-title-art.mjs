@@ -4,7 +4,7 @@ import { buildManifest, renderManifestModule } from './art-lib.mjs';
 
 /** The title art ids (kept equal to TITLE_ART_IDS in src/screens/titleart.ts by a test). */
 export const TITLE_ART_NAMES = ['title_backdrop', 'story_camp', 'story_memorial', 'story_victory', 'story_defeat', 'equipment_backdrop',
-  'base_lab', 'base_barracks', 'base_training', 'base_hospital',
+  'base_lab', 'base_barracks', 'base_training', 'base_hospital', 'squad_barracks',
 ];
 
 /** Reads `<id>.png` files from `dir` into data URIs, in `TITLE_ART_NAMES` order; a missing folder gives an empty manifest. */
