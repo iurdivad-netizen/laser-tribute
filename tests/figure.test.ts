@@ -6,7 +6,7 @@ import {
 import type { Facing, WeaponId } from '../src/core/types';
 
 const VIEWS: FigureView[] = ['n', 'ne', 'e', 'se', 's'];
-const SIDES: FigureSide[] = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper'];
+const SIDES: FigureSide[] = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper', 'alvarez', 'brandt', 'chen', 'dubois'];
 const WEAPONS: WeaponId[] = ['rifle', 'pistol'];
 const DIR: Record<FigureView, [number, number]> = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1] };
 

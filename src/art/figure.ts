@@ -1,4 +1,5 @@
 import type { EnemyRole, Facing, Side, WeaponId } from '../core/types';
+import { ORIGINALS } from '../core/world/story';
 import { FIGURE_DATA, FIGURE_HEIGHT, FIGURE_WIDTH } from './figures.generated';
 
 export const FIGURE_W = FIGURE_WIDTH;
@@ -7,7 +8,8 @@ export const FIGURE_H = FIGURE_HEIGHT;
 export const RISE = FIGURE_H - 16;
 
 export type FigureView = 'n' | 'ne' | 'e' | 'se' | 's';
-export type FigureSide = 'squad' | 'enemy' | EnemyRole;
+export type OriginalFigure = Lowercase<(typeof ORIGINALS)[number]>;
+export type FigureSide = 'squad' | 'enemy' | EnemyRole | OriginalFigure;
 
 export const METAL = '#d0d0d0';
 export const TIP = '#ffffff';
@@ -122,14 +124,15 @@ export function figureMask(f: Figure, flip: boolean): Uint8Array {
   return m;
 }
 
-/** Which set of figures a unit wears: an enemy with a role has its own. */
-export function figureSide(side: Side, role?: EnemyRole): FigureSide {
-  return side === 'player' ? 'squad' : role ?? 'enemy';
+/** Which set of figures a unit wears: an enemy with a role has its own, and so has each of the four original soldiers. */
+export function figureSide(side: Side, role?: EnemyRole, name?: string): FigureSide {
+  if (side !== 'player') return role ?? 'enemy';
+  return name && (ORIGINALS as readonly string[]).includes(name) ? (name.toLowerCase() as OriginalFigure) : 'squad';
 }
 
 /** Facings 0 to 4 have their own view; 5, 6, 7 are the horizontal mirror of 3, 2, 1. */
-export function unitFigure(side: Side, facing: Facing, weapon: WeaponId, role?: EnemyRole): { figure: Figure; flip: boolean } {
+export function unitFigure(side: Side, facing: Facing, weapon: WeaponId, role?: EnemyRole, name?: string): { figure: Figure; flip: boolean } {
   const flip = facing > 4;
   const base = flip ? 8 - facing : facing;
-  return { figure: armedFigure(figureSide(side, role), FACING_VIEW[base], weapon), flip };
+  return { figure: armedFigure(figureSide(side, role, name), FACING_VIEW[base], weapon), flip };
 }
