@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { ITEM_ART_NAMES, buildItemManifest, renderItemModule } from '../scripts/build-item-art.mjs';
+import { ITEM_ART_DATA } from '../src/art/item.generated';
+import { ALL_ITEMS, itemCard } from '../src/core/world/iteminfo';
+import { ITEM_CARD, ITEM_PICTURE, drawItemCard } from '../src/screens/baseinfo';
+import { ITEM_ART_IDS, itemArtId } from '../src/screens/itemart';
+import { onText, type TextRun } from '../src/ui/text';
+
+const files = import.meta.glob('../art-src/item/*.png', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
+const dims = (bytes: Uint8Array) => {
+  const v = new DataView(bytes.buffer, bytes.byteOffset);
+  return [v.getUint32(16), v.getUint32(20)];
+};
+
+function record(draw: (ctx: CanvasRenderingContext2D) => void) {
+  const runs: TextRun[] = [];
+  const images: unknown[][] = [];
+  const state: Record<string, unknown> = { fillStyle: '' };
+  const ctx = new Proxy({}, {
+    get: (_t, name: string) => (name in state ? state[name] : (...args: unknown[]) => { if (name === 'drawImage') images.push(args); }),
+    set: (_t, name: string, value) => { state[name] = value; return true; },
+  }) as unknown as CanvasRenderingContext2D;
+  const stop = onText((r) => runs.push(r));
+  draw(ctx);
+  stop();
+  return { runs, images };
+}
+const right = (r: TextRun): number => (r.align === 'right' ? r.x : r.align === 'left' ? r.x + r.width : r.x + Math.ceil(r.width / 2));
+
+describe('the item card art', () => {
+  it('knows the same ids as the game, one per item and none for upgrades', () => {
+    expect([...ITEM_ART_NAMES]).toEqual([...ITEM_ART_IDS]);
+    expect(ALL_ITEMS.map(itemArtId)).toEqual([...ITEM_ART_IDS]);
+    expect(itemArtId({ kind: 'node', id: 'x' } as never)).toBeNull();
+  });
+
+  it('is what is committed: the baked data equals the png files', () => {
+    const fromFiles = Object.fromEntries(Object.entries(files).map(([p, uri]) => [p.split('/').pop()!.replace('.png', ''), uri]));
+    expect(ITEM_ART_DATA).toEqual(fromFiles);
+    expect(renderItemModule(buildItemManifest('art-src/item'))).toContain('export const ITEM_ART_DATA');
+  });
+
+  it('has every picture at the card picture size and under 40 KB as it ships', () => {
+    for (const [p, uri] of Object.entries(files)) {
+      const raw = atob(uri.slice(uri.indexOf(',') + 1));
+      expect(dims(Uint8Array.from(raw, (c) => c.charCodeAt(0))), p).toEqual([ITEM_PICTURE.w, ITEM_PICTURE.h]);
+      expect(uri.length, p).toBeLessThan(40_000);
+    }
+  });
+});
+
+describe('drawItemCard with a picture', () => {
+  const pic = {} as CanvasImageSource;
+  const b = ITEM_CARD.box;
+
+  it('sits the picture in the top right corner of the card', () => {
+    expect(ITEM_PICTURE.x + ITEM_PICTURE.w).toBeLessThanOrEqual(b.x + b.w);
+    expect(ITEM_PICTURE.x).toBeGreaterThan(b.x + b.w / 2);
+    expect(ITEM_PICTURE.y).toBeGreaterThanOrEqual(b.y);
+    const { images } = record((ctx) => drawItemCard(ctx, itemCard(ALL_ITEMS[0], null), pic));
+    expect(images).toEqual([[pic, ITEM_PICTURE.x, ITEM_PICTURE.y, ITEM_PICTURE.w, ITEM_PICTURE.h]]);
+  });
+
+  it('keeps every title, row and good-for line clear of the picture, for every item', () => {
+    for (const ref of ALL_ITEMS) {
+      const { runs } = record((ctx) => drawItemCard(ctx, itemCard(ref, null), pic));
+      for (const r of runs) {
+        if (r.text === 'BACK') continue;
+        const beside = r.y < ITEM_PICTURE.y + ITEM_PICTURE.h + 2;
+        if (beside) expect(right(r), `${JSON.stringify(ref)} ${r.text}`).toBeLessThan(ITEM_PICTURE.x - 4);
+      }
+    }
+  });
+
+  it('keeps every line above BACK even though the good-for text starts below the picture, for every item', () => {
+    for (const ref of ALL_ITEMS) {
+      const { runs } = record((ctx) => drawItemCard(ctx, itemCard(ref, null), pic));
+      for (const r of runs) {
+        if (r.text !== 'BACK') expect(r.y + 10, `${JSON.stringify(ref)} ${r.text}`).toBeLessThan(ITEM_CARD.back.y);
+      }
+    }
+  });
+
+  it('draws no picture without one', () => {
+    expect(record((ctx) => drawItemCard(ctx, itemCard(ALL_ITEMS[0], null))).images).toEqual([]);
+  });
+});

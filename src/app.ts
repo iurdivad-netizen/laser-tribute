@@ -59,6 +59,8 @@ import { soldierStats } from './core/world/soldierinfo';
 import { drawSquad, squadHit } from './screens/squad';
 import { drawScene, sceneHit, type SceneView } from './screens/scene';
 import { COMIC_ART_DATA } from './art/comic.generated';
+import { ITEM_ART_DATA } from './art/item.generated';
+import { itemArtId, type ItemArtId } from './screens/itemart';
 import {
   PANEL_COUNT, areaOfMap, areaOfRegion, comicHit, drawComic, type ComicArtId, type ComicView,
 } from './screens/comic';
@@ -128,6 +130,8 @@ export interface AppOptions {
   comic?: boolean;
   /** The comic's pictures (same rule as `planetArt`). */
   comicArt?: Art<ComicArtId>;
+  /** The item card pictures (same rule as `planetArt`). */
+  itemArt?: Art<ItemArtId>;
 }
 
 export class App {
@@ -159,6 +163,7 @@ export class App {
   private readonly titleArt: Art<TitleArtId>;
   private readonly comicOn: boolean;
   private readonly comicArt: Art<ComicArtId>;
+  private readonly itemArt: Art<ItemArtId>;
   /** The comic page being shown on the way to a mission. */
   private comicView: ComicView | null = null;
   private scenePlay: ScenePlay | null = null;
@@ -228,6 +233,7 @@ export class App {
     this.titleArt = opts.titleArt ?? (real ? createArt<TitleArtId>(TITLE_ART_DATA, () => this.wake()) : NO_ART);
     this.comicOn = opts.comic ?? false;
     this.comicArt = opts.comicArt ?? (real ? createArt<ComicArtId>(COMIC_ART_DATA, () => this.wake()) : NO_ART);
+    this.itemArt = opts.itemArt ?? (real ? createArt<ItemArtId>(ITEM_ART_DATA, () => this.wake()) : NO_ART);
     this.lastMode = opts.last !== undefined ? opts.last : real ? defaultLastMode() : null;
     this.storyStore = opts.storyStore !== undefined ? opts.storyStore : real ? defaultStoryStore() : null;
     this.storySave = this.storyStore?.load() ?? null;
@@ -750,10 +756,16 @@ export class App {
     return { speaker: speakerFor(w, last), text: '', choices: choice ? [choice[0].label, choice[1].label] : null, skippable: false, painting };
   }
 
+  /** An item card's painting, or null for an upgrade or a picture not loaded yet. */
+  private itemPicture(ref: ItemRef): CanvasImageSource | null {
+    const id = itemArtId(ref);
+    return id ? this.itemArt.image(id) : null;
+  }
+
   /** The soldier card or the building info box over the panel or the squad step, when one is open. */
   private drawBaseInfo(ctx: CanvasRenderingContext2D, w: World): void {
     const soldier = this.cardName !== null ? w.soldiers.find((x) => x.name === this.cardName) : undefined;
-    if (this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, w));
+    if (this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, w), this.itemPicture(this.cardItem));
     else if (soldier) drawSoldierCard(ctx, soldierStats(soldier, w));
     else if (this.infoOpen && this.screen === 'panel') drawInfoBox(ctx, buildingInfo(isArmory(this.panelId) ? 'market' : this.panelId as InfoId, w));
   }
@@ -1518,7 +1530,7 @@ export class App {
       this.inMenuSpace(ctx, () => {
         drawEquipment(ctx, this.loadout, this.hover, this.equipmentView(), this.titleArt);
         if (this.story && this.pendingSpec) drawButton(ctx, STORY_EQUIPMENT_BACK, 'BACK (Esc)', 'raised');
-        if (this.story && this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, this.story));
+        if (this.story && this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, this.story), this.itemPicture(this.cardItem));
       });
       return;
     }
