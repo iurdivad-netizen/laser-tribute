@@ -72,3 +72,18 @@ describe('the equipment buttons show the item picture, like the item rows', () =
     expect(label!.x).toBe(EQ.weapon.x + EQ.weapon.w / 2);
   });
 });
+
+describe('the tutorial net cost beside the wider grenade button', () => {
+  it('keeps a 3-digit cost inside the 480 px screen and clear of the grenade button', () => {
+    const big: Loadout = defaultLoadout().map((s) => ({ ...s, weapon: 'sniper', throwable: 'incendiary', grenades: 3, clips: 4, gadget: 'armour', attachment: 'scope' }));
+    const { runs } = record((ctx) => drawEquipment(ctx, big, null, { budget: 999, title: 'T', breakdown: '', soldiers: [], stash: emptyStash(), level: 6 }));
+    const costs = runs.filter((r) => r.text.endsWith(' cr'));
+    expect(costs).toHaveLength(4);
+    for (const r of costs) {
+      expect(r.text.length, r.text).toBeGreaterThanOrEqual(6);
+      const left = r.align === 'right' ? r.x - r.width : r.x;
+      expect(left + r.width, r.text).toBeLessThanOrEqual(480);
+      expect(left, r.text).toBeGreaterThanOrEqual(EQ.throwable.x + EQ.throwable.w);
+    }
+  });
+});
