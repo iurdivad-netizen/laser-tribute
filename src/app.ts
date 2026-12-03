@@ -1549,7 +1549,7 @@ export class App {
       return;
     }
     if (this.screen === 'difficulty') {
-      this.inMenuSpace(ctx, () => drawDifficulty(ctx));
+      this.inMenuSpace(ctx, () => drawDifficulty(ctx, this.titleArt));
       return;
     }
     if (this.screen === 'base' && this.story) {

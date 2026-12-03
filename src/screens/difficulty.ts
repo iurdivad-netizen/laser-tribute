@@ -1,5 +1,7 @@
 import { DIFFICULTIES, DIFFICULTY_IDS, type DifficultyId } from '../core/world/difficulty';
+import type { Art } from '../art/planetimages';
 import { VIEW } from '../render/layout';
+import { drawShadedBackdrop, type TitleArtId } from './titleart';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { drawText } from '../ui/text';
 
@@ -20,9 +22,14 @@ export function difficultyHit(px: number, py: number, slop = 0): DifficultyId | 
   return inside(DIFFICULTY_SCREEN.back, px, py, slop) ? 'back' : null;
 }
 
-export function drawDifficulty(ctx: CanvasRenderingContext2D): void {
-  ctx.fillStyle = UI.black;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+/** The difficulty card over the title landscape, darkened like the other menu screens (plain black until the art loads). */
+export function drawDifficulty(ctx: CanvasRenderingContext2D, art?: Art<TitleArtId>): void {
+  if (art) {
+    drawShadedBackdrop(ctx, art, 'title_backdrop');
+  } else {
+    ctx.fillStyle = UI.black;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  }
   const c = DIFFICULTY_SCREEN.card;
   drawFrame(ctx, c.x, c.y, c.w, c.h, 'inset');
   drawText(ctx, 'HOW HARD DOES THE PLANET', c.x + c.w / 2, c.y + 20, UI.accent, 'center');
