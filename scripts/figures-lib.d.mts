@@ -1,4 +1,4 @@
-export const SIDES: readonly ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper'];
+export const SIDES: readonly ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper', 'alvarez', 'brandt', 'chen', 'dubois'];
 export const VIEWS: readonly ['n', 'ne', 'e', 'se', 's'];
 export interface FigureSideData { palette: string[]; views: Record<'n' | 'ne' | 'e' | 'se' | 's', string[]> }
 export interface FigureData { width: number; height: number; sides: Record<(typeof SIDES)[number], FigureSideData> }

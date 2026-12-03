@@ -4,7 +4,7 @@ import { inflateSync } from 'node:zlib';
 import { HAND_IMAGES } from './hand-images.mjs';
 
 /** The squad, the plain enemy, then one look per enemy role. */
-export const SIDES = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper'];
+export const SIDES = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper', 'alvarez', 'brandt', 'chen', 'dubois'];
 export const VIEWS = ['n', 'ne', 'e', 'se', 's'];
 const EXPECTED_WIDTH = 16;
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';

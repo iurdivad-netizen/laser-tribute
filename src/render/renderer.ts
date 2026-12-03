@@ -170,7 +170,7 @@ export function drawGame(
     const off = effects.unitOffset(u.id, now);
     const x0 = Math.round(u.pos.x * T + off.x); // the top-left of the tile the feet stand on
     const y0 = Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now));
-    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role);
+    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name);
     art.drawImage(ctx, figure, x0, y0 - RISE, { flip });
     const cx = x0 + T / 2;
 

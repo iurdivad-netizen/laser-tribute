@@ -20,6 +20,24 @@ One figure per enemy role, same settings as above, 1 generation each (trial bonu
 
 `rusher/se.png` is moved 1 px to the right after download: the converter needs all figures within one 16 px wide box.
 
+## The four original soldiers (2026-12-03)
+
+One figure each for Alvarez, Brandt, Chen and Dubois, same settings as above, 1 generation each (trial bonus). The game
+picks them by soldier name (`figureSide` in `src/art/figure.ts`); hires keep `squad/`. Every prompt is a blue-uniform
+soldier and ends with "arms at the sides, no weapon, chunky retro squad game sprite".
+
+| Folder | Character id | What the prompt adds |
+|---|---|---|
+| `alvarez/` | `474dce2e-aa85-4c39-a38f-84aa0eaaafe7` | commander with a bright green beret on grey hair (it came out as a green cap) |
+| `brandt/` | `21e1ee0b-7492-4ddb-ab93-f87008d2a8f9` | big broad veteran, bald shaved head, dark olive vest |
+| `chen/` | `dd0cb2a4-f6c6-41e2-9682-073cba2ae416` | medic: blue helmet with goggles, white armband with a red cross, teal backpack |
+| `dubois/` | `ba26ad98-a7de-4088-8af2-9d393eaead65` | young soldier, messy ginger hair, brown scarf (it kept a blue cap) |
+
+A first Alvarez (`d47902ef-ca11-4574-89a0-115a35c0a271`, dark green beret) came out with a blue cap like the squad and
+was dropped. Fixes after download, so every figure fits the 16 x 32 box: `chen/e.png` and `chen/se.png` moved 1 px right;
+`dubois/ne.png` lost its 2 pixels in column 32 (cap tip); the views of Alvarez and Dubois taller than 32 rows lost the
+body row most like the row below it (one row, two in `alvarez/e.png`).
+
 ## Stage 2 (2026-10-08)
 
 - `tiles/wall.png`: PixelLab top-down tileset id `1b08e4ca-a47c-4521-8d0e-995b68c071ee` (standard mode, 16 px, high top-down, medium detail, flat shading, single colour outline, lower "dark worn metal floor panels with faint seams", upper "grey brick wall, seen from above"); the all-upper tile. Terms: https://pixellab.ai/termsofservice

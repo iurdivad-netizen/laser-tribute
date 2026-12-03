@@ -81,7 +81,7 @@ export function corpseLook(s: GameState, u: Unit): CorpseLook {
   const first = h & 1 ? 1 : -1;
   const extend = [first, -first as 1 | -1].find((d) => roomFor(s, u.pos.x + d, u.pos.y));
   if (extend === undefined) return compact;
-  return { image: corpsePose(figureSide(u.side, u.role), (h >>> 8) % POSES), extend: extend as 1 | -1 };
+  return { image: corpsePose(figureSide(u.side, u.role, u.name), (h >>> 8) % POSES), extend: extend as 1 | -1 };
 }
 
 const halves = new Map<Figure, [Figure, Figure]>();
