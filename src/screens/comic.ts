@@ -25,8 +25,7 @@ export const COMIC_ART_IDS: readonly ComicArtId[] = [
   'comic_deploy',
 ];
 
-const CAPTIONS = ['BOARD', 'LIFT OFF', 'EN ROUTE', 'TARGET', 'DEPLOY'] as const;
-export const PANEL_COUNT = CAPTIONS.length;
+export const PANEL_COUNT = 5;
 
 export function areaOfRegion(id: number): PlanetArea {
   return PLANET_AREAS.find((a) => AREA_REGIONS[a].includes(id)) ?? 'south';
@@ -80,9 +79,6 @@ export function drawComic(ctx: CanvasRenderingContext2D, v: ComicView, art: Art<
       ctx.fillStyle = '#141213';
       ctx.fillRect(p.x, p.y, p.w, p.h);
     }
-    ctx.fillStyle = 'rgba(8,9,16,0.8)';
-    ctx.fillRect(p.x, p.y + p.h - 13, p.w, 13);
-    drawText(ctx, CAPTIONS[i], p.x + p.w / 2, p.y + p.h - 10, UI.text, 'center');
   });
   drawText(ctx, 'CLICK OR SPACE', 12, VIEW.height - 20, UI.hint);
   drawButton(ctx, COMIC.skip, 'SKIP');

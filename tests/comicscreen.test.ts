@@ -61,11 +61,10 @@ describe('the comic page', () => {
     expect(comicHit(10, 10)).toBe('next');
   });
 
-  it('draws only the panels reached, with their captions', () => {
+  it('draws only the panels reached, with no captions under them', () => {
     const { asked } = painted(2);
     expect(asked).toEqual(['comic_run', 'comic_takeoff']);
-    expect(texts).toEqual(expect.arrayContaining(['RUSTWATER', 'BOARD', 'LIFT OFF', 'CLICK OR SPACE', 'SKIP']));
-    expect(texts).not.toContain('EN ROUTE');
+    expect(texts).toEqual(['RUSTWATER', 'CLICK OR SPACE', 'SKIP']);
   });
 
   it('draws all five in their frames, with the arrival of the area', () => {
@@ -74,10 +73,10 @@ describe('the comic page', () => {
     expect(images.map((a) => a.slice(1))).toEqual(COMIC.panels.map((p) => [p.x, p.y, p.w, p.h]));
   });
 
-  it('still shows the captions when no picture has loaded', () => {
+  it('shows no captions when no picture has loaded', () => {
     const { ctx } = painted(1);
     texts.length = 0;
     drawComic(ctx, { heading: 'RUSTWATER', area: 'south', shown: 5 }, NO_ART);
-    expect(texts).toEqual(expect.arrayContaining(['BOARD', 'LIFT OFF', 'EN ROUTE', 'TARGET', 'DEPLOY']));
+    expect(texts).toEqual(['RUSTWATER', 'CLICK OR SPACE', 'SKIP']);
   });
 });
