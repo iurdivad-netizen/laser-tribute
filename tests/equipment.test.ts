@@ -4,8 +4,9 @@ import { defaultLoadout, loadoutCost } from '../src/core/loadout';
 import type { Stash } from '../src/core/stash';
 import { textWidth, unsupportedChars } from '../src/ui/font';
 import { onText } from '../src/ui/text';
+import { UI } from '../src/ui/frame';
 import {
-  applyEquipmentHit, blockReasonFor, changeGrenades, drawEquipment, equipmentHit, grenadeBlockReason,
+  EQUIPMENT_DIM, applyEquipmentHit, blockReasonFor, changeGrenades, drawEquipment, equipmentHit, grenadeBlockReason,
   toggleBlockReason, toggleWeapon,
 } from '../src/screens/equipment';
 
@@ -178,5 +179,35 @@ describe('drawEquipment with a stash', () => {
   it('lists clips in the found-gear line', () => {
     const runs = draw(stashOf({ rifle: 1, pistol: 0, grenade: 0, clip: 2, medkit: 0, armour: 0, scanner: 0, scope: 0 }));
     expect(runs.some((r) => r.text === 'Found gear is free: 1 rifle, 2 clips')).toBe(true);
+  });
+});
+
+describe('the equipment backdrop', () => {
+  const record = () => {
+    const calls: { name: string; args: unknown[]; fill: string }[] = [];
+    const state: Record<string, unknown> = { fillStyle: '' };
+    const ctx = new Proxy({}, {
+      get: (_t, name: string) => (name in state ? state[name] : (...args: unknown[]) => { calls.push({ name, args, fill: String(state.fillStyle) }); }),
+      set: (_t, name: string, v) => { state[name] = v; return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    return { ctx, calls };
+  };
+
+  it('paints the armory behind the rows and darkens it when the art is there', () => {
+    const { ctx, calls } = record();
+    const art = { image: (id: string) => ({ id } as unknown as CanvasImageSource) };
+    drawEquipment(ctx, defaultLoadout(), null, undefined, art);
+    const pics = calls.filter((c) => c.name === 'drawImage').map((c) => (c.args[0] as { id: string }).id);
+    expect(pics).toContain('equipment_backdrop');
+    const firstPic = calls.findIndex((c) => c.name === 'drawImage');
+    const dim = calls.findIndex((c) => c.name === 'fillRect' && c.fill === EQUIPMENT_DIM);
+    expect(dim).toBeGreaterThan(firstPic);
+  });
+
+  it('stays plain black without art', () => {
+    const { ctx, calls } = record();
+    drawEquipment(ctx, defaultLoadout(), null);
+    expect(calls.filter((c) => c.name === 'drawImage')).toHaveLength(0);
+    expect(calls.find((c) => c.name === 'fillRect')?.fill).toBe(UI.black);
   });
 });

@@ -8,8 +8,11 @@ import {
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
-import { FOOTPRINT, regionLook } from './planetart';
+import { FOOTPRINT, VIEW_PICTURE, regionLook, regionView } from './planetart';
 import { wrapText } from './scene';
+
+/** How far down the side panel the picture of the picked region starts: under its text, above the notice. */
+export const VIEW_TOP = 114;
 
 /** Where things are on the planet screen, in the 480x400 menu space. Region positions are relative to `map`. */
 export const PLANET = {
@@ -210,6 +213,14 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
     const label = actLabel(v);
     if (label === 'ATTACK') drawText(ctx, `${DAYS.attack} DAYS`, col, P.y + 100, UI.dim, 'left');
     if (label === 'VISIT') drawText(ctx, `${DAYS.visit} DAYS`, col, P.y + 100, UI.dim, 'left');
+    const picture = art.image(regionView(sel));
+    // a notice longer than three rows reaches up into the picture's place, so it wins
+    const noticeRows = v.notice ? wrapText(v.notice.toUpperCase(), maxPx).length : 0;
+    if (picture && noticeRows <= 3) {
+      const at = { x: P.x + 8, y: P.y + VIEW_TOP };
+      drawFrame(ctx, at.x - 2, at.y - 2, VIEW_PICTURE.w + 4, VIEW_PICTURE.h + 4, 'inset');
+      ctx.drawImage(picture, at.x, at.y, VIEW_PICTURE.w, VIEW_PICTURE.h);
+    }
   } else {
     drawText(ctx, 'PICK A REGION', col, P.y + 44, UI.hint, 'left');
   }

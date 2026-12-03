@@ -48,3 +48,12 @@ Known flaws, kept: the memorial gravestones carry made-up lettering, and the for
 
 A scene screen draws its painting `SCENE_LIFT` pixels higher, because its text box covers the lower part. Edge colours
 for each painting are in `EDGES` in `src/screens/titleart.ts`.
+
+## Equipment screen (2026-12-03)
+
+`equipment_backdrop.png` plays behind the equipment screen, under a 60% black shade (`EQUIPMENT_DIM` in
+`src/screens/equipment.ts`) so the rows stay readable. Same tool and settings as the title, 1 generation, one attempt,
+job `85f8ef57-a344-4157-a540-0ef7e38cbde5`. It has only 62 colours, so it was saved as a palette PNG (pixel for pixel the
+same, 81 KB instead of 175 KB) to stay under the bake size limit. Prompt: the inside of a cramped mercenary armory tent at
+night, mostly deep shadow, one dim warm lamp, weapon racks with rifles, ammunition crates, a workbench with tools, blue
+helmets on a shelf, canvas walls; "No people, no text, no logos".

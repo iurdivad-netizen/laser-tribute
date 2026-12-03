@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { NO_ART, type PlanetArt } from '../src/art/planetimages';
 import { CAPITAL_REGION, REGIONS } from '../src/core/world/planet';
 import { newWorld, type Holder, type World } from '../src/core/world/world';
-import { PLANET, drawPlanet } from '../src/screens/planet';
-import { EMBLEM_IDS, FOOTPRINT, PLANET_ART_IDS, regionLook, type PlanetArtId } from '../src/screens/planetart';
+import { PLANET, VIEW_TOP, drawPlanet } from '../src/screens/planet';
+import { EMBLEM_IDS, FOOTPRINT, PLANET_ART_IDS, VIEW_PICTURE, regionLook, regionView, type PlanetArtId } from '../src/screens/planetart';
 import { UI } from '../src/ui/frame';
 import { onText } from '../src/ui/text';
 
@@ -59,6 +59,45 @@ describe('the plain map (no art)', () => {
     const w = fresh();
     const taken = { ...w, regions: w.regions.map((r, i) => (REGIONS[i].kind === 'enemy' ? { ...r, holder: 'player' as Holder } : r)) };
     expect(() => drawPlanet(recorder().ctx, view(taken, 3))).not.toThrow();
+  });
+});
+
+describe('the picture of the picked region', () => {
+  it('is the citadel for the capital, an outpost for enemy ground, a settlement for neutral ground and the wilds otherwise', () => {
+    expect(regionView(CAPITAL_REGION)).toBe('view_citadel');
+    for (const r of REGIONS) {
+      if (r.id === CAPITAL_REGION) continue;
+      const want = r.kind === 'enemy' ? 'view_outpost' : r.kind === 'neutral' ? 'view_settlement' : 'view_wild';
+      expect(regionView(r.id), r.name).toBe(want);
+    }
+  });
+
+  it('shows in the side panel under the text, inside the panel, only when a region is picked', () => {
+    const none = recorder();
+    drawPlanet(none.ctx, view(fresh()), ALL);
+    expect(images(none.calls).filter((c) => idOf(c).startsWith('view_'))).toHaveLength(0);
+    const picked = recorder();
+    drawPlanet(picked.ctx, view(fresh(), CAPITAL_REGION), ALL);
+    const shown = images(picked.calls).filter((c) => idOf(c).startsWith('view_'));
+    expect(shown.map(idOf)).toEqual(['view_citadel']);
+    const [x, y, w, h] = shown[0].args.slice(1) as number[];
+    expect([w, h]).toEqual([VIEW_PICTURE.w, VIEW_PICTURE.h]);
+    expect(y).toBe(PLANET.panel.y + VIEW_TOP);
+    expect(x + w).toBeLessThanOrEqual(PLANET.panel.x + PLANET.panel.w - 4);
+    expect(y + h).toBeLessThan(PLANET.base.y);
+  });
+
+  it('makes way for a notice longer than three rows', () => {
+    const { ctx, calls } = recorder();
+    const notice = 'a very long notice that keeps going on and on about the region until it needs many rows to fit';
+    drawPlanet(ctx, { ...view(fresh(), CAPITAL_REGION), notice }, ALL);
+    expect(images(calls).filter((c) => idOf(c).startsWith('view_'))).toHaveLength(0);
+  });
+
+  it('is left out when its image is missing', () => {
+    const { ctx, calls } = recorder();
+    drawPlanet(ctx, view(fresh(), CAPITAL_REGION), artWith(['backdrop']));
+    expect(images(calls).filter((c) => idOf(c).startsWith('view_'))).toHaveLength(0);
   });
 });
 

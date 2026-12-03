@@ -4,8 +4,8 @@ import { UI } from '../ui/frame';
 import { drawText } from '../ui/text';
 import { faceImage } from './faces';
 
-export type TitleArtId = 'title_backdrop' | 'story_camp' | 'story_memorial' | 'story_victory' | 'story_defeat';
-export const TITLE_ART_IDS: readonly TitleArtId[] = ['title_backdrop', 'story_camp', 'story_memorial', 'story_victory', 'story_defeat'];
+export type TitleArtId = 'title_backdrop' | 'story_camp' | 'story_memorial' | 'story_victory' | 'story_defeat' | 'equipment_backdrop';
+export const TITLE_ART_IDS: readonly TitleArtId[] = ['title_backdrop', 'story_camp', 'story_memorial', 'story_victory', 'story_defeat', 'equipment_backdrop'];
 
 /** Where the painted picture goes in the 480x400 menu space: wider than the menu, so wider windows still see painting. */
 export const BACKDROP = { x: -80, y: 0, w: 640, h: 400 } as const;
@@ -13,7 +13,7 @@ export const BACKDROP = { x: -80, y: 0, w: 640, h: 400 } as const;
 export const FACE_ROW = { x: 94, y: 300, size: 64, step: 76 } as const;
 
 /** How far past the picture the fills reach: more than any window shows. */
-const FAR = 3000;
+export const FAR = 3000;
 const BEHIND = '#141213';
 /** Each picture's own colours along its top and bottom edge (red, green, blue), carried on above and below it. */
 const EDGES: Record<TitleArtId, { sky: string; ground: string }> = {
@@ -22,6 +22,7 @@ const EDGES: Record<TitleArtId, { sky: string; ground: string }> = {
   story_memorial: { sky: '55,44,42', ground: '46,34,29' },
   story_victory: { sky: '73,62,64', ground: '26,17,10' },
   story_defeat: { sky: '18,20,25', ground: '42,38,35' },
+  equipment_backdrop: { sky: '13,16,15', ground: '33,33,25' },
 };
 
 /** The painting a story scene plays over. */

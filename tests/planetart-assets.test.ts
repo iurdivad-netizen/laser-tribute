@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodePng } from '../scripts/figures-lib.mjs';
-import { FOOTPRINT, PLANET_ART_IDS, type EmblemId } from '../src/screens/planetart';
+import { FOOTPRINT, PLANET_ART_IDS, VIEW_PICTURE, type EmblemId } from '../src/screens/planetart';
 
 const files = import.meta.glob('../art-src/planet/*.png', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
 const byId = (id: string): string | undefined => files[`../art-src/planet/${id}.png`];
@@ -18,12 +18,13 @@ describe('the planet art files', () => {
     expect(names).toEqual([...PLANET_ART_IDS].sort());
   });
 
-  it('has the backdrop at the map size, the emblems at their footprint and the stamps at 48 px', () => {
+  it('has the backdrop at the map size, the emblems at their footprint, the stamps at 48 px and the place pictures at panel size', () => {
     expect(sizeOf(byId('backdrop')!)).toMatchObject({ w: 330, h: 372 });
     for (const id of PLANET_ART_IDS) {
       if (id === 'backdrop') continue;
       const { w, h } = sizeOf(byId(id)!);
-      if (id.startsWith('stamp_')) expect([w, h], id).toEqual([48, 48]);
+      if (id.startsWith('view_')) expect([w, h], id).toEqual([VIEW_PICTURE.w, VIEW_PICTURE.h]);
+      else if (id.startsWith('stamp_')) expect([w, h], id).toEqual([48, 48]);
       else expect([w, h], id).toEqual([FOOTPRINT[id as EmblemId], FOOTPRINT[id as EmblemId]]);
     }
   });

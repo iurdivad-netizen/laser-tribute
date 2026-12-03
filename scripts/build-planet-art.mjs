@@ -8,6 +8,7 @@ export const PLANET_ART_NAMES = [
   'outpost_enemy', 'outpost_taken', 'settlement_neutral', 'settlement_allied',
   'wild_a', 'wild_b', 'wild_visited', 'start_ship', 'citadel_enemy', 'citadel_taken',
   'stamp_scorch', 'stamp_cleared', 'stamp_fields',
+  'view_outpost', 'view_settlement', 'view_wild', 'view_citadel',
 ];
 
 /** Reads `<id>.png` files from `dir` into data URIs, in `PLANET_ART_NAMES` order; a missing folder gives an empty manifest. */
