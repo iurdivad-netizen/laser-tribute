@@ -235,7 +235,7 @@ export function panelHit(id: PanelId, px: number, py: number, w: World, page: nu
 
 export function drawPanel(
   ctx: CanvasRenderingContext2D, id: PanelId, w: World, selected: number | null, page: number, notice: string,
-  art?: Art<TitleArtId>,
+  art?: Art<TitleArtId>, picture?: (ref: ItemRef) => CanvasImageSource | null,
 ): void {
   const backdrop = PANEL_BACKDROP[id];
   if (art) {
@@ -259,7 +259,12 @@ export function drawPanel(
     const soldier = panelSoldier(id, w, index);
     const face = soldier ? faceImage(soldier.name, true) : null;
     if (face) ctx.drawImage(face, r.x + 3, r.y + 2, 16, 16);
-    drawText(ctx, clipText(row.label, face ? 172 : 190), r.x + (face ? 26 : 8), r.y + 7, colour, 'left');
+    // an item's small picture the same way, 3:2 like its card painting
+    const item = face || !picture ? null : panelItem(id, index);
+    const pic = item ? picture!(item) : null;
+    if (pic) ctx.drawImage(pic, r.x + 3, r.y + 2, 24, 16);
+    const indent = face ? 26 : pic || (picture && isArmory(id)) ? 32 : 8; // armory names line up even beside a row without a picture
+    drawText(ctx, clipText(row.label, 198 - indent), r.x + indent, r.y + 7, colour, 'left');
     drawText(ctx, clipText(row.detail, 230), r.x + r.w - 8, r.y + 7, row.enabled ? UI.dim : UI.disabledText, 'right');
   }
   if (pages(rows.length) > 1) {
