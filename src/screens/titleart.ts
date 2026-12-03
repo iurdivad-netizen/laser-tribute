@@ -6,9 +6,9 @@ import { drawText } from '../ui/text';
 import { faceImage } from './faces';
 
 export type TitleArtId = 'title_backdrop' | 'story_camp' | 'story_memorial' | 'story_victory' | 'story_defeat' | 'equipment_backdrop'
-  | 'base_lab' | 'base_barracks' | 'base_training' | 'base_hospital';
+  | 'base_lab' | 'base_barracks' | 'base_training' | 'base_hospital' | 'squad_barracks';
 export const TITLE_ART_IDS: readonly TitleArtId[] = ['title_backdrop', 'story_camp', 'story_memorial', 'story_victory', 'story_defeat', 'equipment_backdrop',
-  'base_lab', 'base_barracks', 'base_training', 'base_hospital',
+  'base_lab', 'base_barracks', 'base_training', 'base_hospital', 'squad_barracks',
 ];
 
 /** Where the painted picture goes in the 480x400 menu space: wider than the menu, so wider windows still see painting. */
@@ -31,6 +31,7 @@ const EDGES: Record<TitleArtId, { sky: string; ground: string }> = {
   base_barracks: { sky: '26,21,15', ground: '38,31,22' },
   base_training: { sky: '50,42,54', ground: '64,41,35' },
   base_hospital: { sky: '18,15,10', ground: '30,26,18' },
+  squad_barracks: { sky: '58,62,83', ground: '59,45,42' },
 };
 
 /** The painting a story scene plays over. */

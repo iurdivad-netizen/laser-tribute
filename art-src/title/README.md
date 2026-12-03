@@ -72,3 +72,12 @@ behind the base building screens under the same 60% shade as the equipment scree
 | `base_barracks.png` | barracks: bunk beds, blue helmets on hooks, footlockers, card table |
 | `base_training.png` | training: outdoor yard at dusk, paper targets, sandbags, climbing wall, rifle rack |
 | `base_hospital.png` | field hospital: operating table, drip stands, medicine cabinet, cots |
+
+## Squad screen (2026-12-03)
+
+`squad_barracks.png` plays behind the squad selection screen (`drawSquad` in `src/screens/squad.ts`) under the same 60%
+shade. Made in Gemini (1 generation, downloaded by Rui). Prompt: wide side view of a dusty muster yard in front of a long low
+timber bunkhouse at a frontier mercenary camp at dusk, red-brown corrugated roof, chimney with thin smoke, lamp-lit windows,
+a rifle rack, four blue helmets on a bench, a chalkboard roster, sandbags and crates; gritty hand-painted pixel art,
+lineless, crisp hard-edged pixels; no people, no text, no logos. The 1312 x 816 JPEG lost its 39 px black bar at the top,
+was centre-cropped to 16:10, scaled to 640 x 400 (Lanczos) and reduced to a 96-colour octree palette PNG (76 KB).
