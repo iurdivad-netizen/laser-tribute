@@ -57,3 +57,18 @@ job `85f8ef57-a344-4157-a540-0ef7e38cbde5`. It has only 62 colours, so it was sa
 same, 81 KB instead of 175 KB) to stay under the bake size limit. Prompt: the inside of a cramped mercenary armory tent at
 night, mostly deep shadow, one dim warm lamp, weapon racks with rifles, ammunition crates, a workbench with tools, blue
 helmets on a shelf, canvas walls; "No people, no text, no logos".
+
+## Base building screens (2026-12-03)
+
+Supplied by Rui on 2026-12-03, made with another AI image tool from the prompts in this session (not PixelLab). Each was
+a 1312 x 816 JPEG; the black letterbox bars were cut off, the middle centre-cropped to 16:10, scaled to 640 x 400 (Lanczos)
+and reduced to a 96-colour octree palette PNG (keeps the small blue helmets and red crosses; 50 to 72 KB each). They play
+behind the base building screens under the same 60% shade as the equipment screen (`PANEL_BACKDROP` in
+`src/screens/basepanels.ts`).
+
+| File | Screen |
+|---|---|
+| `base_lab.png` | lab: research tent, chalkboard, microscope, salvaged machine, old monitor |
+| `base_barracks.png` | barracks: bunk beds, blue helmets on hooks, footlockers, card table |
+| `base_training.png` | training: outdoor yard at dusk, paper targets, sandbags, climbing wall, rifle rack |
+| `base_hospital.png` | field hospital: operating table, drip stands, medicine cabinet, cots |
