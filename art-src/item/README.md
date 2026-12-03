@@ -1,0 +1,25 @@
+# Item card pictures
+
+The painting in the top right of an item's info card (`drawItemCard` in `src/screens/baseinfo.ts`), opened by clicking an
+item name in the armory and equipment panels. Research upgrades have no picture. File names are the art ids (see
+`ITEM_ART_IDS` in `src/screens/itemart.ts`); `npm run art` bakes them into `src/art/item.generated.ts`.
+
+Made on 2026-12-03 with the free Perchance AI pixel art generator (https://perchance.org/ai-pixel-art-generator),
+shape Landscape (768 x 512), about six results per item, one picked by eye for how well it reads at card size.
+
+Every prompt follows the same pattern, for example:
+
+> a single rugged military pistol, side view, centred, filling most of the frame, lying on a dark scratched metal
+> workbench, gritty hand-painted pixel art, muted gunmetal and rust colours, dim violet light, dark plain background, no
+> text, no hands, no people
+
+The other items swap the subject (rifle, shotgun, SMG, sniper rifle with scope and bipod, frag grenade, smoke grenade
+with a plume, cylindrical flashbang, incendiary grenade with a flame, olive medkit case with a white panel and red cross,
+body armour vest, handheld scanner with a green radar screen, telescopic rifle scope) and the colour words to match.
+
+Processing: each picked result was captured from the page at 450 x 300, trimmed 2 px on every side, centre-cropped to
+3:2, scaled to 120 x 80 with Lanczos and reduced to a 64-colour octree palette PNG without dithering. A test keeps every
+file at 120 x 80 and under 40 KB.
+
+The frag picture is the upright grenade, not the first pick (a large grenade lying on its side), because the page's
+hover icons stayed on top of that one.
