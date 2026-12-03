@@ -54,7 +54,7 @@ export const EQ = {
   btnH: 24,
   clipDy: 26,
   weapon: { x: 76, w: 100 },
-  throwable: { x: 350, w: 96 },
+  throwable: { x: 350, w: 92 },
   gadget: { x: 76, w: 100 },
   scope: { x: 352, w: 100 },
   minus: { x: 262, w: 24 },
@@ -441,7 +441,7 @@ export function drawEquipment(
     }
     if (!rules.market) {
       const net = netSoldierCost(l, i, view.stash, rules);
-      drawText(ctx, net === 0 ? 'FREE' : `${net} cr`, 450, y + 8, net === 0 ? UI.green : UI.dim);
+      drawText(ctx, net === 0 ? 'FREE' : `${net} cr`, 478, y + 8, net === 0 ? UI.green : UI.dim, 'right');
     }
   });
 
