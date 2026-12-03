@@ -12,7 +12,7 @@ import type { GadgetId, ThrowableId, WeaponId } from '../core/types';
 import type { ItemRef } from '../core/world/iteminfo';
 import type { Art } from '../art/planetimages';
 import { VIEW } from '../render/layout';
-import { FAR, drawBackdrop, type TitleArtId } from './titleart';
+import { drawShadedBackdrop, type TitleArtId } from './titleart';
 import { UI, drawButton, drawFrame, type ButtonState } from '../ui/frame';
 import { textWidth } from '../ui/font';
 import { drawText } from '../ui/text';
@@ -334,9 +334,6 @@ export function applyEquipmentHit(
 
 const buttonState = (enabled: boolean, hot: boolean): ButtonState => (!enabled ? 'disabled' : hot ? 'hover' : 'raised');
 
-/** The shade over the armory painting behind the equipment rows. */
-export const EQUIPMENT_DIM = 'rgba(0,0,0,0.6)';
-
 export function drawEquipment(
   ctx: CanvasRenderingContext2D,
   l: Loadout,
@@ -346,10 +343,7 @@ export function drawEquipment(
 ): void {
   ctx.imageSmoothingEnabled = false;
   if (art) {
-    // the armory painting, darkened so the rows stay readable
-    drawBackdrop(ctx, art, 'equipment_backdrop');
-    ctx.fillStyle = EQUIPMENT_DIM;
-    ctx.fillRect(-FAR, -FAR, VIEW.width + 2 * FAR, VIEW.height + 2 * FAR);
+    drawShadedBackdrop(ctx, art, 'equipment_backdrop');
   } else {
     ctx.fillStyle = UI.black;
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);

@@ -11,7 +11,9 @@ import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchCost, research
 import { canHire, canTrain } from '../core/world/barracks';
 import { canResearch, needsMet } from '../core/world/research';
 import { netIncomePerDay, wagesPerDay, type PoolSoldier, type World } from '../core/world/world';
+import type { Art } from '../art/planetimages';
 import { VIEW } from '../render/layout';
+import { drawShadedBackdrop, type TitleArtId } from './titleart';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
 
@@ -46,6 +48,12 @@ const TABS = [['stock', 'STOCK'], ['market', 'BUY'], ['build', 'BUILD']] as cons
 export const isArmory = (id: PanelId): boolean => TABS.some(([view]) => view === id);
 
 export type PanelHit = { kind: 'row'; index: number } | { kind: 'name'; index: number } | { kind: 'info' } | { kind: 'act' } | { kind: 'alt' } | { kind: 'back' } | { kind: 'prev' } | { kind: 'next' } | { kind: 'tab'; view: PanelId };
+
+/** The painting behind each building's screen; the rest stay black until their paintings are made. */
+export const PANEL_BACKDROP: Record<PanelId, TitleArtId | null> = {
+  lab: null, stock: 'equipment_backdrop', market: 'equipment_backdrop', build: 'equipment_backdrop',
+  barracks: null, training: null, hospital: null, wait: 'story_camp',
+};
 
 const TITLE: Record<PanelId, string> = {
   lab: 'LAB: RESEARCH', stock: 'ARMORY', market: 'ARMORY', build: 'ARMORY', barracks: 'BARRACKS', training: 'TRAINING', hospital: 'FIELD HOSPITAL', wait: 'WAIT',
@@ -227,9 +235,15 @@ export function panelHit(id: PanelId, px: number, py: number, w: World, page: nu
 
 export function drawPanel(
   ctx: CanvasRenderingContext2D, id: PanelId, w: World, selected: number | null, page: number, notice: string,
+  art?: Art<TitleArtId>,
 ): void {
-  ctx.fillStyle = UI.black;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  const backdrop = PANEL_BACKDROP[id];
+  if (art && backdrop) {
+    drawShadedBackdrop(ctx, art, backdrop);
+  } else {
+    ctx.fillStyle = UI.black;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  }
   drawText(ctx, TITLE[id], 18, 12, UI.accent, 'left');
   drawText(ctx, `${w.credits} CR`, 462, 12, UI.text, 'right');
   const rows = panelRows(id, w);

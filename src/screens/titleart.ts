@@ -1,5 +1,6 @@
 import type { Art } from '../art/planetimages';
 import { ORIGINALS } from '../core/world/story';
+import { VIEW } from '../render/layout';
 import { UI } from '../ui/frame';
 import { drawText } from '../ui/text';
 import { faceImage } from './faces';
@@ -71,6 +72,16 @@ export function drawBackdrop(
     fill(sky, alpha, y + i * STEP, STEP);
     fill(ground, alpha, y + h - (i + 1) * STEP, STEP);
   }
+}
+
+/** The shade over a painting behind a screen of rows, so the rows stay readable. */
+export const BACKDROP_DIM = 'rgba(0,0,0,0.6)';
+
+/** A painting behind a screen of rows (equipment, base buildings), darkened by `BACKDROP_DIM`. */
+export function drawShadedBackdrop(ctx: CanvasRenderingContext2D, art: Art<TitleArtId>, id: TitleArtId): void {
+  drawBackdrop(ctx, art, id);
+  ctx.fillStyle = BACKDROP_DIM;
+  ctx.fillRect(-FAR, -FAR, VIEW.width + 2 * FAR, VIEW.height + 2 * FAR);
 }
 
 /** The four mercenaries the story is about, framed, each with a name. */
