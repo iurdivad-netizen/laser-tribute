@@ -1,7 +1,9 @@
 # Item card pictures
 
 The painting centred at the top of an item's info card, like the face on the soldier card (`drawItemCard` in `src/screens/baseinfo.ts`), opened by clicking an
-item name in the armory and equipment panels. Research upgrades have no picture. File names are the art ids (see
+item name in the armory and equipment panels. The same pictures show small (24 x 16) beside item names in the base
+lists and on the item buttons of the pre-mission equipment screen, and the building pictures sit on top of each base
+building's INFO box (`buildingArtId`). File names are the art ids (see
 `ITEM_ART_IDS` in `src/screens/itemart.ts`); `npm run art` bakes them into `src/art/item.generated.ts`.
 
 Made on 2026-12-03 with the free Perchance AI pixel art generator (https://perchance.org/ai-pixel-art-generator),

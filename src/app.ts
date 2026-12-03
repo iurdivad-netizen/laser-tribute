@@ -60,7 +60,7 @@ import { drawSquad, squadHit } from './screens/squad';
 import { drawScene, sceneHit, type SceneView } from './screens/scene';
 import { COMIC_ART_DATA } from './art/comic.generated';
 import { ITEM_ART_DATA } from './art/item.generated';
-import { itemArtId, type ItemArtId } from './screens/itemart';
+import { buildingArtId, itemArtId, type ItemArtId } from './screens/itemart';
 import {
   PANEL_COUNT, areaOfMap, areaOfRegion, comicHit, drawComic, type ComicArtId, type ComicView,
 } from './screens/comic';
@@ -767,7 +767,11 @@ export class App {
     const soldier = this.cardName !== null ? w.soldiers.find((x) => x.name === this.cardName) : undefined;
     if (this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, w), this.itemPicture(this.cardItem));
     else if (soldier) drawSoldierCard(ctx, soldierStats(soldier, w));
-    else if (this.infoOpen && this.screen === 'panel') drawInfoBox(ctx, buildingInfo(isArmory(this.panelId) ? 'market' : this.panelId as InfoId, w));
+    else if (this.infoOpen && this.screen === 'panel') {
+      const id: InfoId = isArmory(this.panelId) ? 'market' : this.panelId as InfoId;
+      const art = buildingArtId(id);
+      drawInfoBox(ctx, buildingInfo(id, w), art ? this.itemArt.image(art) : null);
+    }
   }
 
   /** Time passed outside a fight (a visit, a wait): if the planet fell in the meantime the story is over. */
@@ -1528,7 +1532,7 @@ export class App {
     }
     if (this.screen === 'equipment') {
       this.inMenuSpace(ctx, () => {
-        drawEquipment(ctx, this.loadout, this.hover, this.equipmentView(), this.titleArt);
+        drawEquipment(ctx, this.loadout, this.hover, this.equipmentView(), this.titleArt, (ref) => this.itemPicture(ref));
         if (this.story && this.pendingSpec) drawButton(ctx, STORY_EQUIPMENT_BACK, 'BACK (Esc)', 'raised');
         if (this.story && this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, this.story), this.itemPicture(this.cardItem));
       });

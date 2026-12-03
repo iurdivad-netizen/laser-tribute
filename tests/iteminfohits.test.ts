@@ -77,11 +77,11 @@ describe('the ? buttons on the equipment screen', () => {
       expect(r.y + r.h).toBeLessThanOrEqual(400);
       // no pixel of a ? rectangle is on any existing button
       for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) expect(equipmentHit(x, y), `${x},${y}`).toBeNull();
-      // the story's shifted labels ("Grenades", "Spare clips": x 196 to 262, 7 px tall at row y + 8) and the net cost (x 432 on, first row)
+      // the story's shifted labels ("Grenades", "Spare clips": x 196 to 262, 7 px tall at row y + 8) and the net cost (x 450 on, first row)
       const rowTop = EQ.rowTop + Math.floor((r.y - EQ.rowTop) / EQ.rowStep) * EQ.rowStep;
       expect(overlap(r, { x: 196, y: rowTop + 8, w: 48, h: 7 }), 'label row 1').toBe(false);
       expect(overlap(r, { x: 196, y: rowTop + EQ.clipDy + 8, w: 66, h: 7 }), 'label row 2').toBe(false);
-      expect(overlap(r, { x: 432, y: rowTop + 8, w: 48, h: 7 }), 'net cost').toBe(false);
+      expect(overlap(r, { x: 450, y: rowTop + 8, w: 30, h: 7 }), 'net cost').toBe(false);
     }
     for (const a of rects) for (const b of rects) if (a !== b) expect(overlap(a, b)).toBe(false);
   });

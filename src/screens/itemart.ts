@@ -1,3 +1,4 @@
+import type { InfoId } from '../core/world/buildinginfo';
 import type { ItemRef } from '../core/world/iteminfo';
 
 /** The painted picture on each item's info card, then one per base building a research upgrade improves. */
@@ -24,3 +25,9 @@ export function itemArtId(ref: ItemRef): ItemArtId | null {
   if (ref.kind === 'node') return UPGRADE_ART[ref.id.replace(/\d+$/, '')] ?? null;
   return `card_${ref.kind === 'scope' ? 'scope' : ref.id}` as ItemArtId;
 }
+
+/** A building's INFO box shows the same picture as the research upgrades that improve it. Waiting has no building. */
+const BUILDING_ART: Record<InfoId, ItemArtId | null> = {
+  lab: 'card_lab', market: 'card_armory', barracks: 'card_barracks', training: 'card_training', hospital: 'card_hospital', wait: null,
+};
+export const buildingArtId = (id: InfoId): ItemArtId | null => BUILDING_ART[id];

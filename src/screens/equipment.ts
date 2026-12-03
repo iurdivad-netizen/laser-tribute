@@ -54,7 +54,7 @@ export const EQ = {
   btnH: 24,
   clipDy: 26,
   weapon: { x: 76, w: 100 },
-  throwable: { x: 350, w: 76 },
+  throwable: { x: 350, w: 96 },
   gadget: { x: 76, w: 100 },
   scope: { x: 352, w: 100 },
   minus: { x: 262, w: 24 },
@@ -334,12 +334,30 @@ export function applyEquipmentHit(
 
 const buttonState = (enabled: boolean, hot: boolean): ButtonState => (!enabled ? 'disabled' : hot ? 'hover' : 'raised');
 
+/** An item button with the item's picture at its left, like an item row; the plain button when there is no picture or the label would not fit beside it. */
+function drawItemButton(
+  ctx: CanvasRenderingContext2D, r: { x: number; y: number; w: number; h: number }, label: string, state: ButtonState,
+  pic: CanvasImageSource | null | undefined,
+): void {
+  if (!pic || textWidth(label) > r.w - 30) {
+    drawButton(ctx, r, label, state);
+    return;
+  }
+  drawButton(ctx, r, '', state);
+  ctx.globalAlpha = state === 'disabled' ? 0.5 : 1;
+  ctx.drawImage(pic, r.x + 3, r.y + 4, 24, 16);
+  ctx.globalAlpha = 1;
+  const colour = state === 'disabled' ? UI.disabledText : UI.text;
+  drawText(ctx, label, r.x + 13 + r.w / 2, r.y + Math.floor((r.h - 7) / 2), colour, 'center');
+}
+
 export function drawEquipment(
   ctx: CanvasRenderingContext2D,
   l: Loadout,
   hover: EquipmentHit | null,
   view: EquipmentView = DEFAULT_VIEW,
   art?: Art<TitleArtId>,
+  picture?: (ref: ItemRef) => CanvasImageSource | null,
 ): void {
   ctx.imageSmoothingEnabled = false;
   if (art) {
@@ -377,15 +395,17 @@ export function drawEquipment(
     }
     // story gear all comes from the armory, so it shows no price
     const tagged = (name: string, free: boolean, price: number) => (rules.market ? name : `${name} (${free ? 'FREE' : price})`);
-    drawButton(
+    drawItemButton(
       ctx, { x: EQ.weapon.x, y, w: EQ.weapon.w, h: EQ.btnH },
       tagged(WEAPONS[s.weapon].name, cover.weapon, weaponPrice(s.weapon, rules)),
       buttonState(toggleBlockReason(l, i, view.budget, view.stash, level) === null, hot('weapon')),
+      picture?.({ kind: 'weapon', id: s.weapon }),
     );
-    drawButton(
+    drawItemButton(
       ctx, { x: EQ.throwable.x, y, w: EQ.throwable.w, h: EQ.btnH },
       THROWABLES[s.throwable ?? 'frag'].name.toUpperCase(),
       buttonState(throwableBlockReason(l, i, view.budget, view.stash, level) === null, hot('throwable')),
+      picture?.({ kind: 'throwable', id: s.throwable ?? 'frag' }),
     );
     drawText(ctx, 'Grenades', labelX, y + 8, UI.dim);
     drawButton(ctx, { x: EQ.minus.x, y, w: EQ.minus.w, h: EQ.btnH }, '-',
@@ -402,15 +422,17 @@ export function drawEquipment(
     drawButton(ctx, { x: EQ.plus.x, y: cy, w: EQ.plus.w, h: EQ.btnH }, '+',
       buttonState(clipBlockReason(l, i, 1, view.budget, view.stash, level) === null, hot('clipPlus')));
     const g = s.gadget;
-    drawButton(
+    drawItemButton(
       ctx, { x: EQ.gadget.x, y: cy, w: EQ.gadget.w, h: EQ.btnH },
       g ? tagged(GADGETS[g].name.toUpperCase(), cover.gadget, gadgetPrice(g, rules)) : 'NO GADGET',
       buttonState(true, hot('gadget')),
+      g ? picture?.({ kind: 'gadget', id: g }) : null,
     );
-    drawButton(
+    drawItemButton(
       ctx, { x: EQ.scope.x, y: cy, w: EQ.scope.w, h: EQ.btnH },
       s.attachment ? tagged('SCOPE', cover.attachment, attachmentPrice('scope', rules)) : 'NO SCOPE',
       buttonState(scopeBlockReason(l, i, view.budget, view.stash, level) === null, hot('scope')),
+      s.attachment ? picture?.({ kind: 'scope' }) : null,
     );
     if (view.infoButtons) {
       for (const r of equipmentInfoRects(l)) {
@@ -419,7 +441,7 @@ export function drawEquipment(
     }
     if (!rules.market) {
       const net = netSoldierCost(l, i, view.stash, rules);
-      drawText(ctx, net === 0 ? 'FREE' : `${net} cr`, 432, y + 8, net === 0 ? UI.green : UI.dim);
+      drawText(ctx, net === 0 ? 'FREE' : `${net} cr`, 450, y + 8, net === 0 ? UI.green : UI.dim);
     }
   });
 

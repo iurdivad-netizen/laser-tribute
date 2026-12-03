@@ -24,10 +24,10 @@ export const CARD = {
 /** The face at the top of the soldier card, drawn at its own size. */
 const FACE = 64;
 
-/** The building explanation box: wide enough for 64 characters a line. */
+/** The building explanation box: wide enough for 64 characters a line, tall enough for the building picture on top. */
 export const INFO_BOX = {
-  box: { x: 40, y: 60, w: 400, h: 260 },
-  back: { x: 190, y: 278, w: 100, h: 28 },
+  box: { x: 40, y: 30, w: 400, h: 320 },
+  back: { x: 190, y: 316, w: 100, h: 28 },
 } as const satisfies { box: Rect; back: Rect };
 
 function dim(ctx: CanvasRenderingContext2D): void {
@@ -53,12 +53,15 @@ export function drawSoldierCard(ctx: CanvasRenderingContext2D, stats: SoldierSta
   drawButton(ctx, CARD.back, 'BACK', 'raised');
 }
 
-export function drawInfoBox(ctx: CanvasRenderingContext2D, info: BuildingInfo): void {
+/** The building's explanation, under its picture (centred at the top, like the item card's) when it has one. */
+export function drawInfoBox(ctx: CanvasRenderingContext2D, info: BuildingInfo, picture?: CanvasImageSource | null): void {
   dim(ctx);
   const b = INFO_BOX.box;
   drawFrame(ctx, b.x, b.y, b.w, b.h, 'raised');
-  drawText(ctx, info.title, b.x + PAD, b.y + 12, UI.accent, 'left');
-  let y = b.y + 36;
+  if (picture) ctx.drawImage(picture, b.x + (b.w - 120) / 2, b.y + 8, 120, 80);
+  const top = b.y + 12 + (picture ? 84 : 0);
+  drawText(ctx, info.title, b.x + PAD, top, UI.accent, 'left');
+  let y = top + 24;
   for (const line of info.lines) {
     for (const row of wrapText(line, b.w - 16)) {
       drawText(ctx, row, b.x + 8, y, UI.text, 'left');
