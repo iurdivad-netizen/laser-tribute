@@ -6,16 +6,30 @@ export type EmblemId =
   | 'outpost_enemy' | 'outpost_taken' | 'settlement_neutral' | 'settlement_allied'
   | 'wild_a' | 'wild_b' | 'wild_visited' | 'start_ship' | 'citadel_enemy' | 'citadel_taken';
 export type StampId = 'scorch' | 'cleared' | 'fields';
-export type PlanetArtId = 'backdrop' | EmblemId | `stamp_${StampId}`;
+/** The small picture of a place in the side panel. */
+export type ViewId = 'view_outpost' | 'view_settlement' | 'view_wild' | 'view_citadel';
+export type PlanetArtId = 'backdrop' | EmblemId | `stamp_${StampId}` | ViewId;
 
 export const EMBLEM_IDS: readonly EmblemId[] = [
   'outpost_enemy', 'outpost_taken', 'settlement_neutral', 'settlement_allied',
   'wild_a', 'wild_b', 'wild_visited', 'start_ship', 'citadel_enemy', 'citadel_taken',
 ];
 export const STAMP_IDS: readonly StampId[] = ['scorch', 'cleared', 'fields'];
+export const VIEW_IDS: readonly ViewId[] = ['view_outpost', 'view_settlement', 'view_wild', 'view_citadel'];
 export const PLANET_ART_IDS: readonly PlanetArtId[] = [
-  'backdrop', ...EMBLEM_IDS, ...STAMP_IDS.map((s) => `stamp_${s}` as const),
+  'backdrop', ...EMBLEM_IDS, ...STAMP_IDS.map((s) => `stamp_${s}` as const), ...VIEW_IDS,
 ];
+/** Size of a place picture in the side panel. */
+export const VIEW_PICTURE = { w: 116, h: 80 } as const;
+
+/** The picture of a region in the side panel: the landing site sits in the wilds. */
+export function regionView(id: number): ViewId {
+  if (id === CAPITAL_REGION) return 'view_citadel';
+  const kind = REGIONS[id].kind;
+  if (kind === 'enemy') return 'view_outpost';
+  if (kind === 'neutral') return 'view_settlement';
+  return 'view_wild';
+}
 
 /** Pixel size of each emblem on the map: places 20, the landing ship 24, the citadels 32. */
 export const FOOTPRINT: Record<EmblemId, number> = {

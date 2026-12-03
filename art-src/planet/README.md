@@ -36,3 +36,19 @@ A test keeps cold (blue) pixels under a tenth of the picture. The first backdrop
 Raw downloads: `GET https://api.pixellab.ai/mcp/images/<job id>/download`. The processing script (crop to 330 x 372, median-cut
 to 48 colours for the backdrop and 24 for sprites with hard alpha, smoothstep alpha falloff on the stamps) was a one-off
 Pillow script; to redo an asset, download the raw image again, apply the same steps, and run `npm run art`.
+
+## Place pictures (2026-12-03)
+
+The picture of the picked region in the side panel (`regionView` in `src/screens/planetart.ts`): the capital shows the
+citadel, enemy ground the outpost, neutral ground the settlement, and wild ground and the landing site the wilds.
+`create_image_pixen`, 116 x 80, `view: side`, `outline: lineless`, `detail: medium detail`, opaque, 1 generation each
+(trial daily bonus), one attempt each, used as downloaded. Every prompt starts "wide side view of", names `gritty
+hand-painted pixel art, lineless`, dusk or night, muted browns and rust with a dim violet sky, and ends "No people, no
+text, no logos".
+
+| File | Shows | PixelLab job id |
+|---|---|---|
+| `view_outpost.png` | a corporate military outpost (came out as an armoured vehicle by a fence; kept) | `aa03d221-8726-497e-ae2f-94da8585b1d6` |
+| `view_settlement.png` | a frontier village: prefab houses, water tower, windmill, fenced field | `bc9f4244-a133-4d9f-b974-b46f64b89033` |
+| `view_wild.png` | empty badlands: mesas, spires, dust flats, a second moon | `30efcc6f-ff5e-4360-8aff-e69079909681` |
+| `view_citadel.png` | a corporate fortress at night: walls, antenna tower, floodlights | `dccd0c47-dbc3-4828-8693-54bd9f5bd812` |

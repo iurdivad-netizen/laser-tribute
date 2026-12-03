@@ -1516,7 +1516,7 @@ export class App {
     }
     if (this.screen === 'equipment') {
       this.inMenuSpace(ctx, () => {
-        drawEquipment(ctx, this.loadout, this.hover, this.equipmentView());
+        drawEquipment(ctx, this.loadout, this.hover, this.equipmentView(), this.titleArt);
         if (this.story && this.pendingSpec) drawButton(ctx, STORY_EQUIPMENT_BACK, 'BACK (Esc)', 'raised');
         if (this.story && this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, this.story));
       });
