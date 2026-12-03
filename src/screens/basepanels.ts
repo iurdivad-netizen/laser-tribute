@@ -49,10 +49,10 @@ export const isArmory = (id: PanelId): boolean => TABS.some(([view]) => view ===
 
 export type PanelHit = { kind: 'row'; index: number } | { kind: 'name'; index: number } | { kind: 'info' } | { kind: 'act' } | { kind: 'alt' } | { kind: 'back' } | { kind: 'prev' } | { kind: 'next' } | { kind: 'tab'; view: PanelId };
 
-/** The painting behind each building's screen; the rest stay black until their paintings are made. */
-export const PANEL_BACKDROP: Record<PanelId, TitleArtId | null> = {
-  lab: null, stock: 'equipment_backdrop', market: 'equipment_backdrop', build: 'equipment_backdrop',
-  barracks: null, training: null, hospital: null, wait: 'story_camp',
+/** The painting behind each building's screen: the armory tabs share the armory tent, wait plays over the night camp. */
+export const PANEL_BACKDROP: Record<PanelId, TitleArtId> = {
+  lab: 'base_lab', stock: 'equipment_backdrop', market: 'equipment_backdrop', build: 'equipment_backdrop',
+  barracks: 'base_barracks', training: 'base_training', hospital: 'base_hospital', wait: 'story_camp',
 };
 
 const TITLE: Record<PanelId, string> = {
@@ -238,7 +238,7 @@ export function drawPanel(
   art?: Art<TitleArtId>,
 ): void {
   const backdrop = PANEL_BACKDROP[id];
-  if (art && backdrop) {
+  if (art) {
     drawShadedBackdrop(ctx, art, backdrop);
   } else {
     ctx.fillStyle = UI.black;

@@ -5,8 +5,11 @@ import { UI } from '../ui/frame';
 import { drawText } from '../ui/text';
 import { faceImage } from './faces';
 
-export type TitleArtId = 'title_backdrop' | 'story_camp' | 'story_memorial' | 'story_victory' | 'story_defeat' | 'equipment_backdrop';
-export const TITLE_ART_IDS: readonly TitleArtId[] = ['title_backdrop', 'story_camp', 'story_memorial', 'story_victory', 'story_defeat', 'equipment_backdrop'];
+export type TitleArtId = 'title_backdrop' | 'story_camp' | 'story_memorial' | 'story_victory' | 'story_defeat' | 'equipment_backdrop'
+  | 'base_lab' | 'base_barracks' | 'base_training' | 'base_hospital';
+export const TITLE_ART_IDS: readonly TitleArtId[] = ['title_backdrop', 'story_camp', 'story_memorial', 'story_victory', 'story_defeat', 'equipment_backdrop',
+  'base_lab', 'base_barracks', 'base_training', 'base_hospital',
+];
 
 /** Where the painted picture goes in the 480x400 menu space: wider than the menu, so wider windows still see painting. */
 export const BACKDROP = { x: -80, y: 0, w: 640, h: 400 } as const;
@@ -24,6 +27,10 @@ const EDGES: Record<TitleArtId, { sky: string; ground: string }> = {
   story_victory: { sky: '73,62,64', ground: '26,17,10' },
   story_defeat: { sky: '18,20,25', ground: '42,38,35' },
   equipment_backdrop: { sky: '13,16,15', ground: '33,33,25' },
+  base_lab: { sky: '30,29,23', ground: '27,26,20' },
+  base_barracks: { sky: '26,21,15', ground: '38,31,22' },
+  base_training: { sky: '50,42,54', ground: '64,41,35' },
+  base_hospital: { sky: '18,15,10', ground: '30,26,18' },
 };
 
 /** The painting a story scene plays over. */

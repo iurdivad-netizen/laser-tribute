@@ -21,18 +21,21 @@ const IDS: PanelId[] = ['lab', 'stock', 'market', 'build', 'barracks', 'training
 const pictures = (calls: Call[]) => calls.filter((c) => c.name === 'drawImage').map((c) => (c.args[0] as { id: string }).id);
 
 describe('the base building backdrops', () => {
-  it('names a painting the game has, for the armory tabs and wait', () => {
+  it('names a painting the game has for every building', () => {
+    expect(PANEL_BACKDROP.lab).toBe('base_lab');
+    expect(PANEL_BACKDROP.barracks).toBe('base_barracks');
+    expect(PANEL_BACKDROP.training).toBe('base_training');
+    expect(PANEL_BACKDROP.hospital).toBe('base_hospital');
     expect(PANEL_BACKDROP.stock).toBe('equipment_backdrop');
     expect(PANEL_BACKDROP.market).toBe('equipment_backdrop');
     expect(PANEL_BACKDROP.build).toBe('equipment_backdrop');
     expect(PANEL_BACKDROP.wait).toBe('story_camp');
-    for (const id of IDS) if (PANEL_BACKDROP[id]) expect(TITLE_ART_IDS).toContain(PANEL_BACKDROP[id]);
+    for (const id of IDS) expect(TITLE_ART_IDS).toContain(PANEL_BACKDROP[id]);
   });
 
   it('paints and darkens the building painting behind the rows', () => {
     for (const id of IDS) {
       const want = PANEL_BACKDROP[id];
-      if (!want) continue;
       const { ctx, calls } = record();
       drawPanel(ctx, id, newWorld(1, 'calm'), null, 0, '', ART);
       expect(pictures(calls), id).toContain(want);
@@ -42,10 +45,7 @@ describe('the base building backdrops', () => {
     }
   });
 
-  it('stays black for a building with no painting yet, and without art', () => {
-    const lab = record();
-    drawPanel(lab.ctx, 'lab', newWorld(1, 'calm'), null, 0, '', ART);
-    expect(lab.calls.find((c) => c.name === 'fillRect')?.fill).toBe(UI.black);
+  it('stays black without art', () => {
     const none = record();
     drawPanel(none.ctx, 'stock', newWorld(1, 'calm'), null, 0, '');
     expect(none.calls.find((c) => c.name === 'fillRect')?.fill).toBe(UI.black);
