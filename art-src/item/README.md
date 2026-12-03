@@ -23,3 +23,18 @@ file at 120 x 80 and under 40 KB.
 
 The frag picture is the upright grenade, not the first pick (a large grenade lying on its side), because the page's
 hover icons stayed on top of that one.
+
+## Research upgrade pictures (2026-12-03)
+
+Research upgrades show the building they improve, every level the same picture (`itemArtId` in
+`src/screens/itemart.ts`): Barracks I-III `card_barracks`, Labs I-II `card_lab`, Field hospital I-II `card_hospital`,
+Training facility I-III `card_training`, Armory I-II `card_armory`, Supply contracts I-III `card_contracts`.
+
+The five building pictures are no new generations: each is the base map sprite (`art-src/camp/barracks.png`,
+`lab_idle.png`, `hospital_built.png`, `training_built.png`, `market.png` for the armory) centred on a 120 x 80 crop of
+a building plot from `art-src/camp/camp_backdrop.png` (x 50 to 170, y 68 to 148), then a 64-colour octree palette.
+
+Supply contracts have no building, so `card_contracts.png` is one Perchance picture in the item style, from: a small
+stack of wooden military supply crates with a rolled signed contract paper and a wax seal on top, front view, centred,
+filling most of the frame, on a dark scratched metal workbench, gritty hand-painted pixel art, muted wood brown and
+rust colours, dim violet light, dark plain background, no text, no hands, no people. Processed like the items.

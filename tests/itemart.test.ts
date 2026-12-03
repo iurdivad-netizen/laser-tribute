@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ITEM_ART_NAMES, buildItemManifest, renderItemModule } from '../scripts/build-item-art.mjs';
 import { ITEM_ART_DATA } from '../src/art/item.generated';
-import { ALL_ITEMS, itemCard } from '../src/core/world/iteminfo';
+import { NODES } from '../src/core/world/base';
+import { ALL_ITEMS, itemCard, itemOfNode } from '../src/core/world/iteminfo';
 import { ITEM_CARD, ITEM_PICTURE, drawItemCard } from '../src/screens/baseinfo';
 import { ITEM_ART_IDS, itemArtId } from '../src/screens/itemart';
 import { onText, type TextRun } from '../src/ui/text';
@@ -28,10 +29,19 @@ function record(draw: (ctx: CanvasRenderingContext2D) => void) {
 const right = (r: TextRun): number => (r.align === 'right' ? r.x : r.align === 'left' ? r.x + r.width : r.x + Math.ceil(r.width / 2));
 
 describe('the item card art', () => {
-  it('knows the same ids as the game, one per item and none for upgrades', () => {
+  it('knows the same ids as the game: one per item, then one per upgraded building', () => {
     expect([...ITEM_ART_NAMES]).toEqual([...ITEM_ART_IDS]);
-    expect(ALL_ITEMS.map(itemArtId)).toEqual([...ITEM_ART_IDS]);
-    expect(itemArtId({ kind: 'node', id: 'x' } as never)).toBeNull();
+    const items = ALL_ITEMS.map(itemArtId);
+    const upgrades = NODES.filter((n) => !itemOfNode(n.id)).map((n) => itemArtId({ kind: 'node', id: n.id }));
+    expect([...items, ...new Set(upgrades)]).toEqual([...ITEM_ART_IDS]);
+  });
+
+  it('shows each building upgrade the building it improves, every level the same picture', () => {
+    const pic = (id: string) => itemArtId({ kind: 'node', id });
+    expect(['beds1', 'beds2', 'beds3'].map(pic)).toEqual(['card_barracks', 'card_barracks', 'card_barracks']);
+    expect([pic('labs1'), pic('hospital2'), pic('training3'), pic('armory1'), pic('contracts2')])
+      .toEqual(['card_lab', 'card_hospital', 'card_training', 'card_armory', 'card_contracts']);
+    expect(itemArtId({ kind: 'node', id: 'unknown' })).toBeNull();
   });
 
   it('is what is committed: the baked data equals the png files', () => {
