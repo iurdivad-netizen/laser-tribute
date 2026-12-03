@@ -5,8 +5,9 @@ import type { Stash } from '../src/core/stash';
 import { textWidth, unsupportedChars } from '../src/ui/font';
 import { onText } from '../src/ui/text';
 import { UI } from '../src/ui/frame';
+import { BACKDROP_DIM } from '../src/screens/titleart';
 import {
-  EQUIPMENT_DIM, applyEquipmentHit, blockReasonFor, changeGrenades, drawEquipment, equipmentHit, grenadeBlockReason,
+  applyEquipmentHit, blockReasonFor, changeGrenades, drawEquipment, equipmentHit, grenadeBlockReason,
   toggleBlockReason, toggleWeapon,
 } from '../src/screens/equipment';
 
@@ -200,7 +201,7 @@ describe('the equipment backdrop', () => {
     const pics = calls.filter((c) => c.name === 'drawImage').map((c) => (c.args[0] as { id: string }).id);
     expect(pics).toContain('equipment_backdrop');
     const firstPic = calls.findIndex((c) => c.name === 'drawImage');
-    const dim = calls.findIndex((c) => c.name === 'fillRect' && c.fill === EQUIPMENT_DIM);
+    const dim = calls.findIndex((c) => c.name === 'fillRect' && c.fill === BACKDROP_DIM);
     expect(dim).toBeGreaterThan(firstPic);
   });
 

@@ -1544,7 +1544,7 @@ export class App {
     if (this.screen === 'panel' && this.story) {
       const w = this.story;
       this.inMenuSpace(ctx, () => {
-        drawPanel(ctx, this.panelId, w, this.panelSelected, this.panelPage, this.baseNotice);
+        drawPanel(ctx, this.panelId, w, this.panelSelected, this.panelPage, this.baseNotice, this.titleArt);
         this.drawBaseInfo(ctx, w);
       });
       return;
