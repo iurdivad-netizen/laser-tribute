@@ -4,7 +4,7 @@ import type { Atlas } from './atlas';
 import { FIGURE_H, armedFigure } from './figure';
 import { imageOf, type ImageName } from './image';
 import { floorVariant } from './sprite';
-import { SPRITE_NAMES } from './sprites';
+import { SPRITE_NAMES, SPRITE_ROWS } from './sprites';
 import { THEMES, propImage, tileImage, wallImage } from './theme';
 import { E, N, NE, S, W } from '../render/wallmask';
 import { THEME_IDS } from '../core/themes';
@@ -27,7 +27,7 @@ export function drawGallery(ctx: CanvasRenderingContext2D, art: Atlas): void {
     const y = 4 + Math.floor(i / 8) * CELL_H;
     ctx.fillStyle = '#2a2f45';
     ctx.fillRect(x, y, 16 * SCALE, 16 * SCALE);
-    art.draw(ctx, name, x, y, { scale: SCALE });
+    art.draw(ctx, name, x, y, { scale: (16 * SCALE) / SPRITE_ROWS[name].length }); // the 48 px effects at 1:1
     const label = name.replace('door_', 'd_');
     drawText(ctx, label.slice(0, 9), x, y + 16 * SCALE + 2, '#8a8fa8');
   });

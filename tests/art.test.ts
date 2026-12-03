@@ -32,7 +32,7 @@ describe('parseSprite and flipHorizontal', () => {
   });
 
   it('rejects a wrong number of rows, a wrong row length and an unknown colour', () => {
-    expect(() => parseSprite('t', blank().slice(1))).toThrow(/expected 16 rows, got 15/);
+    expect(() => parseSprite('t', blank().slice(1))).toThrow(/expected 16 or 48 rows, got 15/);
     const short = blank();
     short[3] = '....';
     expect(() => parseSprite('t', short)).toThrow(/row 3/);

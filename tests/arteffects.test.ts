@@ -34,20 +34,34 @@ describe('shot effects', () => {
     expect(names(miss, 100)).not.toContain('spark');
   });
 
-  it('the tracer starts and ends at the chest of the shooter and of the target', () => {
+  type Line = { from: { x: number; y: number }; to: { x: number; y: number }; alpha: number };
+  const lines = (fx: Effects, now: number) => fx.frames(now).filter((d) => d.type === 'line') as Line[];
+
+  it('a bright streak flies from the chest of the shooter to the chest of the target, with a faint trail behind it', () => {
     const fx = new Effects();
     fx.add([shot(true)], 0);
-    const line = fx.frames(50).find((d) => d.type === 'line') as { from: { x: number; y: number }; to: { x: number; y: number } };
-    expect(line.from).toEqual({ x: 2 * T + 8, y: 3 * T + 8 - 8 });
-    expect(line.to).toEqual({ x: 6 * T + 8, y: 3 * T + 8 - 8 });
+    const from = { x: 2 * T + 8, y: 3 * T + 8 - 8 };
+    const to = { x: 6 * T + 8, y: 3 * T + 8 - 8 };
     expect(aimPoint({ x: 1, y: 1 })).toEqual({ x: 16 + 8, y: 16 + 8 - 8 });
+    const head = (now: number) => Math.max(...lines(fx, now).map((l) => l.to.x));
+    expect(head(20)).toBeGreaterThan(from.x);
+    expect(head(20)).toBeLessThan(head(60));
+    expect(head(60)).toBeLessThan(to.x);
+    expect(head(120)).toBe(to.x);
+    const streak = lines(fx, 40).find((l) => l.alpha === 1)!;
+    expect(streak.to.x - streak.from.x).toBeGreaterThan(0);
+    expect(streak.to.x - streak.from.x).toBeLessThanOrEqual(12);
+    const trail = lines(fx, 40).find((l) => l.alpha < 1)!;
+    expect(trail.from).toEqual(from);
+    expect(lines(fx, 150).every((l) => l.alpha < 1)).toBe(true); // the streak has landed; only the trail is left
   });
 
-  it('the old tracer line is still drawn for the life of the shot, and gone afterwards', () => {
+  it('the trail fades, and is gone after the shot', () => {
     const fx = new Effects();
     fx.add([shot(true)], 0);
-    expect(fx.frames(50).some((d) => d.type === 'line')).toBe(true);
-    expect(fx.frames(1000).some((d) => d.type === 'line')).toBe(false);
+    const trail = (now: number) => lines(fx, now).find((l) => l.alpha < 1)!.alpha;
+    expect(trail(150)).toBeLessThan(trail(40));
+    expect(lines(fx, 1000)).toEqual([]);
   });
 });
 
@@ -74,19 +88,28 @@ describe('stab, death, grenade and reload effects', () => {
     expect(fx.frames(5000)).toEqual([]);
   });
 
-  it('a grenade is a four-frame explosion, three tiles wide, centred on the blast', () => {
+  it('a grenade is a five-frame explosion, three tiles wide at 1:1 pixels, centred on the blast', () => {
     const fx = new Effects();
     fx.add([{ type: 'grenade', kind: 'frag', hazards: [], stunned: [], unitId: 'p1', at: { x: 10, y: 5 }, hits: [], doorsDestroyed: [] }], 0);
     const seen = new Set<string>();
-    for (let t = 0; t < 450; t += 10) {
+    for (let t = 0; t < 700; t += 10) {
       for (const d of sprites(fx, t)) {
         const s = d as { name: string; x: number; y: number; scale: number };
         seen.add(s.name);
-        expect(s).toMatchObject({ x: 9 * T, y: 4 * T, scale: 3 });
+        expect(s).toMatchObject({ x: 9 * T, y: 4 * T, scale: 1 });
       }
     }
-    expect([...seen].sort()).toEqual(['boom_0', 'boom_1', 'boom_2', 'boom_3']);
+    expect([...seen].sort()).toEqual(['boom_0', 'boom_1', 'boom_2', 'boom_3', 'boom_4']);
     expect(fx.frames(5000)).toEqual([]);
+  });
+
+  it('a smoke grenade bursts into a puff, and a flashbang into a bang, both three tiles wide at 1:1 pixels', () => {
+    for (const [kind, name] of [['smoke', 'puff'], ['flash', 'bang']] as const) {
+      const fx = new Effects();
+      fx.reducedMotion = true;
+      fx.add([{ type: 'grenade', kind, hazards: [], stunned: [], unitId: 'p1', at: { x: 10, y: 5 }, hits: [], doorsDestroyed: [] }], 0);
+      expect(sprites(fx, 50).find((d) => (d as { name: string }).name === name), kind).toMatchObject({ x: 9 * T, y: 4 * T, scale: 1 });
+    }
   });
 
   it('the reload flash is still a rectangle that fades', () => {
@@ -103,7 +126,7 @@ describe('stab, death, grenade and reload effects', () => {
       { type: 'grenade', kind: 'frag', hazards: [], stunned: [], unitId: 'p1', at: { x: 3, y: 3 }, hits: [], doorsDestroyed: [] },
       { type: 'stab', unitId: 'p1', targetId: 'e1', hit: true, damage: 60, from: { x: 1, y: 1 }, at: { x: 2, y: 1 } },
     ], 0);
-    const allowed = new Set(['boom_0', 'boom_1', 'boom_2', 'boom_3', 'slash_0', 'slash_1', 'spark']);
+    const allowed = new Set(['boom_0', 'boom_1', 'boom_2', 'boom_3', 'boom_4', 'slash_0', 'slash_1', 'spark']);
     for (let t = -50; t < 600; t += 1) {
       for (const d of sprites(fx, t)) expect(allowed.has((d as { name: string }).name)).toBe(true);
     }
@@ -125,7 +148,7 @@ describe('drawing the frames', () => {
     fx.draw(ctx, 50, art as never);
     expect(drawn).toHaveLength(1);
     expect(drawn[0][1]).toBe('boom_0');
-    expect(drawn[0][4]).toEqual({ scale: 3 });
+    expect(drawn[0][4]).toEqual({ scale: 1 });
     expect(alphas[alphas.length - 1]).toBe(1);
   });
 

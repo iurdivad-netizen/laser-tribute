@@ -18,7 +18,7 @@ type Effect =
 /** What to draw for the effects alive at one moment (pure, so it can be tested). */
 export type EffectDraw =
   | { type: 'sprite'; name: SpriteName; x: number; y: number; scale: number; alpha: number }
-  | { type: 'line'; from: Pos; to: Pos; hit: boolean }
+  | { type: 'line'; from: Pos; to: Pos; hit: boolean; alpha: number }
   | { type: 'rect'; x: number; y: number; w: number; h: number; color: string; alpha: number }
   | { type: 'text'; text: string; x: number; y: number; colour: string; scale: number; alpha: number };
 
@@ -54,6 +54,15 @@ export const easeOutCubic = (p: number): number => 1 - (1 - p) ** 3;
 export const AIM_RAISE = 8;
 export const aimPoint = (p: Pos): Pos => ({ x: p.x * T + T / 2, y: p.y * T + T / 2 - AIM_RAISE });
 const tilePx = (p: Pos) => ({ x: p.x * T, y: p.y * T });
+
+/** A shot's bright streak: how much of the shot's life it takes to fly to the target, and its length in pixels. */
+const SHOT_FLIGHT = 0.55;
+const SHOT_MS = 180;
+/** When the streak reaches the target, so the hit spark shows as it lands. */
+const LANDS_MS = Math.round(SHOT_FLIGHT * SHOT_MS);
+const STREAK_PX = 10;
+/** How bright the trail the streak leaves is at first; it fades over the rest of the shot. */
+const TRAIL_ALPHA = 0.35;
 
 export class Effects {
   private list: Effect[] = [];
@@ -143,7 +152,7 @@ export class Effects {
           if (e.hit && e.crit) this.impact(FEEL.crit, rawNow);
           this.float(e.hit ? String(e.damage) : 'MISS', e.impact, e.hit ? hurt(e.targetId) : '#9aa0b5', now, e.crit ? 2 : 1);
         }
-        this.list.push({ kind: 'shot', from: e.from, to: e.impact, hit: e.hit, start: now, dur: 180 });
+        this.list.push({ kind: 'shot', from: e.from, to: e.impact, hit: e.hit, start: now, dur: SHOT_MS });
         const dir = directionTo(e.from, e.impact);
         this.kick(e.unitId, -dir.x * RECOIL_PX, -dir.y * RECOIL_PX, now, 110); // the shooter's gun kicks back
         if (e.hit) this.kick(e.targetId, dir.x * STAGGER_PX, dir.y * STAGGER_PX, now + 60, 170); // the target rocks away
@@ -151,12 +160,12 @@ export class Effects {
         this.sprite(['flash_0', 'flash_1'], { x: muzzle.x + dir.x * 8, y: muzzle.y + dir.y * 8 - AIM_RAISE }, now, 90);
         if (e.hit) {
           const at = tilePx(e.impact);
-          this.sprite(['spark'], { x: at.x, y: at.y - AIM_RAISE }, now + 80, 220, { fade: true });
+          this.sprite(['spark'], { x: at.x, y: at.y - AIM_RAISE }, now + LANDS_MS, 220, { fade: true });
         }
         if (e.hit && e.crit) {
           const t = tilePx(e.impact);
-          this.sprite(['spark'], { x: t.x - 8, y: t.y - 8 - AIM_RAISE }, now + 80, 300, { scale: 2, fade: true });
-          this.list.push({ kind: 'flash', at: e.impact, color: '255,225,77', start: now, dur: 300 });
+          this.sprite(['spark'], { x: t.x - 8, y: t.y - 8 - AIM_RAISE }, now + LANDS_MS, 300, { scale: 2, fade: true });
+          this.list.push({ kind: 'flash', at: e.impact, color: '255,225,77', start: now + LANDS_MS, dur: 300 });
         }
       } else if (e.type === 'stab') {
         if (seen) {
@@ -173,12 +182,12 @@ export class Effects {
         const centre = { x: (e.at.x - 1) * T, y: (e.at.y - 1) * T };
         if (seen && e.kind !== 'smoke') this.impact(e.kind === 'flash' ? FEEL.flash : FEEL.frag, rawNow);
         if (e.kind === 'flash') {
-          this.sprite(['bang'], centre, now, 350, { scale: 3, fade: true });
+          this.sprite(['bang'], centre, now, 350, { fade: true });
           this.list.push({ kind: 'flash', at: e.at, color: '255,255,255', start: now, dur: 250 });
         } else if (e.kind === 'smoke') {
-          this.sprite(['smoke'], centre, now, 500, { scale: 3, fade: true });
+          this.sprite(['puff'], centre, now, 700, { fade: true });
         } else {
-          this.sprite(['boom_0', 'boom_1', 'boom_2', 'boom_3'], centre, now, 450, { scale: 3 });
+          this.sprite(['boom_0', 'boom_1', 'boom_2', 'boom_3', 'boom_4'], centre, now, 600);
         }
       } else if (e.type === 'burned') {
         if (seen) this.float(String(e.damage), e.at, hurt(e.unitId), now);
@@ -237,7 +246,15 @@ export class Effects {
       const p = (now - e.start) / e.dur;
       if (p < 0 || p >= 1) continue;
       if (e.kind === 'shot') {
-        out.push({ type: 'line', from: aimPoint(e.from), to: aimPoint(e.to), hit: e.hit });
+        // a short bright streak flies to the target and leaves a faint trail that fades
+        const from = aimPoint(e.from);
+        const to = aimPoint(e.to);
+        const length = Math.hypot(to.x - from.x, to.y - from.y);
+        const flown = Math.min(1, p / SHOT_FLIGHT);
+        const along = (d: number): Pos => ({ x: from.x + ((to.x - from.x) * d) / (length || 1), y: from.y + ((to.y - from.y) * d) / (length || 1) });
+        const head = along(flown * length);
+        out.push({ type: 'line', from, to: head, hit: e.hit, alpha: TRAIL_ALPHA * (1 - p) });
+        if (flown < 1) out.push({ type: 'line', from: along(Math.max(0, flown * length - STREAK_PX)), to: head, hit: e.hit, alpha: 1 });
       } else if (e.kind === 'text') {
         // rises fast and settles, and fades over the last third
         out.push({
@@ -265,12 +282,14 @@ export class Effects {
     this.list = this.list.filter((e) => clock < e.start + e.dur);
     for (const d of this.frames(now)) {
       if (d.type === 'line') {
-        ctx.strokeStyle = d.hit ? '#ffe14d' : '#9aa0b5';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(d.from.x, d.from.y);
-        ctx.lineTo(d.to.x, d.to.y);
-        ctx.stroke();
+        // one whole pixel per step, so the streak stays crisp instead of a blurred half-pixel line
+        ctx.globalAlpha = d.alpha;
+        ctx.fillStyle = d.alpha === 1 ? (d.hit ? '#fff3a8' : '#c9cddd') : d.hit ? '#ffe14d' : '#9aa0b5';
+        const steps = Math.max(1, Math.round(Math.max(Math.abs(d.to.x - d.from.x), Math.abs(d.to.y - d.from.y))));
+        for (let i = 0; i <= steps; i++) {
+          ctx.fillRect(Math.round(d.from.x + ((d.to.x - d.from.x) * i) / steps), Math.round(d.from.y + ((d.to.y - d.from.y) * i) / steps), 1, 1);
+        }
+        ctx.globalAlpha = 1;
       } else if (d.type === 'rect') {
         ctx.fillStyle = `rgba(${d.color},${d.alpha})`;
         ctx.fillRect(d.x, d.y, d.w, d.h);
