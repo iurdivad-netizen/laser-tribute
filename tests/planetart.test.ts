@@ -65,10 +65,11 @@ describe('every place always has a look', () => {
 });
 
 describe('the art ids', () => {
-  it('are the backdrop, 10 emblems, 3 stamps and 4 place pictures with no duplicates', () => {
-    expect(PLANET_ART_IDS).toHaveLength(18);
-    expect(new Set(PLANET_ART_IDS).size).toBe(18);
+  it('are the backdrop, 10 emblems, 3 stamps and 5 place pictures with no duplicates', () => {
+    expect(PLANET_ART_IDS).toHaveLength(19);
+    expect(new Set(PLANET_ART_IDS).size).toBe(19);
     expect(PLANET_ART_IDS).toContain('view_citadel');
+    expect(PLANET_ART_IDS).toContain('view_outpost_taken');
     expect(PLANET_ART_IDS).toContain('backdrop');
     expect(PLANET_ART_IDS).toContain('stamp_scorch');
     expect(PLANET_ART_IDS).toContain('citadel_taken');

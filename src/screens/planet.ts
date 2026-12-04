@@ -213,7 +213,7 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
     const label = actLabel(v);
     if (label === 'ATTACK') drawText(ctx, `${DAYS.attack} DAYS`, col, P.y + 100, UI.dim, 'left');
     if (label === 'VISIT') drawText(ctx, `${DAYS.visit} DAYS`, col, P.y + 100, UI.dim, 'left');
-    const picture = art.image(regionView(sel));
+    const picture = art.image(regionView(w, sel));
     // a notice longer than three rows reaches up into the picture's place, so it wins
     const noticeRows = v.notice ? wrapText(v.notice.toUpperCase(), maxPx).length : 0;
     if (picture && noticeRows <= 3) {

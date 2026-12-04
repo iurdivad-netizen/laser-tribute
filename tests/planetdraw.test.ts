@@ -64,12 +64,21 @@ describe('the plain map (no art)', () => {
 
 describe('the picture of the picked region', () => {
   it('is the citadel for the capital, an outpost for enemy ground, a settlement for neutral ground and the wilds otherwise', () => {
-    expect(regionView(CAPITAL_REGION)).toBe('view_citadel');
+    const w = fresh();
+    expect(regionView(w, CAPITAL_REGION)).toBe('view_citadel');
     for (const r of REGIONS) {
       if (r.id === CAPITAL_REGION) continue;
       const want = r.kind === 'enemy' ? 'view_outpost' : r.kind === 'neutral' ? 'view_settlement' : 'view_wild';
-      expect(regionView(r.id), r.name).toBe(want);
+      expect(regionView(w, r.id), r.name).toBe(want);
     }
+  });
+
+  it('is the captured outpost for an outpost the player holds, and the enemy outpost again if it falls back', () => {
+    const w = fresh();
+    const outpost = REGIONS.find((r) => r.kind === 'enemy' && r.id !== CAPITAL_REGION)!.id;
+    const hold = (holder: Holder): World => ({ ...w, regions: w.regions.map((r, i) => (i === outpost ? { ...r, holder } : r)) });
+    expect(regionView(hold('player'), outpost)).toBe('view_outpost_taken');
+    expect(regionView(hold('enemy'), outpost)).toBe('view_outpost');
   });
 
   it('shows in the side panel under the text, inside the panel, only when a region is picked', () => {
