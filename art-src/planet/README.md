@@ -90,8 +90,19 @@ Rui wants each region's place picture to match the terrain it sits on. A region 
 Regions per area: south 4 enemy + 1 wild + the landing site; west 2 enemy, 4 neutral, 3 wild; centre 2 enemy, 1 wild;
 east 4 enemy, 2 neutral, 1 wild; north 4 enemy. So 16 pictures are used: outpost and captured outpost in all 5 areas,
 settlement in west and east, wilds in south, west, centre and east. Terrain per area is in the backdrop prompt above.
-Make them like the others (`create_image_pixen`, 116 x 80, side, lineless, medium detail); outposts need "buildings
-only, no vehicles".
+How they were made (2026-12-04, 14 of 16; `view_wild_centre` and `view_wild_east` still missing): Gemini (Rui's
+account) redrew the plain picture for each area. The plain `view_<kind>.png` was uploaded scaled up 6x (nearest
+neighbour) with a prompt to keep the same style, pixel size, framing, palette and buildings and change only the land
+(wilds: keep it empty and keep the second moon). Land per area: south cratered dusty flats with impact craters; west
+olive marsh with reeds, a muddy stream and dry yellow steppe grass; centre pale salt flats with a cracked hexagon crust
+and salt mounds; east rusty red rocks with rusted scrap, girders and pipes; north charred black and dark brown rock with
+basalt ridges. The results were captured from the Gemini page (about 706 x 526), 14 px cut from each side for the
+rounded corners, centre-cropped to 116:80, Lanczos-scaled to 116 x 80 and saved as 64-colour octree palette PNGs
+(4 to 6 KB each). `view_outpost_north.png` came from Rui's download of the same chat.
 
-Size budget: the planet art was 129 KB as base64 on 2026-12-04 and a place picture is about 13 KB, so all 16 would
-pass the 250 KB test in `tests/planetart-assets.test.ts`. Save them as palette PNGs, or raise the budget on purpose.
+Tried and ruled out: Perchance without a base picture (cold blue-violet, the bunker a small dark blob at 116 x 80).
+Gemini notes: prompts about scrap often failed once and worked on "Try again"; after about 10 pictures a long chat kept
+failing and a new chat with a shorter prompt worked; the daily image limit was reached after about 15 pictures.
+
+Size budget: the 250 KB test in `tests/planetart-assets.test.ts` passes with these 14; the last two at about 5 KB each
+fit too.
