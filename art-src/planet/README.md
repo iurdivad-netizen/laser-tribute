@@ -40,7 +40,7 @@ Pillow script; to redo an asset, download the raw image again, apply the same st
 ## Place pictures (2026-12-03)
 
 The picture of the picked region in the side panel (`regionView` in `src/screens/planetart.ts`): the capital shows the
-citadel, enemy ground the outpost, neutral ground the settlement, and wild ground and the landing site the wilds.
+citadel, enemy ground the outpost (the captured outpost once the player holds it), neutral ground the settlement, and wild ground and the landing site the wilds.
 `create_image_pixen`, 116 x 80, `view: side`, `outline: lineless`, `detail: medium detail`, opaque, 1 generation each
 (trial daily bonus), one attempt each, used as downloaded. Every prompt starts "wide side view of", names `gritty
 hand-painted pixel art, lineless`, dusk or night, muted browns and rust with a dim violet sky, and ends "No people, no
@@ -48,7 +48,8 @@ text, no logos".
 
 | File | Shows | PixelLab job id |
 |---|---|---|
-| `view_outpost.png` | a corporate military outpost: blue prefab command building with lit windows, watchtower with a searchlight, radio mast, crates, chain-link fence (redone 2026-12-04, see below) | `b16255f2-1634-43a2-842f-b5ed3d212c14` |
+| `view_outpost.png` | enemy-held outpost: concrete bunker with red slit windows, red flag, red warning lamps, guard tower, razor wire, sandbags (2026-12-04, see below) | `7c784eeb-1b29-42c0-930f-76f005e514ec` |
+| `view_outpost_taken.png` | an outpost the player holds: blue prefab command building with lit windows, watchtower with a searchlight, radio mast, crates, chain-link fence (2026-12-04, see below) | `b16255f2-1634-43a2-842f-b5ed3d212c14` |
 | `view_settlement.png` | a frontier village: prefab houses, water tower, windmill, fenced field | `bc9f4244-a133-4d9f-b974-b46f64b89033` |
 | `view_wild.png` | empty badlands: mesas, spires, dust flats, a second moon | `30efcc6f-ff5e-4360-8aff-e69079909681` |
 | `view_citadel.png` | a corporate fortress at night: walls, antenna tower, floodlights | `dccd0c47-dbc3-4828-8693-54bd9f5bd812` |
@@ -70,3 +71,11 @@ radio mast, chain-link fence, stacked supply crates, canvas tent with a small re
 lineless, muted browns and rust with a dim violet sky, warm dusty ground. No people, no text, no logos. PixelLab drew
 the building blue and left out the tent. Rui picked it over seed 2 (job `43bf8f18-570e-4f04-ad02-76c864cf10e7`, white
 prefab with the tent and red flag).
+
+Later on 2026-12-04 Rui asked for enemy-held outposts to look different, with the blue prefab shown only once the player
+holds the region; it moved to `view_outpost_taken.png`. The new `view_outpost.png` is the same tool and settings, seed 3,
+used as downloaded. Prompt: wide side view of a hostile enemy military camp on a dusty frontier plain at dusk, buildings
+only: dark concrete bunker building with red glowing slit windows, tall steel guard tower with a searchlight, red warning
+lamps on poles, razor-wire fence, sandbag walls, red banners on flagpoles, stacked crates. Buildings only, no vehicles, no
+tanks. (Then the same style words as above.) Without "buildings only, no vehicles" PixelLab drew armoured vehicles
+(seeds 1 and 2, jobs `581b1262-06c7-4869-9c4e-a586c84bff04` and `91b42d9d-fbad-43f6-a6e3-fc0ec96faf13`).
