@@ -8,6 +8,11 @@ export const CAMP_ART_NAMES = [
   'lab_idle', 'lab_busy', 'barracks', 'market',
   'training_plot', 'training_built', 'training_busy',
   'hospital_plot', 'hospital_built', 'hospital_busy',
+  'barracks_1', 'barracks_2', 'barracks_3',
+  'lab_1', 'lab_1_busy', 'lab_2', 'lab_2_busy',
+  'market_1', 'market_2',
+  'hospital_2', 'hospital_2_busy',
+  'training_2', 'training_2_busy', 'training_3', 'training_3_busy',
 ];
 
 /** Reads `<id>.png` files from `dir` into data URIs, in `CAMP_ART_NAMES` order; a missing folder gives an empty manifest. */
