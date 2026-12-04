@@ -4,7 +4,8 @@ import { ITEM_ART_DATA } from '../src/art/item.generated';
 import { NODES } from '../src/core/world/base';
 import { ALL_ITEMS, itemCard, itemOfNode } from '../src/core/world/iteminfo';
 import { ITEM_CARD, ITEM_PICTURE, drawItemCard } from '../src/screens/baseinfo';
-import { ITEM_ART_IDS, itemArtId } from '../src/screens/itemart';
+import { ITEM_ART_IDS, buildingArtId, itemArtId } from '../src/screens/itemart';
+import { levelsOf } from '../src/core/world/base';
 import { onText, type TextRun } from '../src/ui/text';
 
 const files = import.meta.glob('../art-src/item/*.png', { query: '?inline', import: 'default', eager: true }) as Record<string, string>;
@@ -33,14 +34,18 @@ describe('the item card art', () => {
     expect([...ITEM_ART_NAMES]).toEqual([...ITEM_ART_IDS]);
     const items = ALL_ITEMS.map(itemArtId);
     const upgrades = NODES.filter((n) => !itemOfNode(n.id)).map((n) => itemArtId({ kind: 'node', id: n.id }));
-    expect([...items, ...new Set(upgrades)]).toEqual([...ITEM_ART_IDS]);
+    const buildings = (['lab', 'market', 'barracks', 'training', 'hospital'] as const).map((id) => buildingArtId(id, levelsOf([])));
+    expect(new Set([...items, ...upgrades, ...buildings])).toEqual(new Set(ITEM_ART_IDS));
+    expect(new Set(ITEM_ART_IDS).size).toBe(ITEM_ART_IDS.length);
   });
 
-  it('shows each building upgrade the building it improves, every level the same picture', () => {
+  it('shows each building upgrade the building as it will be after that upgrade', () => {
     const pic = (id: string) => itemArtId({ kind: 'node', id });
-    expect(['beds1', 'beds2', 'beds3'].map(pic)).toEqual(['card_barracks', 'card_barracks', 'card_barracks']);
-    expect([pic('labs1'), pic('hospital2'), pic('training3'), pic('armory1'), pic('contracts2')])
-      .toEqual(['card_lab', 'card_hospital', 'card_training', 'card_armory', 'card_contracts']);
+    expect(['beds1', 'beds2', 'beds3'].map(pic)).toEqual(['card_barracks_1', 'card_barracks_2', 'card_barracks_3']);
+    expect(['labs1', 'labs2', 'armory1', 'armory2'].map(pic)).toEqual(['card_lab_1', 'card_lab_2', 'card_armory_1', 'card_armory_2']);
+    expect(['hospital1', 'hospital2'].map(pic)).toEqual(['card_hospital', 'card_hospital_2']);
+    expect(['training1', 'training2', 'training3'].map(pic)).toEqual(['card_training', 'card_training_2', 'card_training_3']);
+    expect(['contracts1', 'contracts2', 'contracts3'].map(pic)).toEqual(['card_contracts', 'card_contracts', 'card_contracts']);
     expect(itemArtId({ kind: 'node', id: 'unknown' })).toBeNull();
   });
 

@@ -24,7 +24,7 @@ import {
   canAttack, canVisit, missionFor, missionSeed, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
 } from './core/world/world';
 import { ARMORY_KEYS, BUILD_KEYS, buy, missionPay, sell, settleGear, startBuild, storyRulesOf, study } from './core/world/armory';
-import { BASE_RULES } from './core/world/base';
+import { BASE_RULES, levelsOf } from './core/world/base';
 import { autoSquad, deployed, fillSquad, hire, setSquad, startTraining, STORY_KIT_BUDGET } from './core/world/barracks';
 import { NODES } from './core/world/base';
 import { startResearch } from './core/world/research';
@@ -769,7 +769,7 @@ export class App {
     else if (soldier) drawSoldierCard(ctx, soldierStats(soldier, w));
     else if (this.infoOpen && this.screen === 'panel') {
       const id: InfoId = isArmory(this.panelId) ? 'market' : this.panelId as InfoId;
-      const art = buildingArtId(id);
+      const art = buildingArtId(id, levelsOf(w.research.done));
       drawInfoBox(ctx, buildingInfo(id, w), art ? this.itemArt.image(art) : null);
     }
   }

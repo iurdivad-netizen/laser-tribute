@@ -28,9 +28,11 @@ hover icons stayed on top of that one.
 
 ## Research upgrade pictures (2026-12-03)
 
-Research upgrades show the building they improve, every level the same picture (`itemArtId` in
-`src/screens/itemart.ts`): Barracks I-III `card_barracks`, Labs I-II `card_lab`, Field hospital I-II `card_hospital`,
-Training facility I-III `card_training`, Armory I-II `card_armory`, Supply contracts I-III `card_contracts`.
+Research upgrades show the building as it will be after that upgrade (`itemArtId` in `src/screens/itemart.ts`):
+Barracks I-III `card_barracks_1..3`, Labs I-II `card_lab_1..2`, Armory I-II `card_armory_1..2`, Field hospital I
+`card_hospital` and II `card_hospital_2`, Training facility I `card_training`, II-III `card_training_2..3`, Supply
+contracts I-III `card_contracts`. A building's INFO box shows it at its current level (`buildingArtId`); level 0 is the
+plain `card_<building>`. The level cards are composited the same way as below from the level sprites in `art-src/camp/`.
 
 The five building pictures are no new generations: each is the base map sprite (`art-src/camp/barracks.png`,
 `lab_idle.png`, `hospital_built.png`, `training_built.png`, `market.png` for the armory) centred on a 120 x 80 crop of

@@ -7,7 +7,7 @@ import { netIncomePerDay, type World } from '../core/world/world';
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
-import { SPRITE_SIZE, campLook, type CampArtId } from './campart';
+import { SPRITE_SIZE, campImage, campLook, type CampArtId } from './campart';
 
 export type BuildingId = 'lab' | 'barracks' | 'market' | 'training' | 'hospital' | 'wait' | 'planet';
 
@@ -131,7 +131,7 @@ export function drawBase(ctx: CanvasRenderingContext2D, w: World, notice: string
   for (const b of BUILDINGS) {
     const lines = buildingStatus(w, b.id);
     const id = look[b.id];
-    const image = id ? art.image(id) : null;
+    const image = id ? campImage(art, id) : null;
     if (image && id) {
       const size = SPRITE_SIZE[id];
       ctx.drawImage(image, b.x + Math.round((b.w - size.w) / 2), b.y, size.w, size.h);

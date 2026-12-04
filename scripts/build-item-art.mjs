@@ -8,6 +8,8 @@ export const ITEM_ART_NAMES = [
   'card_frag', 'card_smoke', 'card_flash', 'card_incendiary',
   'card_medkit', 'card_armour', 'card_scanner', 'card_scope',
   'card_barracks', 'card_lab', 'card_contracts', 'card_hospital', 'card_training', 'card_armory',
+  'card_barracks_1', 'card_barracks_2', 'card_barracks_3', 'card_lab_1', 'card_lab_2',
+  'card_armory_1', 'card_armory_2', 'card_hospital_2', 'card_training_2', 'card_training_3',
 ];
 
 /** Reads `<id>.png` files from `dir` into data URIs, in `ITEM_ART_NAMES` order; a missing folder gives an empty manifest. */
