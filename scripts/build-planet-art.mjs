@@ -9,6 +9,9 @@ export const PLANET_ART_NAMES = [
   'wild_a', 'wild_b', 'wild_visited', 'start_ship', 'citadel_enemy', 'citadel_taken',
   'stamp_scorch', 'stamp_cleared', 'stamp_fields',
   'view_outpost', 'view_outpost_taken', 'view_settlement', 'view_wild', 'view_citadel',
+  // optional place pictures painted for one area's terrain (AREA_VIEW_IDS in src/screens/planetart.ts)
+  ...['view_outpost', 'view_outpost_taken', 'view_settlement', 'view_wild']
+    .flatMap((v) => ['south', 'west', 'centre', 'east', 'north'].map((a) => `${v}_${a}`)),
 ];
 
 /** Reads `<id>.png` files from `dir` into data URIs, in `PLANET_ART_NAMES` order; a missing folder gives an empty manifest. */

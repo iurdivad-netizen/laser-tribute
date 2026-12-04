@@ -79,3 +79,19 @@ only: dark concrete bunker building with red glowing slit windows, tall steel gu
 lamps on poles, razor-wire fence, sandbag walls, red banners on flagpoles, stacked crates. Buildings only, no vehicles, no
 tanks. (Then the same style words as above.) Without "buildings only, no vehicles" PixelLab drew armoured vehicles
 (seeds 1 and 2, jobs `581b1262-06c7-4869-9c4e-a586c84bff04` and `91b42d9d-fbad-43f6-a6e3-fc0ec96faf13`).
+
+## Area place pictures (optional, 2026-12-04)
+
+Rui wants each region's place picture to match the terrain it sits on. A region first tries `view_<kind>_<area>.png`
+(kind `outpost`, `outpost_taken`, `settlement` or `wild`; area `south`, `west`, `centre`, `east` or `north`, see
+`areaOfRegion` in `src/screens/comic.ts`), then the plain `view_<kind>.png`, so pictures can be added a few at a time
+(`regionViews` in `src/screens/planetart.ts`). The citadel keeps one picture.
+
+Regions per area: south 4 enemy + 1 wild + the landing site; west 2 enemy, 4 neutral, 3 wild; centre 2 enemy, 1 wild;
+east 4 enemy, 2 neutral, 1 wild; north 4 enemy. So 16 pictures are used: outpost and captured outpost in all 5 areas,
+settlement in west and east, wilds in south, west, centre and east. Terrain per area is in the backdrop prompt above.
+Make them like the others (`create_image_pixen`, 116 x 80, side, lineless, medium detail); outposts need "buildings
+only, no vehicles".
+
+Size budget: the planet art was 129 KB as base64 on 2026-12-04 and a place picture is about 13 KB, so all 16 would
+pass the 250 KB test in `tests/planetart-assets.test.ts`. Save them as palette PNGs, or raise the budget on purpose.
