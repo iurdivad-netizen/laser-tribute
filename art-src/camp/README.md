@@ -44,3 +44,23 @@ The gate at the bottom and the fire pit in the middle are painted into the backd
 Raw downloads: `GET https://api.pixellab.ai/mcp/images/<job id>/download`. The processing step was a one-off Pillow script: the backdrop
 median-cut to 48 colours; sprites to 24 colours with hard alpha (alpha >= 128 opaque); faces to 24 colours; the small faces a 4 x 4 box
 downscale of the 64 px face, reduced to 16 colours.
+
+## Research level looks (2026-12-04)
+
+Each research upgrade changes its building on the base map (`campLook` in `src/screens/campart.ts`); a level image that has
+not loaded falls back to the level below (`campImage`). The 15 sprites are Gemini edits made in Rui's Chrome, each from the
+one a level below (the first from today's sprite, enlarged 6x nearest on flat #00FF00), downloaded by Rui:
+
+| Files | Edit |
+|---|---|
+| `barracks_1..3.png` | I sandbags, porch, lamp, barrel; II second wing and water tank; III lookout tower with red light, more sandbags |
+| `lab_1.png`, `lab_2.png` | I antenna, extra panels, generator; II glass annex and satellite dish |
+| `lab_1_busy.png`, `lab_2_busy.png` | windows, door and dome glow bright blue, white steam puffs |
+| `market_1.png`, `market_2.png` (Armory) | I ammo crates, metal door, awning; II fenced weapon rack, lantern, more crates |
+| `hospital_2.png`, `hospital_2_busy.png` | prefab extension, red-cross flag, stretchers under an awning; busy: lit windows, red roof light |
+| `training_2.png`, `training_3.png` (+ `_busy`) | II two straw dummies and a sandbag wall; III climbing frame and rifle rack; busy: a blue soldier with a rifle |
+
+Processing (one-off Pillow script): green keyed out (g > 150 and 60 above r and b), cropped to the building, box-shrunk to
+fit 120 x 72 (bottom-aligned) or 64 x 64 (centred), hard alpha (>= 128), the hospital's green spill clamped
+(g <= max(r, b)), 32-colour octree, saved as palette PNG. A level that adds a wing shrinks the whole building to fit the box.
+
