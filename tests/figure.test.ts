@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FIGURE_H, FIGURE_W, METAL, RISE, TIP, WEAPON_AT, armedFigure, bodyFigure, figureMask, flipFigure, unitFigure,
+  FIGURE_H, FIGURE_W, FIRE_TIP, METAL, RISE, TIP, WEAPON_AT, armedFigure, bodyFigure, figureMask, flipFigure, unitFigure,
   type FigureSide, type FigureView,
 } from '../src/art/figure';
 import type { Facing, WeaponId } from '../src/core/types';
@@ -133,5 +133,49 @@ describe('mirrors and masks', () => {
         expect(e.figure.name).toBe(`enemy_${weapon}_${view}`);
       }
     }
+  });
+});
+
+describe('posed figures', () => {
+  const rowsChanged = (a: (string | null)[], b: (string | null)[]) =>
+    [...new Set(a.flatMap((p, i) => (p !== b[i] ? [Math.floor(i / FIGURE_W)] : [])))];
+
+  it('walking steps move only the legs, and the two steps differ', () => {
+    for (const side of SIDES) for (const view of VIEWS) {
+      const stand = armedFigure(side, view, 'rifle');
+      const a = armedFigure(side, view, 'rifle', 'step0');
+      const b = armedFigure(side, view, 'rifle', 'step1');
+      for (const step of [a, b]) {
+        const rows = rowsChanged(step.pixels, stand.pixels);
+        expect(rows.length, `${side} ${view}`).toBeGreaterThan(0);
+        expect(Math.min(...rows), `${side} ${view}`).toBeGreaterThanOrEqual(FIGURE_H - 6);
+        expect(step.pixels.length).toBe(FIGURE_W * FIGURE_H);
+      }
+      expect(a.pixels).not.toEqual(b.pixels);
+    }
+  });
+
+  it('a step keeps the whole weapon, even one that reaches down over the legs', () => {
+    for (const view of VIEWS) {
+      const stand = armedFigure('squad', view, 'sniper');
+      const step = armedFigure('squad', view, 'sniper', 'step0');
+      added('squad', view, 'sniper').forEach(({ x, y }) => expect(step.pixels[y * FIGURE_W + x]).toBe(stand.pixels[y * FIGURE_W + x]));
+    }
+  });
+
+  it('firing lights the muzzle and changes nothing but the weapon', () => {
+    for (const side of SIDES) for (const view of VIEWS) {
+      const body = bodyFigure(side, view);
+      const fire = armedFigure(side, view, 'rifle', 'fire');
+      expect(fire.pixels).toContain(FIRE_TIP);
+      fire.pixels.forEach((p, i) => {
+        if (p !== body.pixels[i]) expect([METAL, FIRE_TIP]).toContain(p);
+      });
+    }
+  });
+
+  it('unitFigure passes the pose on and keeps standing figure names unchanged', () => {
+    expect(unitFigure('player', 2, 'rifle').figure.name).toBe('squad_rifle_e');
+    expect(unitFigure('player', 6, 'rifle', undefined, undefined, 'step1')).toEqual({ figure: armedFigure('squad', 'e', 'rifle', 'step1'), flip: true });
   });
 });
