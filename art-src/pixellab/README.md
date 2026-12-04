@@ -47,3 +47,12 @@ body row most like the row below it (one row, two in `alvarez/e.png`).
 ## Stage 3 (2026-11-03)
 
 - `tiles/wall.png` is now `tiles/wall.pixellab-original.png`, kept for reference but no longer read: a PNG with the tile's name would override the hand-drawn entry, and the wall is now drawn by hand in `scripts/hand-images.mjs` (staggered stone blocks, three body tones, lit top and left edges, shaded bottoms). The floor plate was redrawn there too.
+
+## Concrete props from Gemini (2026-12-04)
+
+`props/oil_drum.png` (16x18, a tall prop) and `props/barrier.png` (16x16) override the hand-drawn `prop_oil_drum` and
+`prop_barrier`. Gemini (Rui's account) redrew the six Concrete props as chunky 16 px grid pixel art on flat green from
+the current sprites; the prompt asked for big visible pixels, at most 6 colours and a 1 px near-black outline. Each prop
+was shrunk by sampling the most common colour in each grid cell, merged to 8 colours, and every edge pixel set to the
+outline colour. The drum was resampled 10 cells wide to keep its old footprint. The other four came out worse than the
+hand-drawn ones and were not used.

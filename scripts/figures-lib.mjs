@@ -176,6 +176,7 @@ const IMAGE_SOURCES = {
   corpse_player: 'corpses/squad', corpse_enemy: 'corpses/enemy',
   prop_supply_crate: 'props/supply_crate',
   prop_oil_drum: 'props/oil_drum',
+  prop_barrier: 'props/barrier',
   prop_wood_crate: 'props/wood_crate',
   prop_barrel: 'props/barrel',
   prop_machine: 'props/machine',
@@ -186,7 +187,7 @@ const IMAGE_SOURCES = {
   prop_urn: 'props/urn',
 };
 const SIZE = 16;
-/** A hand-drawn prop may stand taller than a tile (it overhangs the tile above); nothing else may. */
+/** A prop may stand taller than a tile (it overhangs the tile above); nothing else may. */
 const MAX_PROP_ROWS = 24;
 
 /** A grid of hex colours (null = transparent) from a PNG, else from a hand-drawn entry: 16x16, or for a prop 16 wide and 16 to 24 rows. */
@@ -195,8 +196,9 @@ function loadImage(dir, name) {
   const grid = [];
   if (existsSync(path)) {
     const img = decodePng(readFileSync(path));
-    if (img.width !== SIZE || img.height !== SIZE) throw new Error(`${name}: ${path} is ${img.width}x${img.height}, expected ${SIZE}x${SIZE}`);
-    for (let y = 0; y < SIZE; y++) {
+    const tallOk = name.startsWith('prop_') && img.height > SIZE && img.height <= MAX_PROP_ROWS;
+    if (img.width !== SIZE || (img.height !== SIZE && !tallOk)) throw new Error(`${name}: ${path} is ${img.width}x${img.height}, expected ${SIZE}x${SIZE}`);
+    for (let y = 0; y < img.height; y++) {
       const row = [];
       for (let x = 0; x < SIZE; x++) {
         const o = (y * SIZE + x) * 4;
