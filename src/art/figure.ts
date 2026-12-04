@@ -13,6 +13,14 @@ export type FigureSide = 'squad' | 'enemy' | EnemyRole | OriginalFigure;
 
 export const METAL = '#d0d0d0';
 export const TIP = '#ffffff';
+/** The muzzle while the weapon fires. */
+export const FIRE_TIP = '#ffe14d';
+
+/** Standing, one of the two walking steps, or firing. */
+export type Pose = 'stand' | 'step0' | 'step1' | 'fire';
+/** Every figure's feet are on its last row; these bottom rows are the legs a walking step moves. */
+const LIFT_ROWS = 6;
+const STRIDE_ROWS = 4;
 
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const FACING_VIEW: FigureView[] = ['n', 'ne', 'e', 'se', 's'];
@@ -63,15 +71,35 @@ export function bodyFigure(side: FigureSide, view: FigureView): Figure {
   return f;
 }
 
+/**
+ * The body's pixels in a walking step: seen from the front or back one leg (left or right of the middle) is lifted a
+ * pixel; seen from the side or a diagonal the feet move a pixel forward (step0) or back (step1).
+ */
+function steppedPixels(body: Figure, view: FigureView, step: 0 | 1): (string | null)[] {
+  const src = body.pixels;
+  const out = [...src];
+  const at = (x: number, y: number) => (x < 0 || x >= FIGURE_W || y >= FIGURE_H ? null : src[y * FIGURE_W + x]);
+  if (view === 'n' || view === 's') {
+    for (let y = FIGURE_H - LIFT_ROWS; y < FIGURE_H; y++) {
+      for (let x = 0; x < FIGURE_W; x++) if ((x < FIGURE_W / 2) === (step === 0)) out[y * FIGURE_W + x] = at(x, y + 1);
+    }
+  } else {
+    const d = step === 0 ? 1 : -1;
+    for (let y = FIGURE_H - STRIDE_ROWS; y < FIGURE_H; y++) for (let x = 0; x < FIGURE_W; x++) out[y * FIGURE_W + x] = at(x - d, y);
+  }
+  return out;
+}
+
 /** The body with its weapon painted in: light metal along the barrel and a white tip at the muzzle. */
-export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId): Figure {
-  const key = `${side}_${weapon}_${view}`;
+export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId, pose: Pose = 'stand'): Figure {
+  const key = pose === 'stand' ? `${side}_${weapon}_${view}` : `${side}_${weapon}_${view}_${pose}`;
   let f = armed.get(key);
   if (!f) {
     const body = bodyFigure(side, view);
-    const pixels = [...body.pixels];
+    // the legs move before the weapon is painted, so a weapon that reaches down over them stays whole
+    const pixels = pose === 'step0' || pose === 'step1' ? steppedPixels(body, view, pose === 'step0' ? 0 : 1) : [...body.pixels];
     const at = WEAPON_AT[view];
-    let length = WEAPON_LENGTH[weapon](at.rifle, view);
+    let length = WEAPON_LENGTH[weapon](at.rifle, view) + (pose === 'fire' ? 1 : 0);
     // a weapon never runs off the figure: shorten it until its tip fits (the long sniper rifle in the diagonal views)
     const fits = (n: number): boolean => {
       const x = at.x + at.dx * (n - 1);
@@ -85,7 +113,7 @@ export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId
       pixels[y * FIGURE_W + x] = colour;
     };
     for (let i = 0; i < length; i++) {
-      put(at.x + at.dx * i, at.y + at.dy * i, i === length - 1 ? TIP : METAL);
+      put(at.x + at.dx * i, at.y + at.dy * i, i === length - 1 ? (pose === 'fire' ? FIRE_TIP : TIP) : METAL);
       // a second pixel beside the barrel (not on diagonals) so the weapon shows at game size
       if (thick && i < length - 1) put(at.x + at.dx * i + thick[0], at.y + at.dy * i + thick[1], METAL);
     }
@@ -131,8 +159,10 @@ export function figureSide(side: Side, role?: EnemyRole, name?: string): FigureS
 }
 
 /** Facings 0 to 4 have their own view; 5, 6, 7 are the horizontal mirror of 3, 2, 1. */
-export function unitFigure(side: Side, facing: Facing, weapon: WeaponId, role?: EnemyRole, name?: string): { figure: Figure; flip: boolean } {
+export function unitFigure(
+  side: Side, facing: Facing, weapon: WeaponId, role?: EnemyRole, name?: string, pose: Pose = 'stand',
+): { figure: Figure; flip: boolean } {
   const flip = facing > 4;
   const base = flip ? 8 - facing : facing;
-  return { figure: armedFigure(figureSide(side, role, name), FACING_VIEW[base], weapon), flip };
+  return { figure: armedFigure(figureSide(side, role, name), FACING_VIEW[base], weapon, pose), flip };
 }
