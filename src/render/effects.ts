@@ -1,5 +1,6 @@
 import type { Atlas } from '../art/atlas';
 import { directionTo, frameFor } from '../art/sprite';
+import type { Pose } from '../art/figure';
 import type { SpriteName } from '../art/sprites';
 import { CONFIG } from '../core/config';
 import { defaultFont, drawText } from '../ui/text';
@@ -8,7 +9,8 @@ import type { GameEvent, Pos } from '../core/types';
 const T = CONFIG.tileSize;
 
 type Effect =
-  | { kind: 'move'; unitId: string; from: Pos; to: Pos; start: number; dur: number; eased: boolean }
+  | { kind: 'move'; unitId: string; from: Pos; to: Pos; start: number; dur: number; eased: boolean; stride: 0 | 1 }
+  | { kind: 'fire'; unitId: string; start: number; dur: number }
   | { kind: 'kick'; unitId: string; dx: number; dy: number; start: number; dur: number }
   | { kind: 'text'; text: string; px: Pos; colour: string; scale: number; start: number; dur: number }
   | { kind: 'shot'; from: Pos; to: Pos; hit: boolean; start: number; dur: number }
@@ -45,6 +47,8 @@ const TRAUMA_DECAY_PER_S = 1.8;
 const MAX_SHAKE_PX = 8;
 const MAX_FREEZE_MS = 120;
 const STEP_MS = 120;
+/** How long a shooter's recoil and firing pose last. */
+const FIRE_MS = 110;
 const FLOAT_MS = 700;
 const FLOAT_RISE = 14;
 export const easeOutQuad = (p: number): number => 1 - (1 - p) * (1 - p);
@@ -139,14 +143,17 @@ export class Effects {
   add(events: GameEvent[], rawNow: number, ctx: AddContext = {}): void {
     // A step that follows another step of the same unit closely is part of a walk: it stays linear, so a walk is
     // one steady glide. A lone step (an enemy's, a reaction) eases out.
-    const walking = (unitId: string, start: number) =>
-      this.list.some((e) => e.kind === 'move' && e.unitId === unitId && start - (e.start + e.dur) < 60);
+    const lastStep = (unitId: string, start: number) =>
+      this.list.filter((e): e is Extract<Effect, { kind: 'move' }> => e.kind === 'move' && e.unitId === unitId && start - (e.start + e.dur) < 60).pop();
     events.forEach((e, i) => {
       const seen = ctx.seen?.[i] ?? true;
       const now = this.clock(rawNow);
       const hurt = (unitId: string) => (ctx.sideOf?.(unitId) === 'player' ? '#ff6b6b' : '#ffe14d');
       if (e.type === 'moved') {
-        this.list.push({ kind: 'move', unitId: e.unitId, from: e.from, to: e.to, start: now, dur: STEP_MS, eased: !walking(e.unitId, now) });
+        const last = lastStep(e.unitId, now);
+        // the legs take turns along a walk; a lone step starts with the first
+        const stride = last ? ((1 - last.stride) as 0 | 1) : 0;
+        this.list.push({ kind: 'move', unitId: e.unitId, from: e.from, to: e.to, start: now, dur: STEP_MS, eased: !last, stride });
       } else if (e.type === 'shot') {
         if (seen) {
           if (e.hit && e.crit) this.impact(FEEL.crit, rawNow);
@@ -154,7 +161,8 @@ export class Effects {
         }
         this.list.push({ kind: 'shot', from: e.from, to: e.impact, hit: e.hit, start: now, dur: SHOT_MS });
         const dir = directionTo(e.from, e.impact);
-        this.kick(e.unitId, -dir.x * RECOIL_PX, -dir.y * RECOIL_PX, now, 110); // the shooter's gun kicks back
+        this.kick(e.unitId, -dir.x * RECOIL_PX, -dir.y * RECOIL_PX, now, FIRE_MS); // the shooter's gun kicks back
+        this.list.push({ kind: 'fire', unitId: e.unitId, start: now, dur: FIRE_MS });
         if (e.hit) this.kick(e.targetId, dir.x * STAGGER_PX, dir.y * STAGGER_PX, now + 60, 170); // the target rocks away
         const muzzle = tilePx(e.from);
         this.sprite(['flash_0', 'flash_1'], { x: muzzle.x + dir.x * 8, y: muzzle.y + dir.y * 8 - AIM_RAISE }, now, 90);
@@ -237,6 +245,19 @@ export class Effects {
       return p < 0.5 ? -1 : 0;
     }
     return 0;
+  }
+
+  /** Which figure a unit shows: a step frame in the first half of each walking step, the firing pose while it shoots. */
+  unitPose(unitId: string, rawNow: number): Pose {
+    const now = this.clock(rawNow);
+    for (const e of this.list) {
+      if ((e.kind !== 'move' && e.kind !== 'fire') || e.unitId !== unitId) continue;
+      const p = (now - e.start) / e.dur;
+      if (p < 0 || p >= 1) continue;
+      if (e.kind === 'fire') return 'fire';
+      if (p < 0.5) return e.stride === 0 ? 'step0' : 'step1';
+    }
+    return 'stand';
   }
 
   frames(rawNow: number): EffectDraw[] {

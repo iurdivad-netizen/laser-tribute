@@ -209,6 +209,32 @@ describe('Effects.unitBob', () => {
   });
 });
 
+describe('Effects.unitPose', () => {
+  it('alternates the legs along a walk, standing in the second half of each step', () => {
+    const fx = new Effects();
+    fx.add([{ type: 'moved', unitId: 'p1', from: { x: 1, y: 1 }, to: { x: 2, y: 1 } }], 1000);
+    fx.add([{ type: 'moved', unitId: 'p1', from: { x: 2, y: 1 }, to: { x: 3, y: 1 } }], 1120);
+    fx.add([{ type: 'moved', unitId: 'p1', from: { x: 3, y: 1 }, to: { x: 4, y: 1 } }], 1240);
+    expect([1010, 1090, 1130, 1210, 1250].map((t) => fx.unitPose('p1', t))).toEqual(['step0', 'stand', 'step1', 'stand', 'step0']);
+    expect(fx.unitPose('p1', 2000)).toBe('stand');
+  });
+
+  it('a lone step starts with the first leg', () => {
+    const fx = new Effects();
+    fx.add([{ type: 'moved', unitId: 'e1', from: { x: 1, y: 1 }, to: { x: 1, y: 2 } }], 1000);
+    fx.add([{ type: 'moved', unitId: 'e1', from: { x: 1, y: 2 }, to: { x: 1, y: 3 } }], 5000);
+    expect(fx.unitPose('e1', 5010)).toBe('step0');
+  });
+
+  it('only the shooter takes the firing pose, for the length of the recoil', () => {
+    const fx = new Effects();
+    fx.add([{ type: 'shot', unitId: 'p1', targetId: 'e1', mode: 'snap', from: { x: 1, y: 1 }, impact: { x: 4, y: 1 }, hit: true, crit: false, damage: 3 }], 1000);
+    expect(fx.unitPose('p1', 1050)).toBe('fire');
+    expect(fx.unitPose('p1', 1120)).toBe('stand');
+    expect([1050, 1100, 1150].map((t) => fx.unitPose('e1', t))).toEqual(['stand', 'stand', 'stand']);
+  });
+});
+
 describe('gadget markers', () => {
   /** A canvas stand-in that records every fillRect with the fill style in force. */
   function recorder() {
