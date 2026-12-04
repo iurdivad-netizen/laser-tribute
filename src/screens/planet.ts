@@ -8,7 +8,7 @@ import {
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
-import { FOOTPRINT, VIEW_PICTURE, regionLook, regionView } from './planetart';
+import { FOOTPRINT, VIEW_PICTURE, regionLook, regionViews } from './planetart';
 import { wrapText } from './scene';
 
 /** How far down the side panel the picture of the picked region starts: under its text, above the notice. */
@@ -213,7 +213,7 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
     const label = actLabel(v);
     if (label === 'ATTACK') drawText(ctx, `${DAYS.attack} DAYS`, col, P.y + 100, UI.dim, 'left');
     if (label === 'VISIT') drawText(ctx, `${DAYS.visit} DAYS`, col, P.y + 100, UI.dim, 'left');
-    const picture = art.image(regionView(w, sel));
+    const picture = regionViews(w, sel).map((id) => art.image(id)).find((img) => img) ?? null;
     // a notice longer than three rows reaches up into the picture's place, so it wins
     const noticeRows = v.notice ? wrapText(v.notice.toUpperCase(), maxPx).length : 0;
     if (picture && noticeRows <= 3) {

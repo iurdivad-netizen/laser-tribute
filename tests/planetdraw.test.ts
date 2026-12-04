@@ -3,7 +3,8 @@ import { NO_ART, type PlanetArt } from '../src/art/planetimages';
 import { CAPITAL_REGION, REGIONS } from '../src/core/world/planet';
 import { newWorld, type Holder, type World } from '../src/core/world/world';
 import { PLANET, VIEW_TOP, drawPlanet } from '../src/screens/planet';
-import { EMBLEM_IDS, FOOTPRINT, PLANET_ART_IDS, VIEW_PICTURE, regionLook, regionView, type PlanetArtId } from '../src/screens/planetart';
+import { AREA_VIEW_IDS, EMBLEM_IDS, FOOTPRINT, PLANET_ART_IDS, VIEW_PICTURE, regionLook, regionView, regionViews, type PlanetArtId } from '../src/screens/planetart';
+import { areaOfRegion } from '../src/screens/comic';
 import { UI } from '../src/ui/frame';
 import { onText } from '../src/ui/text';
 
@@ -79,6 +80,33 @@ describe('the picture of the picked region', () => {
     const hold = (holder: Holder): World => ({ ...w, regions: w.regions.map((r, i) => (i === outpost ? { ...r, holder } : r)) });
     expect(regionView(hold('player'), outpost)).toBe('view_outpost_taken');
     expect(regionView(hold('enemy'), outpost)).toBe('view_outpost');
+  });
+
+  it('prefers the picture painted for the area the region sits in, then the plain one', () => {
+    const w = fresh();
+    const outpost = REGIONS.find((r) => r.kind === 'enemy' && r.id !== CAPITAL_REGION)!.id;
+    const area = areaOfRegion(outpost);
+    expect(regionViews(w, outpost)).toEqual([`view_outpost_${area}`, 'view_outpost']);
+    const held = { ...w, regions: w.regions.map((r, i) => (i === outpost ? { ...r, holder: 'player' as Holder } : r)) };
+    expect(regionViews(held, outpost)).toEqual([`view_outpost_taken_${area}`, 'view_outpost_taken']);
+    expect(regionViews(w, CAPITAL_REGION)).toEqual(['view_citadel']);
+    for (const r of REGIONS) {
+      const [first, ...rest] = regionViews(w, r.id);
+      expect(rest.length ? rest[rest.length - 1] : first, r.name).toBe(regionView(w, r.id));
+      if (rest.length) expect(first, r.name).toBe(`${regionView(w, r.id)}_${areaOfRegion(r.id)}`);
+    }
+  });
+
+  it('draws the area picture when it exists and the plain one until then', () => {
+    const outpost = REGIONS.find((r) => r.kind === 'enemy' && r.id !== CAPITAL_REGION)!.id;
+    const shown = (art: PlanetArt) => {
+      const { ctx, calls } = recorder();
+      drawPlanet(ctx, view(fresh(), outpost), art);
+      return images(calls).filter((c) => idOf(c).startsWith('view_')).map(idOf);
+    };
+    const area = `view_outpost_${areaOfRegion(outpost)}` as PlanetArtId;
+    expect(shown(artWith([...PLANET_ART_IDS.filter((id) => !AREA_VIEW_IDS.includes(id as never)), area]))).toEqual([area]);
+    expect(shown(artWith(PLANET_ART_IDS.filter((id) => !AREA_VIEW_IDS.includes(id as never))))).toEqual(['view_outpost']);
   });
 
   it('shows in the side panel under the text, inside the panel, only when a region is picked', () => {
