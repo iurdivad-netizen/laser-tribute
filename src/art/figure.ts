@@ -33,25 +33,68 @@ export interface Figure {
   pixels: (string | null)[];
 }
 
-/**
- * Where the weapon starts (at the hands) and which way it points, per view; a rifle has `rifle` pixels, a pistol about
- * half. The profiles are thin, so every view has its own hand position. Tuned by eye in the dev gallery.
- */
-export const WEAPON_AT: Record<FigureView, { x: number; y: number; dx: number; dy: number; rifle: number; thick?: [number, number] }> = {
-  n: { x: 14, y: 22, dx: 0, dy: -1, rifle: 7, thick: [1, 0] },
-  ne: { x: 11, y: 20, dx: 1, dy: -1, rifle: 5 },
-  e: { x: 10, y: 21, dx: 1, dy: 0, rifle: 6, thick: [0, -1] },
-  se: { x: 11, y: 20, dx: 1, dy: 1, rifle: 5 },
-  s: { x: 13, y: 22, dx: 0, dy: 1, rifle: 5, thick: [-1, 0] },
+/** Where the hands are (the stamp's grip cell goes here) and which way the weapon points, per view. Tuned by eye in the dev gallery. */
+export const WEAPON_AT: Record<FigureView, { x: number; y: number; dx: number; dy: number }> = {
+  n: { x: 14, y: 22, dx: 0, dy: -1 },
+  ne: { x: 11, y: 20, dx: 1, dy: -1 },
+  e: { x: 10, y: 21, dx: 1, dy: 0 },
+  se: { x: 11, y: 20, dx: 1, dy: 1 },
+  s: { x: 13, y: 22, dx: 0, dy: 1 },
 };
 
-/** How many pixels long each weapon is drawn, from the rifle length of the view. */
-const WEAPON_LENGTH: Record<WeaponId, (rifle: number, view: FigureView) => number> = {
-  pistol: (r) => Math.max(2, Math.round(r / 2)),
-  smg: (r) => Math.max(3, Math.round(r * 0.7)),
-  shotgun: (r) => r - 1,
-  rifle: (r) => r,
-  sniper: (r) => r + 3,
+/** Dark gun-metal for the receiver, grip and magazine, and brown for a wooden stock. */
+export const GUNMETAL = '#7d848e';
+export const STOCK = '#9a6232';
+const STAMP_COLOUR: Record<string, string> = { d: GUNMETAL, m: METAL, s: STOCK, '*': TIP };
+
+export interface WeaponStamp {
+  /** `.` nothing, `d` gun-metal, `m` light metal, `s` stock, `*` the muzzle (exactly one). */
+  rows: string[];
+  /** The [column, row] of the cell that sits on the hands, at WEAPON_AT. */
+  hand: [number, number];
+}
+
+/**
+ * Each weapon drawn by hand per view, so its shape tells it apart at game size: a pistol is a short block, an smg has a
+ * hanging magazine and a stub stock, a shotgun a thick barrel with a pump, a rifle a magazine and a wooden stock, a
+ * sniper rifle a scope and a long stock. West facings are mirrors.
+ */
+export const WEAPON_STAMPS: Record<WeaponId, Record<FigureView, WeaponStamp>> = {
+  pistol: {
+    n: { rows: ['*.', 'm.', 'dd'], hand: [0, 2] },
+    ne: { rows: ['..*', '.m.', 'dd.'], hand: [0, 2] },
+    e: { rows: ['ddm*', 'd...'], hand: [0, 1] },
+    se: { rows: ['dd.', '.m.', '..*'], hand: [0, 0] },
+    s: { rows: ['dd', 'dm', '.*'], hand: [1, 0] },
+  },
+  smg: {
+    n: { rows: ['*.', 'm.', 'dd', 'dd', 'd.', 's.'], hand: [0, 4] },
+    ne: { rows: ['....*.', '...m..', '..d...', '.d.d..', 'd...d.'], hand: [1, 3] },
+    e: { rows: ['ddddmm*', '..d.d..', '....d..'], hand: [2, 1] },
+    se: { rows: ['d.....', '.d....', '..d...', '.d.m..', 'd...*.'], hand: [1, 1] },
+    s: { rows: ['.s', '.d', 'dd', 'dm', '.*'], hand: [1, 1] },
+  },
+  shotgun: {
+    n: { rows: ['*.', 'mm', 'dd', 'mm', 'd.', 's.', 's.'], hand: [0, 4] },
+    ne: { rows: ['......*', '.....mm', '....mm.', '...dd..', '..d....', '.s.....', 's......'], hand: [2, 4] },
+    e: { rows: ['ssddmmmm*', 's..d.ddd.'], hand: [3, 1] },
+    se: { rows: ['s......', '.s.....', '..d....', '...dd..', '....mm.', '.....mm', '......*'], hand: [2, 2] },
+    s: { rows: ['.s', '.s', '.d', 'mm', 'dd', 'mm', '.*'], hand: [1, 2] },
+  },
+  rifle: {
+    n: { rows: ['*.', 'm.', 'm.', 'md', 'dd', 'd.', 's.', 's.', 's.'], hand: [0, 5] },
+    ne: { rows: ['......*', '.....m.', '....m..', '...d...', '..d.d..', '.s...d.', 's......'], hand: [2, 4] },
+    e: { rows: ['sssddmmmm*', 'ss..d.d...', '......d...'], hand: [4, 1] },
+    se: { rows: ['s......', '.s.....', '..d....', '...d...', '..d.m..', '.d...m.', '......*'], hand: [2, 2] },
+    s: { rows: ['.s', '.s', '.s', '.d', 'dd', 'dm', '.m', '.m', '.*'], hand: [1, 3] },
+  },
+  sniper: {
+    n: { rows: ['*.', 'm.', 'm.', 'md', 'md', 'm.', 'd.', 'd.', 's.', 's.', 's.'], hand: [0, 7] },
+    ne: { rows: ['.....d.*', '....d.m.', '.....m..', '....d...', '...d....', '..s.....', 'ss......'], hand: [3, 4] },
+    e: { rows: ['.....ddd....', 'ssssdddmmmm*', 'ss....d.....'], hand: [6, 2] },
+    se: { rows: ['s.......', '.s......', '..s.....', '...d....', '....d.d.', '.....m.d', '......m.', '.......*'], hand: [3, 3] },
+    s: { rows: ['.s', '.s', 'ds', 'dd', 'dm', '.m', '.m', '.m', '.m', '.*'], hand: [1, 3] },
+  },
 };
 
 const bodies = new Map<string, Figure>();
@@ -90,7 +133,7 @@ function steppedPixels(body: Figure, view: FigureView, step: 0 | 1): (string | n
   return out;
 }
 
-/** The body with its weapon painted in: light metal along the barrel and a white tip at the muzzle. */
+/** The body with its weapon stamp painted in, the muzzle white (yellow, with a flash past it, when firing). */
 export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId, pose: Pose = 'stand'): Figure {
   const key = pose === 'stand' ? `${side}_${weapon}_${view}` : `${side}_${weapon}_${view}_${pose}`;
   let f = armed.get(key);
@@ -99,32 +142,22 @@ export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId
     // the legs move before the weapon is painted, so a weapon that reaches down over them stays whole
     const pixels = pose === 'step0' || pose === 'step1' ? steppedPixels(body, view, pose === 'step0' ? 0 : 1) : [...body.pixels];
     const at = WEAPON_AT[view];
-    let length = WEAPON_LENGTH[weapon](at.rifle, view) + (pose === 'fire' ? 1 : 0);
-    // a weapon never runs off the figure: shorten it until its tip fits (the long sniper rifle in the diagonal views)
-    const fits = (n: number): boolean => {
-      const x = at.x + at.dx * (n - 1);
-      const y = at.y + at.dy * (n - 1);
-      return x >= 0 && y >= 0 && x < FIGURE_W && y < FIGURE_H;
-    };
-    while (length > 1 && !fits(length)) length--;
-    const thick = weapon === 'shotgun' || weapon === 'sniper' ? at.thick ?? [0, 1] : at.thick;
-    const put = (x: number, y: number, colour: string): void => {
-      if (x < 0 || y < 0 || x >= FIGURE_W || y >= FIGURE_H) throw new Error(`${key}: weapon pixel ${x},${y} is outside the figure`);
-      pixels[y * FIGURE_W + x] = colour;
-    };
-    for (let i = 0; i < length; i++) {
-      put(at.x + at.dx * i, at.y + at.dy * i, i === length - 1 ? (pose === 'fire' ? FIRE_TIP : TIP) : METAL);
-      // a second pixel beside the barrel (not on diagonals) so the weapon shows at game size
-      if (thick && i < length - 1) put(at.x + at.dx * i + thick[0], at.y + at.dy * i + thick[1], METAL);
-    }
-    if (weapon === 'sniper') {
-      // a scope on top of the barrel: two pixels set off sideways
-      const side = thick ?? [0, 1];
-      for (const i of [2, 3]) {
-        const x = at.x + at.dx * i + side[0] * 2;
-        const y = at.y + at.dy * i + side[1] * 2;
-        if (i < length && x >= 0 && y >= 0 && x < FIGURE_W && y < FIGURE_H) put(x, y, METAL);
-      }
+    const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < FIGURE_W && y < FIGURE_H;
+    const stamp = WEAPON_STAMPS[weapon][view];
+    let tip: [number, number] | null = null;
+    stamp.rows.forEach((row, r) => [...row].forEach((ch, c) => {
+      if (ch === '.') return;
+      const x = at.x + c - stamp.hand[0];
+      const y = at.y + r - stamp.hand[1];
+      if (!inside(x, y)) throw new Error(`${key}: weapon pixel ${x},${y} is outside the figure`);
+      if (!(ch in STAMP_COLOUR)) throw new Error(`${key}: unknown weapon stamp character '${ch}'`);
+      if (ch === '*') tip = [x, y];
+      pixels[y * FIGURE_W + x] = ch === '*' && pose === 'fire' ? FIRE_TIP : STAMP_COLOUR[ch];
+    }));
+    // firing: a flash one pixel past the muzzle, where it still fits on the figure
+    if (pose === 'fire' && tip) {
+      const [x, y] = [tip[0] + at.dx, tip[1] + at.dy];
+      if (inside(x, y)) pixels[y * FIGURE_W + x] = FIRE_TIP;
     }
     f = { name: key, width: FIGURE_W, height: FIGURE_H, pixels };
     armed.set(key, f);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
-import { armedFigure } from '../src/art/figure';
+import { armedFigure, bodyFigure } from '../src/art/figure';
 import { parseSprite } from '../src/art/sprite';
 import { SPRITE_NAMES, SPRITE_ROWS } from '../src/art/sprites';
 import { createUiState } from '../src/input/uiState';
@@ -8,15 +8,19 @@ import { Effects } from '../src/render/effects';
 import { drawGame } from '../src/render/renderer';
 import { createMission, MISSIONS } from '../src/core/missions';
 
-const metal = (f: ReturnType<typeof armedFigure>) => f.pixels.filter((p) => p === '#d0d0d0' || p === '#ffffff').length;
+/** How many pixels the weapon stamp adds to the bare body. */
+const weaponPixels = (f: ReturnType<typeof armedFigure>, view: 'n' | 'ne' | 'e' | 'se' | 's') => {
+  const body = bodyFigure('squad', view).pixels;
+  return f.pixels.filter((p, i) => p !== body[i]).length;
+};
 
 describe('in-hand weapons', () => {
   it('draws every weapon in every view, in range, each different from the bare body and from each other', () => {
     for (const view of ['n', 'ne', 'e', 'se', 's'] as const) {
-      const sizes = (['pistol', 'smg', 'shotgun', 'rifle', 'sniper'] as const).map((w) => metal(armedFigure('squad', view, w)));
+      const sizes = (['pistol', 'smg', 'shotgun', 'rifle', 'sniper'] as const).map((w) => weaponPixels(armedFigure('squad', view, w), view));
       expect(new Set(sizes).size).toBeGreaterThanOrEqual(4);
-      expect(metal(armedFigure('squad', view, 'sniper'))).toBeGreaterThan(metal(armedFigure('squad', view, 'rifle')));
-      expect(metal(armedFigure('squad', view, 'smg'))).toBeLessThan(metal(armedFigure('squad', view, 'rifle')));
+      expect(weaponPixels(armedFigure('squad', view, 'sniper'), view)).toBeGreaterThan(weaponPixels(armedFigure('squad', view, 'rifle'), view));
+      expect(weaponPixels(armedFigure('squad', view, 'smg'), view)).toBeLessThan(weaponPixels(armedFigure('squad', view, 'rifle'), view));
     }
   });
 });

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
-  FIGURE_H, FIGURE_W, FIRE_TIP, METAL, RISE, TIP, WEAPON_AT, armedFigure, bodyFigure, figureMask, flipFigure, unitFigure,
+  FIGURE_H, FIGURE_W, FIRE_TIP, GUNMETAL, METAL, RISE, STOCK, TIP, WEAPON_AT, WEAPON_STAMPS, armedFigure, bodyFigure, figureMask, flipFigure, unitFigure,
   type FigureSide, type FigureView,
 } from '../src/art/figure';
 import type { Facing, WeaponId } from '../src/core/types';
 
 const VIEWS: FigureView[] = ['n', 'ne', 'e', 'se', 's'];
 const SIDES: FigureSide[] = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper', 'alvarez', 'brandt', 'chen', 'dubois'];
-const WEAPONS: WeaponId[] = ['rifle', 'pistol'];
+const WEAPONS: WeaponId[] = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper'];
+const WEAPON_COLOURS = [GUNMETAL, METAL, STOCK, TIP];
 const DIR: Record<FigureView, [number, number]> = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1] };
 
 /** The pixels a weapon added to a body, as {x, y, colour}. */
@@ -51,7 +52,7 @@ describe('figures', () => {
 });
 
 describe('the painted weapon', () => {
-  it('points the way each view faces, for both weapons and both sides', () => {
+  it('points the way each view faces, for every weapon and side', () => {
     for (const view of VIEWS) {
       expect([WEAPON_AT[view].dx, WEAPON_AT[view].dy]).toEqual(DIR[view]);
       for (const side of SIDES) for (const weapon of WEAPONS) {
@@ -74,15 +75,30 @@ describe('the painted weapon', () => {
     }
   });
 
-  it('uses only metal and tip colours, and stays inside the figure box', () => {
-    for (const view of VIEWS) for (const weapon of WEAPONS) {
-      for (const p of added('squad', view, weapon)) {
-        expect([METAL, TIP]).toContain(p.colour);
+  it('uses only the weapon colours, and stays inside the figure box', () => {
+    for (const side of SIDES) for (const view of VIEWS) for (const weapon of WEAPONS) {
+      for (const p of added(side, view, weapon)) {
+        expect(WEAPON_COLOURS).toContain(p.colour);
         expect(p.x).toBeGreaterThanOrEqual(0);
         expect(p.x).toBeLessThan(FIGURE_W);
         expect(p.y).toBeGreaterThanOrEqual(0);
         expect(p.y).toBeLessThan(FIGURE_H);
       }
+    }
+  });
+
+  it('has one muzzle per stamp, and the hand cell is part of the weapon', () => {
+    for (const weapon of WEAPONS) for (const view of VIEWS) {
+      const { rows, hand } = WEAPON_STAMPS[weapon][view];
+      expect(rows.join('').split('*').length - 1, `${weapon} ${view}`).toBe(1);
+      expect(rows[hand[1]][hand[0]], `${weapon} ${view}`).not.toBe('.');
+    }
+  });
+
+  it('gives the five weapons five different shapes in every view', () => {
+    for (const view of VIEWS) {
+      const shapes = WEAPONS.map((w) => JSON.stringify(added('squad', view, w)));
+      expect(new Set(shapes).size, view).toBe(WEAPONS.length);
     }
   });
 
@@ -156,21 +172,35 @@ describe('posed figures', () => {
   });
 
   it('a step keeps the whole weapon, even one that reaches down over the legs', () => {
-    for (const view of VIEWS) {
-      const stand = armedFigure('squad', view, 'sniper');
-      const step = armedFigure('squad', view, 'sniper', 'step0');
-      added('squad', view, 'sniper').forEach(({ x, y }) => expect(step.pixels[y * FIGURE_W + x]).toBe(stand.pixels[y * FIGURE_W + x]));
+    for (const view of VIEWS) for (const weapon of WEAPONS) {
+      const stand = armedFigure('squad', view, weapon);
+      const step = armedFigure('squad', view, weapon, 'step0');
+      added('squad', view, weapon).forEach(({ x, y }) => expect(step.pixels[y * FIGURE_W + x]).toBe(stand.pixels[y * FIGURE_W + x]));
     }
   });
 
   it('firing lights the muzzle and changes nothing but the weapon', () => {
-    for (const side of SIDES) for (const view of VIEWS) {
+    for (const side of SIDES) for (const view of VIEWS) for (const weapon of WEAPONS) {
       const body = bodyFigure(side, view);
-      const fire = armedFigure(side, view, 'rifle', 'fire');
+      const fire = armedFigure(side, view, weapon, 'fire');
       expect(fire.pixels).toContain(FIRE_TIP);
+      expect(fire.pixels).not.toContain(TIP);
       fire.pixels.forEach((p, i) => {
-        if (p !== body.pixels[i]) expect([METAL, FIRE_TIP]).toContain(p);
+        if (p !== body.pixels[i]) expect([GUNMETAL, METAL, STOCK, FIRE_TIP]).toContain(p);
       });
+    }
+  });
+
+  it('firing adds a flash one pixel past the muzzle where it fits, and none where it would leave the figure', () => {
+    for (const view of VIEWS) for (const weapon of WEAPONS) {
+      const tip = added('squad', view, weapon).find((p) => p.colour === TIP)!;
+      const fire = armedFigure('squad', view, weapon, 'fire');
+      const x = tip.x + WEAPON_AT[view].dx;
+      const y = tip.y + WEAPON_AT[view].dy;
+      const flashes = fire.pixels.filter((p) => p === FIRE_TIP).length;
+      const fits = x >= 0 && y >= 0 && x < FIGURE_W && y < FIGURE_H;
+      expect(flashes, `${weapon} ${view}`).toBe(fits ? 2 : 1);
+      if (fits) expect(fire.pixels[y * FIGURE_W + x]).toBe(FIRE_TIP);
     }
   });
 
