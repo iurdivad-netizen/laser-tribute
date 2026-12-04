@@ -219,6 +219,24 @@ describe('Effects.unitPose', () => {
     expect(fx.unitPose('p1', 2000)).toBe('stand');
   });
 
+  it('keeps alternating when the screen is drawn between two steps of a walk', () => {
+    const fx = new Effects();
+    const ctx = {} as CanvasRenderingContext2D;
+    fx.add([{ type: 'moved', unitId: 'p1', from: { x: 1, y: 1 }, to: { x: 2, y: 1 } }], 1000);
+    fx.draw(ctx, 1125); // the first step has ended and is dropped before the next one comes
+    fx.add([{ type: 'moved', unitId: 'p1', from: { x: 2, y: 1 }, to: { x: 3, y: 1 } }], 1130);
+    expect(fx.unitPose('p1', 1140)).toBe('step1');
+  });
+
+  it('fires over a step that is still under way', () => {
+    const fx = new Effects();
+    fx.add([
+      { type: 'moved', unitId: 'p1', from: { x: 1, y: 1 }, to: { x: 2, y: 1 } },
+      { type: 'shot', unitId: 'p1', targetId: 'e1', mode: 'snap', from: { x: 2, y: 1 }, impact: { x: 5, y: 1 }, hit: false, crit: false, damage: 0 },
+    ], 1000);
+    expect(fx.unitPose('p1', 1010)).toBe('fire');
+  });
+
   it('a lone step starts with the first leg', () => {
     const fx = new Effects();
     fx.add([{ type: 'moved', unitId: 'e1', from: { x: 1, y: 1 }, to: { x: 1, y: 2 } }], 1000);

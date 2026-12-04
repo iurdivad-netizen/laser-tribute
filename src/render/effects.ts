@@ -70,6 +70,8 @@ const TRAIL_ALPHA = 0.35;
 
 export class Effects {
   private list: Effect[] = [];
+  /** Each unit's last walking step: which leg it used and when it ended. */
+  private strides = new Map<string, { stride: 0 | 1; end: number }>();
   /** Set from the reduced-motion preference: no shake and no freeze. */
   reducedMotion = false;
   private trauma = 0;
@@ -143,17 +145,19 @@ export class Effects {
   add(events: GameEvent[], rawNow: number, ctx: AddContext = {}): void {
     // A step that follows another step of the same unit closely is part of a walk: it stays linear, so a walk is
     // one steady glide. A lone step (an enemy's, a reaction) eases out.
-    const lastStep = (unitId: string, start: number) =>
-      this.list.filter((e): e is Extract<Effect, { kind: 'move' }> => e.kind === 'move' && e.unitId === unitId && start - (e.start + e.dur) < 60).pop();
+    const walking = (unitId: string, start: number) =>
+      this.list.some((e) => e.kind === 'move' && e.unitId === unitId && start - (e.start + e.dur) < 60);
     events.forEach((e, i) => {
       const seen = ctx.seen?.[i] ?? true;
       const now = this.clock(rawNow);
       const hurt = (unitId: string) => (ctx.sideOf?.(unitId) === 'player' ? '#ff6b6b' : '#ffe14d');
       if (e.type === 'moved') {
-        const last = lastStep(e.unitId, now);
-        // the legs take turns along a walk; a lone step starts with the first
-        const stride = last ? ((1 - last.stride) as 0 | 1) : 0;
-        this.list.push({ kind: 'move', unitId: e.unitId, from: e.from, to: e.to, start: now, dur: STEP_MS, eased: !last, stride });
+        // the legs take turns along a walk; a lone step starts with the first. Kept apart from the list, which draw()
+        // empties of finished steps in the short gap between two steps of a walk.
+        const last = this.strides.get(e.unitId);
+        const stride = last && now - last.end < 60 ? ((1 - last.stride) as 0 | 1) : 0;
+        this.strides.set(e.unitId, { stride, end: now + STEP_MS });
+        this.list.push({ kind: 'move', unitId: e.unitId, from: e.from, to: e.to, start: now, dur: STEP_MS, eased: !walking(e.unitId, now), stride });
       } else if (e.type === 'shot') {
         if (seen) {
           if (e.hit && e.crit) this.impact(FEEL.crit, rawNow);
@@ -250,12 +254,10 @@ export class Effects {
   /** Which figure a unit shows: a step frame in the first half of each walking step, the firing pose while it shoots. */
   unitPose(unitId: string, rawNow: number): Pose {
     const now = this.clock(rawNow);
+    const live = (e: { unitId: string; start: number; dur: number }) => e.unitId === unitId && now >= e.start && now < e.start + e.dur;
+    if (this.list.some((e) => e.kind === 'fire' && live(e))) return 'fire';
     for (const e of this.list) {
-      if ((e.kind !== 'move' && e.kind !== 'fire') || e.unitId !== unitId) continue;
-      const p = (now - e.start) / e.dur;
-      if (p < 0 || p >= 1) continue;
-      if (e.kind === 'fire') return 'fire';
-      if (p < 0.5) return e.stride === 0 ? 'step0' : 'step1';
+      if (e.kind === 'move' && live(e) && now - e.start < e.dur / 2) return e.stride === 0 ? 'step0' : 'step1';
     }
     return 'stand';
   }
