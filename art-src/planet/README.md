@@ -48,7 +48,7 @@ text, no logos".
 
 | File | Shows | PixelLab job id |
 |---|---|---|
-| `view_outpost.png` | a corporate military outpost: watchtower, prefab command building, radio mast, crates, tent with a red flag, razor-wire fence (redone 2026-12-03, see below) | (not PixelLab) |
+| `view_outpost.png` | a corporate military outpost: blue prefab command building with lit windows, watchtower with a searchlight, radio mast, crates, chain-link fence (redone 2026-12-04, see below) | `b16255f2-1634-43a2-842f-b5ed3d212c14` |
 | `view_settlement.png` | a frontier village: prefab houses, water tower, windmill, fenced field | `bc9f4244-a133-4d9f-b974-b46f64b89033` |
 | `view_wild.png` | empty badlands: mesas, spires, dust flats, a second moon | `30efcc6f-ff5e-4360-8aff-e69079909681` |
 | `view_citadel.png` | a corporate fortress at night: walls, antenna tower, floodlights | `dccd0c47-dbc3-4828-8693-54bd9f5bd812` |
@@ -61,3 +61,12 @@ supply containers, canvas tent with a small red flag; buildings only, no vehicle
 lineless, muted browns and rust with a dim violet sky; no people, no text, no logos. Of six 768 x 512 results the one
 with the command building and watchtower filling the frame read best at panel size. It was centre-cropped to 116:80
 (x 13 to 755), scaled to 116 x 80 with Lanczos and reduced to a 64-colour octree palette PNG.
+
+On 2026-12-04 the outpost was redone with PixelLab so it matches the other three: the 2026-12-03 picture came from
+another generator and looked blurry and colder beside them. Same settings as the table (`create_image_pixen`, 116 x 80,
+side, lineless, medium detail), seed 1, used as downloaded. Prompt: wide side view of a small corporate military outpost
+on a dusty frontier plain at dusk: grey prefab command building with lit windows, steel watchtower with a searchlight,
+radio mast, chain-link fence, stacked supply crates, canvas tent with a small red flag. Gritty hand-painted pixel art,
+lineless, muted browns and rust with a dim violet sky, warm dusty ground. No people, no text, no logos. PixelLab drew
+the building blue and left out the tent. Rui picked it over seed 2 (job `43bf8f18-570e-4f04-ad02-76c864cf10e7`, white
+prefab with the tent and red flag).
