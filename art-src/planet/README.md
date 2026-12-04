@@ -90,7 +90,7 @@ Rui wants each region's place picture to match the terrain it sits on. A region 
 Regions per area: south 4 enemy + 1 wild + the landing site; west 2 enemy, 4 neutral, 3 wild; centre 2 enemy, 1 wild;
 east 4 enemy, 2 neutral, 1 wild; north 4 enemy. So 16 pictures are used: outpost and captured outpost in all 5 areas,
 settlement in west and east, wilds in south, west, centre and east. Terrain per area is in the backdrop prompt above.
-How they were made (2026-12-04, 14 of 16; `view_wild_centre` and `view_wild_east` still missing): Gemini (Rui's
+How they were made (2026-12-04, all 16; `view_wild_centre` and `view_wild_east` after the Gemini limit reset): Gemini (Rui's
 account) redrew the plain picture for each area. The plain `view_<kind>.png` was uploaded scaled up 6x (nearest
 neighbour) with a prompt to keep the same style, pixel size, framing, palette and buildings and change only the land
 (wilds: keep it empty and keep the second moon). Land per area: south cratered dusty flats with impact craters; west
@@ -103,6 +103,7 @@ rounded corners, centre-cropped to 116:80, Lanczos-scaled to 116 x 80 and saved 
 Tried and ruled out: Perchance without a base picture (cold blue-violet, the bunker a small dark blob at 116 x 80).
 Gemini notes: prompts about scrap often failed once and worked on "Try again"; after about 10 pictures a long chat kept
 failing and a new chat with a shorter prompt worked; the daily image limit was reached after about 15 pictures.
+`view_wild_east` failed twice with the scrap prompt; a new chat with "rust-red rocky wasteland with a few rusted metal
+beams" worked (it shows one moon, like the plain picture at that size).
 
-Size budget: the 250 KB test in `tests/planetart-assets.test.ts` passes with these 14; the last two at about 5 KB each
-fit too.
+Size budget: the 250 KB test in `tests/planetart-assets.test.ts` passes with all 16 (4 to 6 KB each).
