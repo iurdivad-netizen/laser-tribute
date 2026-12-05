@@ -21,11 +21,11 @@ export const FAR = 3000;
 const BEHIND = '#141213';
 /** Each picture's own colours along its top and bottom edge (red, green, blue), carried on above and below it. */
 const EDGES: Record<TitleArtId, { sky: string; ground: string }> = {
-  title_backdrop: { sky: '51,40,32', ground: '45,26,18' },
+  title_backdrop: { sky: '50,38,30', ground: '39,20,15' },
   story_camp: { sky: '27,28,39', ground: '24,16,17' },
-  story_memorial: { sky: '55,44,42', ground: '46,34,29' },
-  story_victory: { sky: '73,62,64', ground: '26,17,10' },
-  story_defeat: { sky: '18,20,25', ground: '42,38,35' },
+  story_memorial: { sky: '52,41,38', ground: '42,31,28' },
+  story_victory: { sky: '72,61,61', ground: '26,16,9' },
+  story_defeat: { sky: '16,18,22', ground: '40,35,34' },
   equipment_backdrop: { sky: '13,16,15', ground: '33,33,25' },
   base_lab: { sky: '30,29,23', ground: '27,26,20' },
   base_barracks: { sky: '26,21,15', ground: '38,31,22' },

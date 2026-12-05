@@ -44,7 +44,23 @@ Every prompt starts "wide side view of", names `gritty hand-painted pixel art, l
 - victory: the liberated colony at sunrise, a blue banner, the broken corporate fortress on the horizon
 - defeat: the overrun camp at night, burning tents and smoke, blue helmets in the dirt, the fortress floodlights
 
-Known flaws, kept: the memorial gravestones carry made-up lettering, and the fortress came out castle-like.
+The memorial gravestones carried made-up lettering and the victory and defeat fortresses came out castle-like; Gemini
+fixed all three on 2026-12-05 (below), and the title backdrop's castle-like fortress the same day.
+
+### Gemini fixes (2026-12-05)
+
+Each painting was scaled up 2x (nearest neighbour), uploaded to Gemini and edited with one instruction that kept the
+framing, colours, lighting and style and changed one thing:
+
+- `story_memorial.png`: both gravestones plain stone, no lettering. Gemini also moved the scene a little.
+- `story_defeat.png`: the castle replaced by flat-roofed concrete bunkers with an antenna tower; the two floodlights kept.
+- `story_victory.png`: the castle replaced by a broken concrete base with a damaged antenna and thin smoke.
+- `title_backdrop.png`: the castle replaced by a dark concrete base (flat bunkers, a domed command block with a lit
+  gate, the antenna and floodlights kept). Its `EDGES` entry was updated too.
+
+Claude captured each from Gemini's full-size image view in Chrome (1104 x 689, a screen capture, not a download),
+cropped it to 16:10, scaled it to 640 x 400 (Lanczos) and saved a 256-colour octree palette PNG (34 to 65 KB). The
+`EDGES` colours of the three are the mean of each picture's top and bottom rows, as before.
 
 A scene screen draws its painting `SCENE_LIFT` pixels higher, because its text box covers the lower part. Edge colours
 for each painting are in `EDGES` in `src/screens/titleart.ts`.
