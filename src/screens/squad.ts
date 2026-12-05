@@ -6,6 +6,7 @@ import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
 import type { Art } from '../art/planetimages';
 import { NAME_W } from './baseinfo';
+import { faceImage } from './faces';
 import { drawShadedBackdrop, type TitleArtId } from './titleart';
 
 /** The squad step: the barracks as a list (up to 12 beds), tap the ready soldiers you want, then START. */
@@ -53,7 +54,11 @@ export function drawSquad(ctx: CanvasRenderingContext2D, w: World, picked: strin
     const on = picked.includes(s.name);
     drawFrame(ctx, r.x, r.y, r.w, r.h, !ready ? 'disabled' : on ? 'hover' : 'raised');
     const rank = rankShort(rankFor(s.kills + s.trained).name).toUpperCase();
-    drawText(ctx, clipText(`${on ? '> ' : '  '}${s.name.toUpperCase()} ${rank}`, 220), r.x + 8, r.y + 6, ready ? UI.text : UI.disabledText, 'left');
+    // a small face like the training list's, with the name moved right to make room
+    const face = faceImage(s.name, true);
+    if (face) ctx.drawImage(face, r.x + 3, r.y + 2, 16, 16);
+    const indent = face ? 26 : 8;
+    drawText(ctx, clipText(`${on ? '> ' : '  '}${s.name.toUpperCase()} ${rank}`, 228 - indent), r.x + indent, r.y + 6, ready ? UI.text : UI.disabledText, 'left');
     const detail = ready ? `K${s.kills}` : `${s.status.toUpperCase()} ${s.daysLeft}D`;
     drawText(ctx, clipText(detail, 200), r.x + r.w - 8, r.y + 6, ready ? UI.dim : UI.disabledText, 'right');
   });
