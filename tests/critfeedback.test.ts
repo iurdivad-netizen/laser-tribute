@@ -16,21 +16,21 @@ const shot = (crit: boolean, hit = true): GameEvent => ({
 });
 
 describe('crit effects and sound', () => {
-  it('a critical hit draws a double-size spark and a yellow flash on the target tile', () => {
+  it('a critical hit draws the big crit burst on the target instead of the plain hit spark', () => {
     const fx = new Effects();
     fx.reducedMotion = true; // no hit-stop: this test is about where the effects are drawn
     fx.add([shot(true)], 1000);
-    const frames = fx.frames(1150);
-    expect(frames.some((f) => f.type === 'sprite' && f.name === 'spark' && f.scale === 2)).toBe(true);
-    expect(frames.some((f) => f.type === 'rect' && f.x === 48 && f.y === 16 && f.color === '255,225,77')).toBe(true);
+    const keys = fx.frames(1150).flatMap((f) => (f.type === 'fx' ? [f.key] : []));
+    expect(keys).toContain('crit_e');
+    expect(keys).not.toContain('hit_e');
   });
 
-  it('a normal hit has neither', () => {
+  it('a normal hit has no crit burst', () => {
     const normal = new Effects();
     normal.add([shot(false)], 1000);
-    const frames = normal.frames(1150);
-    expect(frames.some((f) => f.type === 'sprite' && f.scale === 2)).toBe(false);
-    expect(frames.some((f) => f.type === 'rect' && f.color === '255,225,77')).toBe(false);
+    const keys = normal.frames(1150).flatMap((f) => (f.type === 'fx' ? [f.key] : []));
+    expect(keys).toContain('hit_e');
+    expect(keys).not.toContain('crit_e');
   });
 
   it('a crit adds the crit sound to the shot and thud when audible, and nothing when it is not', () => {

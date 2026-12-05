@@ -11,27 +11,43 @@ describe('shot effects', () => {
     from: { x: 2, y: 3 }, impact: { x: 6, y: 3 },
   });
 
-  it('a shot flashes at the muzzle, half a tile out towards the target, in two frames', () => {
+  type Fx = { key: string; frame: number; x: number; y: number; flip: boolean; alpha: number };
+  const fxs = (fx: Effects, now: number) => fx.frames(now).filter((d) => d.type === 'fx') as Fx[];
+
+  it('a shot flashes at the muzzle, a little out from the chest towards the target, and plays its frames', () => {
     const fx = new Effects();
     fx.add([shot(true)], 0);
-    const first = sprites(fx, 10)[0] as { name: string; x: number; y: number };
-    expect(first.name).toBe('flash_0');
-    expect(first).toMatchObject({ x: 2 * T + 8, y: 3 * T - 8 });
-    expect(names(fx, 70)).toContain('flash_1');
-    expect(names(fx, 200)).not.toContain('flash_0');
-    expect(names(fx, 200)).not.toContain('flash_1');
+    const first = fxs(fx, 10).find((d) => d.key.startsWith('muzzle'))!;
+    expect(first).toMatchObject({ key: 'muzzle_e', frame: 0, x: 2 * T + 8 + 6, y: 3 * T, flip: false });
+    expect(fxs(fx, 150).find((d) => d.key === 'muzzle_e')!.frame).toBeGreaterThan(0);
+    expect(fxs(fx, 1000)).toEqual([]);
   });
 
-  it('a hit shows a spark on the target that fades; a miss shows none', () => {
-    const hit = new Effects();
-    hit.add([shot(true)], 0);
-    const spark = sprites(hit, 100).find((d) => (d as { name: string }).name === 'spark') as { x: number; y: number; alpha: number };
-    expect(spark).toMatchObject({ x: 6 * T, y: 3 * T - 8 });
-    expect(spark.alpha).toBeGreaterThan(0);
-    expect(spark.alpha).toBeLessThanOrEqual(1);
-    const miss = new Effects();
-    miss.add([shot(false)], 0);
-    expect(names(miss, 100)).not.toContain('spark');
+  it('the muzzle flash turns with the shot, and a shot to the west mirrors it', () => {
+    const at = (from: { x: number; y: number }, impact: { x: number; y: number }) => {
+      const fx = new Effects();
+      fx.add([{ ...shot(true), from, impact }], 0);
+      return fxs(fx, 10).find((d) => d.key.startsWith('muzzle'))!;
+    };
+    expect(at({ x: 5, y: 5 }, { x: 5, y: 1 })).toMatchObject({ key: 'muzzle_n', flip: false });
+    expect(at({ x: 5, y: 5 }, { x: 5, y: 9 })).toMatchObject({ key: 'muzzle_s' });
+    expect(at({ x: 5, y: 5 }, { x: 8, y: 8 })).toMatchObject({ key: 'muzzle_se', flip: false });
+    expect(at({ x: 5, y: 5 }, { x: 1, y: 1 })).toMatchObject({ key: 'muzzle_ne', flip: true });
+    expect(at({ x: 5, y: 5 }, { x: 1, y: 5 })).toMatchObject({ key: 'muzzle_e', flip: true });
+  });
+
+  it('a hit sparks on the target, a miss chips where it lands, as the streak arrives, then fade', () => {
+    const play = (hit: boolean) => {
+      const fx = new Effects();
+      fx.add([shot(hit)], 0);
+      return fx;
+    };
+    const hit = play(true);
+    expect(fxs(hit, 50).some((d) => d.key === 'hit_e')).toBe(false); // the streak is still flying
+    expect(fxs(hit, 110).find((d) => d.key === 'hit_e')).toMatchObject({ x: 6 * T + 8, y: 3 * T, alpha: 1 });
+    expect(fxs(hit, 360).find((d) => d.key === 'hit_e')!.alpha).toBeLessThan(1);
+    const miss = play(false);
+    expect(fxs(miss, 110).map((d) => d.key)).toEqual(['muzzle_e', 'miss_e']);
   });
 
   type Line = { from: { x: number; y: number }; to: { x: number; y: number }; alpha: number };

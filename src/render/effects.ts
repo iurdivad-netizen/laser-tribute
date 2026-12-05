@@ -5,6 +5,8 @@ import type { SpriteName } from '../art/sprites';
 import { CONFIG } from '../core/config';
 import { defaultFont, drawText } from '../ui/text';
 import type { GameEvent, Pos } from '../core/types';
+import { drawFireFx, fireFxDuration, fireFxKey, type FireFx, type FireFxKey } from './firefx';
+import { FIRE_FX_MS_PER_FRAME } from '../art/firefx.generated';
 
 const T = CONFIG.tileSize;
 
@@ -15,14 +17,16 @@ type Effect =
   | { kind: 'text'; text: string; px: Pos; colour: string; scale: number; start: number; dur: number }
   | { kind: 'shot'; from: Pos; to: Pos; hit: boolean; start: number; dur: number }
   | { kind: 'flash'; at: Pos; color: string; start: number; dur: number }
-  | { kind: 'sprite'; frames: SpriteName[]; px: Pos; scale: number; fade: boolean; start: number; dur: number };
+  | { kind: 'sprite'; frames: SpriteName[]; px: Pos; scale: number; fade: boolean; start: number; dur: number }
+  | { kind: 'fx'; key: FireFxKey; px: Pos; flip: boolean; start: number; dur: number };
 
 /** What to draw for the effects alive at one moment (pure, so it can be tested). */
 export type EffectDraw =
   | { type: 'sprite'; name: SpriteName; x: number; y: number; scale: number; alpha: number }
   | { type: 'line'; from: Pos; to: Pos; hit: boolean; alpha: number }
   | { type: 'rect'; x: number; y: number; w: number; h: number; color: string; alpha: number }
-  | { type: 'text'; text: string; x: number; y: number; colour: string; scale: number; alpha: number };
+  | { type: 'text'; text: string; x: number; y: number; colour: string; scale: number; alpha: number }
+  | { type: 'fx'; key: FireFxKey; frame: number; x: number; y: number; flip: boolean; alpha: number };
 
 /** Who made or took an event, so the effects can colour numbers and leave out what the player cannot see. */
 export interface AddContext {
@@ -65,6 +69,8 @@ const SHOT_MS = 180;
 /** When the streak reaches the target, so the hit spark shows as it lands. */
 const LANDS_MS = Math.round(SHOT_FLIGHT * SHOT_MS);
 const STREAK_PX = 10;
+/** How far out from the shooter's chest the muzzle flash sits, in pixels. */
+const MUZZLE_OUT = 6;
 /** How bright the trail the streak leaves is at first; it fades over the rest of the shot. */
 const TRAIL_ALPHA = 0.35;
 
@@ -132,6 +138,11 @@ export class Effects {
     this.list.push({ kind: 'sprite', frames, px, scale: opts.scale ?? 1, fade: opts.fade ?? false, start, dur });
   }
 
+  private fx(fx: FireFx, px: Pos, from: Pos, to: Pos, start: number): void {
+    const { key, flip } = fireFxKey(fx, from, to);
+    this.list.push({ kind: 'fx', key, px, flip, start, dur: fireFxDuration(key) });
+  }
+
   private float(text: string, at: Pos, colour: string, now: number, scale = 1): void {
     this.list.push({ kind: 'text', text, px: { x: at.x * T + T / 2, y: at.y * T - AIM_RAISE - 6 }, colour, scale, start: now, dur: FLOAT_MS });
   }
@@ -168,17 +179,13 @@ export class Effects {
         this.kick(e.unitId, -dir.x * RECOIL_PX, -dir.y * RECOIL_PX, now, FIRE_MS); // the shooter's gun kicks back
         this.list.push({ kind: 'fire', unitId: e.unitId, start: now, dur: FIRE_MS });
         if (e.hit) this.kick(e.targetId, dir.x * STAGGER_PX, dir.y * STAGGER_PX, now + 60, 170); // the target rocks away
-        const muzzle = tilePx(e.from);
-        this.sprite(['flash_0', 'flash_1'], { x: muzzle.x + dir.x * 8, y: muzzle.y + dir.y * 8 - AIM_RAISE }, now, 90);
-        if (e.hit) {
-          const at = tilePx(e.impact);
-          this.sprite(['spark'], { x: at.x, y: at.y - AIM_RAISE }, now + LANDS_MS, 220, { fade: true });
-        }
-        if (e.hit && e.crit) {
-          const t = tilePx(e.impact);
-          this.sprite(['spark'], { x: t.x - 8, y: t.y - 8 - AIM_RAISE }, now + LANDS_MS, 300, { scale: 2, fade: true });
-          this.list.push({ kind: 'flash', at: e.impact, color: '255,225,77', start: now + LANDS_MS, dur: 300 });
-        }
+        // pixelfx flashes: at the muzzle, a little out from the chest towards the target, and where the shot lands
+        const from = aimPoint(e.from);
+        const to = aimPoint(e.impact);
+        const reach = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+        const muzzle = { x: from.x + ((to.x - from.x) / reach) * MUZZLE_OUT, y: from.y + ((to.y - from.y) / reach) * MUZZLE_OUT };
+        this.fx('muzzle', muzzle, from, to, now);
+        this.fx(!e.hit ? 'miss' : e.crit ? 'crit' : 'hit', to, from, to, now + LANDS_MS);
       } else if (e.type === 'stab') {
         if (seen) {
           if (e.hit) this.impact(FEEL.stab, rawNow);
@@ -286,6 +293,10 @@ export class Effects {
         });
       } else if (e.kind === 'flash') {
         out.push({ type: 'rect', x: e.at.x * T, y: e.at.y * T, w: T, h: T, color: e.color, alpha: 1 - p });
+      } else if (e.kind === 'fx') {
+        // the sheet's own frames at their own rate, fading over the last third, where it was cut short
+        const frame = Math.min(Math.floor((now - e.start) / FIRE_FX_MS_PER_FRAME), Math.round(e.dur / FIRE_FX_MS_PER_FRAME) - 1);
+        out.push({ type: 'fx', key: e.key, frame, x: e.px.x, y: e.px.y, flip: e.flip, alpha: p < 0.67 ? 1 : (1 - p) / 0.33 });
       } else if (e.kind === 'sprite') {
         out.push({
           type: 'sprite',
@@ -321,6 +332,8 @@ export class Effects {
         drawText(ctx, d.text, Math.round(d.x), Math.round(d.y), '#000', 'center', defaultFont, d.scale); // outline, then the colour
         drawText(ctx, d.text, Math.round(d.x) - 1, Math.round(d.y) - 1, d.colour, 'center', defaultFont, d.scale);
         ctx.globalAlpha = 1;
+      } else if (d.type === 'fx') {
+        drawFireFx(ctx, d.key, d.frame, d.x, d.y, d.flip, d.alpha);
       } else if (art) {
         ctx.globalAlpha = d.alpha;
         art.draw(ctx, d.name, d.x, d.y, { scale: d.scale });
