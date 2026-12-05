@@ -187,7 +187,7 @@ const DRAW = {
   comic_takeoff: takeoff,
   comic_flight: flight,
   ...Object.fromEntries(Object.entries(ARRIVALS).map(([area, at]) => [`comic_arrival_${area}`, () => arrival(at)])),
-  comic_deploy: deploy,
+  ...Object.fromEntries(Object.keys(ARRIVALS).map((area) => [`comic_deploy_${area}`, deploy])),
 };
 
 function known(name) {

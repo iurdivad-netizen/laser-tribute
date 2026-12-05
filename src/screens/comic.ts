@@ -18,11 +18,11 @@ export const AREA_REGIONS: Record<PlanetArea, readonly number[]> = {
   north: [18, 22, 23, 24, 25],
 };
 
-export type ComicArtId = 'comic_run' | 'comic_takeoff' | 'comic_flight' | `comic_arrival_${PlanetArea}` | 'comic_deploy';
+export type ComicArtId = 'comic_run' | 'comic_takeoff' | 'comic_flight' | `comic_arrival_${PlanetArea}` | `comic_deploy_${PlanetArea}`;
 export const COMIC_ART_IDS: readonly ComicArtId[] = [
   'comic_run', 'comic_takeoff', 'comic_flight',
   'comic_arrival_south', 'comic_arrival_west', 'comic_arrival_centre', 'comic_arrival_east', 'comic_arrival_north',
-  'comic_deploy',
+  'comic_deploy_south', 'comic_deploy_west', 'comic_deploy_centre', 'comic_deploy_east', 'comic_deploy_north',
 ];
 
 export const PANEL_COUNT = 5;
@@ -58,7 +58,7 @@ export const COMIC = {
 
 /** The picture of panel `i` (0 to 4). */
 function panelArt(i: number, area: PlanetArea): ComicArtId {
-  return (['comic_run', 'comic_takeoff', 'comic_flight', `comic_arrival_${area}`, 'comic_deploy'] as const)[i];
+  return (['comic_run', 'comic_takeoff', 'comic_flight', `comic_arrival_${area}`, `comic_deploy_${area}`] as const)[i];
 }
 
 export function comicHit(px: number, py: number, slop = 0): 'skip' | 'next' {
