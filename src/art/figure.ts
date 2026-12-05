@@ -69,9 +69,9 @@ export const WEAPON_STAMPS: Record<WeaponId, Record<FigureView, WeaponStamp>> = 
   },
   smg: {
     n: { rows: ['*.', 'm.', 'dd', 'dd', 'd.', 's.'], hand: [0, 4] },
-    ne: { rows: ['....*.', '...m..', '..d...', '.d.d..', 'd...d.'], hand: [1, 3] },
+    ne: { rows: ['....*', '...m.', '..dd.', '.dd..', '..d..', '..d..'], hand: [1, 3] },
     e: { rows: ['ddddmm*', '..d.d..', '....d..'], hand: [2, 1] },
-    se: { rows: ['d.....', '.d....', '..d...', '.d.m..', 'd...*.'], hand: [1, 1] },
+    se: { rows: ['.dd...', '..dd..', '..d.m.', '..d..*'], hand: [1, 0] },
     s: { rows: ['.s', '.d', 'dd', 'dm', '.*'], hand: [1, 1] },
   },
   shotgun: {
