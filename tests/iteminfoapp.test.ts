@@ -163,10 +163,35 @@ describe('the item card on the equipment screen', () => {
     expect(s.app.screen).toBe('equipment');
   });
 
-  it('the tutorial and campaign equipment screens have no ? buttons', () => {
-    const s = setup();
-    s.app.screen = 'equipment' as never;
-    expect(s.texts()).not.toContain('?');
+  it.each(['tutorial', 'campaign'] as const)('the %s equipment screen draws the ? buttons too, and its card shows the base price', (mode) => {
+    const storage = memory();
+    let t = 0;
+    const app = new App({
+      clock: () => t, newSeed: () => 5,
+      store: new SaveStore(storage, 3), campaignStore: new SaveStore(storage, CAMPAIGN_LENGTH, 'campaign'),
+      storyStore: new StoryStore(storage), last: new LastMode(storage),
+      createMission: () => makeState(corridorRows('PPPP.')), scenes: false,
+    });
+    const click = (p: { x: number; y: number }) => { t += 500; app.click(p); };
+    const texts = (): string[] => {
+      const out: string[] = [];
+      const stop = onText((r) => out.push(r.text));
+      app.draw(new Proxy({}, { get: () => () => undefined, set: () => true }) as unknown as CanvasRenderingContext2D, 0);
+      stop();
+      return out;
+    };
+    const priv = app as unknown as { cardItem: unknown; loadout: Parameters<typeof equipmentInfoRects>[0] };
+    click(mid(TITLE[mode]));
+    expect(app.screen).toBe('equipment');
+    expect(texts().filter((x) => x === '?').length).toBeGreaterThanOrEqual(3 * 4);
+    click(mid(equipmentInfoRects(priv.loadout).find((x) => x.kind === 'weapon')!));
+    expect(priv.cardItem).toEqual({ kind: 'weapon', id: priv.loadout[0].weapon });
+    expect(texts()).toContain('PRICE');
+    expect(texts()).not.toContain('MARKET');
+    t += 500;
+    app.key('Escape');
+    expect(priv.cardItem).toBeNull();
+    expect(app.screen).toBe('equipment');
   });
 });
 
