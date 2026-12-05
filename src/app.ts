@@ -1120,19 +1120,16 @@ export class App {
         return;
       }
       case 'equipment': {
-        const fight = this.story !== null && this.pendingSpec !== null;
-        if (fight && this.closeInfo()) {
+        if (this.closeInfo()) {
           this.lock(); // the second click of a double-click on BACK must not press START under it
           return;
         }
-        if (fight) {
-          const item = equipmentInfoHit(mp.x, mp.y, this.loadout, pointer === 'touch' ? 3 : 0);
-          if (item) {
-            this.cardItem = item;
-            this.lock(); // the second click of a double-click must not close the card it just opened
-            this.sound.play('click', 0.9);
-            return;
-          }
+        const item = equipmentInfoHit(mp.x, mp.y, this.loadout, pointer === 'touch' ? 3 : 0);
+        if (item) {
+          this.cardItem = item;
+          this.lock(); // the second click of a double-click must not close the card it just opened
+          this.sound.play('click', 0.9);
+          return;
         }
         if (this.story && this.pendingSpec && storyEquipmentBackHit(mp.x, mp.y, pointer === 'touch' ? TOUCH_SLOP : 0)) {
           this.backToSquad();
@@ -1283,6 +1280,10 @@ export class App {
         }
         if (k === 'Escape' && this.story && this.pendingSpec) {
           if (!repeat && !this.locked() && !this.closeInfo()) this.backToSquad(); // a held key must not close a card and then leave
+          return true;
+        }
+        if (k === 'Escape' && this.cardItem !== null) {
+          if (!repeat) this.closeInfo(); // outside the story Escape only closes the card
           return true;
         }
         return false;
@@ -1462,6 +1463,7 @@ export class App {
       soldiers: c.roster.map((r) => ({ ...r, rank: rankFor(r.kills).name })),
       stash: c.stash,
       level: levelOf(c),
+      infoButtons: true,
     };
   }
 
@@ -1534,7 +1536,7 @@ export class App {
       this.inMenuSpace(ctx, () => {
         drawEquipment(ctx, this.loadout, this.hover, this.equipmentView(), this.titleArt, (ref) => this.itemPicture(ref));
         if (this.story && this.pendingSpec) drawButton(ctx, STORY_EQUIPMENT_BACK, 'BACK (Esc)', 'raised');
-        if (this.story && this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, this.story), this.itemPicture(this.cardItem));
+        if (this.cardItem) drawItemCard(ctx, itemCard(this.cardItem, this.story), this.itemPicture(this.cardItem)); // no story: the card shows the base price
       });
       return;
     }
