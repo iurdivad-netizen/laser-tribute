@@ -7,7 +7,7 @@ import { DEFAULT_LAYOUT } from '../src/render/panel';
 import { CARD, NAME_W, drawSoldierCard } from '../src/screens/baseinfo';
 import { PANEL, drawPanel, panelAction, panelHit, panelRows } from '../src/screens/basepanels';
 import { faceImage } from '../src/screens/faces';
-import { SQUAD } from '../src/screens/squad';
+import { SQUAD, drawSquad } from '../src/screens/squad';
 import { computeLayout, type Layout } from '../src/ui/layout';
 import { onText, type TextRun } from '../src/ui/text';
 import { corridorRows, fakeDocument, makeState, unit } from './helpers';
@@ -90,6 +90,22 @@ describe('the training list', () => {
     const { text, images } = record((ctx) => drawPanel(ctx, 'training', w, null, 0, ''));
     expect(images.map((i) => i.image)).toEqual(w.soldiers.map((s) => faceImage(s.name, true)));
     expect(text.find((t) => t.text === 'ALVAREZ RKE')!.x).toBe(PANEL.rows[0].x + 26);
+  });
+});
+
+describe('the squad list', () => {
+  it('draws a small face on every row, left of the name and clear of it', () => {
+    vi.stubGlobal('document', fakeDocument());
+    const w = newWorld(1, 'calm');
+    const { text, images } = record((ctx) => drawSquad(ctx, w, ['Alvarez']));
+    expect(images.map((i) => i.image)).toEqual(w.soldiers.map((s) => faceImage(s.name, true)));
+    w.soldiers.forEach((s, i) => {
+      const face = images[i].box;
+      const label = text.find((t) => t.text.trim().startsWith(s.name.toUpperCase()) || t.text.startsWith(`> ${s.name.toUpperCase()}`))!;
+      expect(within(face, SQUAD.rows[i])).toBe(true);
+      expect(overlap(face, textBox(label))).toBe(false);
+      expect(label.x).toBe(SQUAD.rows[i].x + 26);
+    });
   });
 });
 
