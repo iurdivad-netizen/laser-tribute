@@ -1,18 +1,30 @@
-import { FIRE_FX_DATA, FIRE_FX_MS_PER_FRAME } from '../art/firefx.generated';
+import { FIRE_FX_DATA } from '../art/firefx.generated';
 import { createArt } from '../art/planetimages';
 import type { Pos } from '../core/types';
 
-/** The firing effects rendered from pixelfx (scripts/bake-fire-fx.mjs): the muzzle flash, a hit, a miss and a crit. */
-export type FireFx = 'muzzle' | 'hit' | 'miss' | 'crit';
+/**
+ * The battle effects rendered from pixelfx (scripts/bake-fire-fx.mjs): a shot's muzzle flash, hit, miss and crit; the
+ * grenade blasts (frag, incendiary, flashbang, the smoke grenade's pop); and `burning`, the loop on a burning tile.
+ */
+export type FireFx = 'muzzle' | 'hit' | 'miss' | 'crit' | 'frag' | 'incendiary' | 'flashbang' | 'smokepop' | 'burning';
 /** Which way a baked sheet faces; west-facing shots draw an east-facing sheet mirrored. */
 export type FireFxHeading = 'e' | 'se' | 's' | 'ne' | 'n';
-export type FireFxKey = 'muzzle_e' | 'muzzle_se' | 'muzzle_s' | 'muzzle_ne' | 'muzzle_n' | 'hit_e' | 'miss_e' | 'crit_e';
+export type FireFxKey =
+  | 'muzzle_e' | 'muzzle_se' | 'muzzle_s' | 'muzzle_ne' | 'muzzle_n' | 'hit_e' | 'miss_e' | 'crit_e'
+  | 'frag_e' | 'incendiary_e' | 'flashbang_e' | 'smokepop_e' | 'burning_e';
 
-/** One sheet: `frames` frames of `w` x `h` side by side; (ax, ay) is where the effect happens inside a frame. */
-export interface FireFxSheet { w: number; h: number; frames: number; ax: number; ay: number; uri: string }
+/** One sheet: `frames` frames of `w` x `h` side by side, `ms` each; (ax, ay) is where the effect happens inside a frame. */
+export interface FireFxSheet { w: number; h: number; frames: number; ms: number; ax: number; ay: number; uri: string }
 
 /** How long an effect plays, in ms. */
-export const fireFxDuration = (key: FireFxKey): number => FIRE_FX_DATA[key].frames * FIRE_FX_MS_PER_FRAME;
+export const fireFxDuration = (key: FireFxKey): number => FIRE_FX_DATA[key].frames * FIRE_FX_DATA[key].ms;
+
+/** The frame of an effect `elapsed` ms after it started: it stops on its last frame, or a loop starts over. */
+export function fireFxFrame(key: FireFxKey, elapsed: number, loop = false): number {
+  const s = FIRE_FX_DATA[key];
+  const i = Math.max(0, Math.floor(elapsed / s.ms));
+  return loop ? i % s.frames : Math.min(i, s.frames - 1);
+}
 
 /**
  * The sheet for an effect along a shot from `from` to `to` (pixels), and whether to mirror it. Only the muzzle flash
@@ -34,6 +46,9 @@ const art = createArt<FireFxKey>(
   () => undefined, // the effects keep the battle redrawing while they play
 );
 const sheetImage = (key: FireFxKey) => art.image(key);
+
+/** Whether a sheet has decoded, so a caller can draw its own fallback until it has. */
+export const fireFxReady = (key: FireFxKey): boolean => sheetImage(key) !== null;
 
 /** Draws frame `frame` of an effect with its point at (x, y), mirrored if `flip`. Draws nothing until the sheet has decoded. */
 export function drawFireFx(ctx: CanvasRenderingContext2D, key: FireFxKey, frame: number, x: number, y: number, flip: boolean, alpha: number): void {

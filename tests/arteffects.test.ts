@@ -104,27 +104,18 @@ describe('stab, death, grenade and reload effects', () => {
     expect(fx.frames(5000)).toEqual([]);
   });
 
-  it('a grenade is a five-frame explosion, three tiles wide at 1:1 pixels, centred on the blast', () => {
-    const fx = new Effects();
-    fx.add([{ type: 'grenade', kind: 'frag', hazards: [], stunned: [], unitId: 'p1', at: { x: 10, y: 5 }, hits: [], doorsDestroyed: [] }], 0);
-    const seen = new Set<string>();
-    for (let t = 0; t < 700; t += 10) {
-      for (const d of sprites(fx, t)) {
-        const s = d as { name: string; x: number; y: number; scale: number };
-        seen.add(s.name);
-        expect(s).toMatchObject({ x: 9 * T, y: 4 * T, scale: 1 });
-      }
-    }
-    expect([...seen].sort()).toEqual(['boom_0', 'boom_1', 'boom_2', 'boom_3', 'boom_4']);
-    expect(fx.frames(5000)).toEqual([]);
-  });
+  type Fx = { key: string; frame: number; x: number; y: number; flip: boolean };
+  const blasts = (fx: Effects, now: number) => fx.frames(now).filter((d) => d.type === 'fx') as Fx[];
 
-  it('a smoke grenade bursts into a puff, and a flashbang into a bang, both three tiles wide at 1:1 pixels', () => {
-    for (const [kind, name] of [['smoke', 'puff'], ['flash', 'bang']] as const) {
+  it('each grenade blows with its own pixelfx blast on the middle of the tile it lands on, played through once', () => {
+    for (const [kind, key] of [['frag', 'frag_e'], ['incendiary', 'incendiary_e'], ['flash', 'flashbang_e'], ['smoke', 'smokepop_e']] as const) {
       const fx = new Effects();
       fx.reducedMotion = true;
       fx.add([{ type: 'grenade', kind, hazards: [], stunned: [], unitId: 'p1', at: { x: 10, y: 5 }, hits: [], doorsDestroyed: [] }], 0);
-      expect(sprites(fx, 50).find((d) => (d as { name: string }).name === name), kind).toMatchObject({ x: 9 * T, y: 4 * T, scale: 1 });
+      expect(blasts(fx, 10), kind).toEqual([{ type: 'fx', key, frame: 0, x: 10 * T + 8, y: 5 * T + 8, flip: false, alpha: 1 }]);
+      expect(blasts(fx, 300)[0].frame, kind).toBeGreaterThan(0);
+      expect(sprites(fx, 50), kind).toEqual([]); // the old code-made boom, bang and puff are gone
+      expect(fx.frames(5000), kind).toEqual([]);
     }
   });
 
@@ -152,7 +143,7 @@ describe('stab, death, grenade and reload effects', () => {
 describe('drawing the frames', () => {
   it('stamps sprites through the atlas with their scale and resets the alpha afterwards', () => {
     const fx = new Effects();
-    fx.add([{ type: 'grenade', kind: 'frag', hazards: [], stunned: [], unitId: 'p1', at: { x: 3, y: 3 }, hits: [], doorsDestroyed: [] }], 0);
+    fx.add([{ type: 'stab', unitId: 'p1', targetId: 'e1', hit: false, damage: 0, from: { x: 1, y: 1 }, at: { x: 2, y: 1 } }], 0);
     const drawn: unknown[][] = [];
     const art = { draw: (...a: unknown[]) => { drawn.push(a); return true; } };
     const alphas: number[] = [];
@@ -163,7 +154,7 @@ describe('drawing the frames', () => {
     } as unknown as CanvasRenderingContext2D;
     fx.draw(ctx, 50, art as never);
     expect(drawn).toHaveLength(1);
-    expect(drawn[0][1]).toBe('boom_0');
+    expect(drawn[0][1]).toBe('slash_0');
     expect(drawn[0][4]).toEqual({ scale: 1 });
     expect(alphas[alphas.length - 1]).toBe(1);
   });

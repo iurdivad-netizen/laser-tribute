@@ -1,6 +1,6 @@
-# Firing effects (pixelfx)
+# Battle effects (pixelfx)
 
-The muzzle flash and what a shot does where it lands are rendered from [pixelfx](https://github.com/patch-gg/pixelfx)
+The shot effects, the grenade blasts and the flames on a burning tile are rendered from [pixelfx](https://github.com/patch-gg/pixelfx)
 (MIT, Patch and Hugo Duprez) by `scripts/bake-fire-fx.mjs`, which writes these sheets and `src/art/firefx.generated.ts`.
 The game draws them in `src/render/firefx.ts` and `src/render/effects.ts` (2026-12-05).
 
@@ -10,12 +10,22 @@ The game draws them in `src/render/firefx.ts` and `src/render/effects.ts` (2026-
 | `hit_e` | `impacts/hit-spark` | 0.3 s | a hit, on the target |
 | `miss_e` | `impacts/bullet-impact` | 0.3 s | a miss, where the shot lands |
 | `crit_e` | `impacts/crit-hit` | 0.3 s | a critical hit, on the target, instead of the hit spark |
+| `frag_e` | `explosions/grenade`, from the blow (1.62 s in) | 0.6 s | a frag grenade |
+| `incendiary_e` | `explosions/small-explosion`, `size` 0.8 | 0.6 s | an incendiary grenade |
+| `flashbang_e` | `impacts/crit-hit` in pale white colours | 0.33 s | a flashbang, with the white tile flash it had before |
+| `smokepop_e` | `explosions/smoke-bomb`, from the pop (0.95 s in) | 0.73 s | a smoke grenade, before its smoke tiles |
+| `burning_e` | `fire/campfire` at half size, logs in ember colours | 3 s loop | every burning tile, each a little out of step |
 
-Each effect is drawn with its floor 8 px under the point it happens at (the chest height shots fly at), at 30 frames
-a second, and cut short so a shot never holds up the turn; the game fades the last third. Only the muzzle flash is
+Shot effects are drawn with their floor 8 px under the point they happen at (the chest height shots fly at), at 30
+frames a second; blasts stand on the middle of the tile the grenade lands on, at 15 frames a second; the burning loop
+stands on the bottom of its tile at 8. Each one-off effect is cut short so it never holds up the turn, and the game
+fades a shot effect's last third. The grenade and smoke bomb roll before they go off, so their point is put on the
+middle of the flash (`centre`). The fire loop is halved in size, keeping the brightest pixel of each 2 x 2 block, so a
+tile's flames stand about two tiles tall instead of a bonfire's six. Sheets keep 5 bits a colour channel and 16 alpha
+levels to stay small (312 KB in all). Only the muzzle flash is
 turned with the shot; the hits face east so their sparks fall to the floor, and the game mirrors every sheet for shots
-to the west. The other battle effects (stab, grenades, fire, smoke) are still the code-made sprites in
-`src/art/sprites.ts`.
+to the west. The stab slash and the smoke over smoke tiles are still the code-made sprites in `src/art/sprites.ts`, as are the old
+fire sprites, which a burning tile shows until its sheet has decoded.
 
 ## Remaking them
 
@@ -23,5 +33,6 @@ to the west. The other battle effects (stab, grenades, fire, smoke) are still th
 node scripts/bake-fire-fx.mjs <path to a pixelfx checkout>
 ```
 
-Effects, options and play lengths are `FIRE_FX` in the script. `tests/firefx.test.ts` checks the sheet list, that each
-effect stays at 0.3 s or less (an impact starts when the streak lands, about 0.1 s in), and the total size.
+Effects, options and play lengths are `FIRE_FX` in the script. `tests/firefx.test.ts` checks the sheet list, that shot effects
+stay at 0.3 s or less (an impact starts when the streak lands, about 0.1 s in) and blasts at 0.75 s, the loop, and the
+total size.
