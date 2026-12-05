@@ -1,3 +1,4 @@
+import { drawFireFx, fireFxFrame, fireFxReady } from './firefx';
 import type { SpriteName } from '../art/sprites';
 import { Atlas } from '../art/atlas';
 import { RISE, unitFigure, type Figure } from '../art/figure';
@@ -152,9 +153,16 @@ export function drawGame(
   }
 
   // fire lies under the units, smoke over them; on every tile the player has explored (smoke tiles themselves are never
-  // 'visible', and the player threw them)
-  for (const h of state.hazards) {
-    if (h.kind === 'fire' && state.explored[h.pos.y][h.pos.x]) art.draw(ctx, `fire_${Math.floor(now / 200) % 2}` as SpriteName, h.pos.x * T, h.pos.y * T);
+  // 'visible', and the player threw them); the flames stand taller than a tile, so rows further down draw last, in front
+  for (const h of [...state.hazards].sort((a, b) => a.pos.y - b.pos.y)) {
+    if (h.kind !== 'fire' || !state.explored[h.pos.y][h.pos.x]) continue;
+    if (fireFxReady('burning_e')) {
+      // the pixelfx flames, each tile a little out of step with its neighbours so they do not flicker together
+      const frame = fireFxFrame('burning_e', now + (h.pos.x * 7 + h.pos.y * 13) * 41, true);
+      drawFireFx(ctx, 'burning_e', frame, h.pos.x * T + T / 2, h.pos.y * T + T - 2, false, 1);
+    } else {
+      art.draw(ctx, `fire_${Math.floor(now / 200) % 2}` as SpriteName, h.pos.x * T, h.pos.y * T);
+    }
   }
 
   // Living units in order of tile row, the lowest row last, so a figure in front covers the one behind it (and the wall

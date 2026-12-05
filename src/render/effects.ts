@@ -5,8 +5,7 @@ import type { SpriteName } from '../art/sprites';
 import { CONFIG } from '../core/config';
 import { defaultFont, drawText } from '../ui/text';
 import type { GameEvent, Pos } from '../core/types';
-import { drawFireFx, fireFxDuration, fireFxKey, type FireFx, type FireFxKey } from './firefx';
-import { FIRE_FX_MS_PER_FRAME } from '../art/firefx.generated';
+import { drawFireFx, fireFxDuration, fireFxFrame, fireFxKey, type FireFx, type FireFxKey } from './firefx';
 
 const T = CONFIG.tileSize;
 
@@ -198,15 +197,16 @@ export class Effects {
         if (seen) this.impact(FEEL.kill, rawNow);
         this.sprite(['splash'], tilePx(e.at), now, 450, { fade: true });
       } else if (e.type === 'grenade') {
-        const centre = { x: (e.at.x - 1) * T, y: (e.at.y - 1) * T };
+        // pixelfx blasts, standing on the middle of the tile the grenade lands on
+        const floor = { x: e.at.x * T + T / 2, y: e.at.y * T + T / 2 };
         if (seen && e.kind !== 'smoke') this.impact(e.kind === 'flash' ? FEEL.flash : FEEL.frag, rawNow);
         if (e.kind === 'flash') {
-          this.sprite(['bang'], centre, now, 350, { fade: true });
+          this.fx('flashbang', floor, floor, floor, now);
           this.list.push({ kind: 'flash', at: e.at, color: '255,255,255', start: now, dur: 250 });
         } else if (e.kind === 'smoke') {
-          this.sprite(['puff'], centre, now, 700, { fade: true });
+          this.fx('smokepop', floor, floor, floor, now);
         } else {
-          this.sprite(['boom_0', 'boom_1', 'boom_2', 'boom_3', 'boom_4'], centre, now, 600);
+          this.fx(e.kind === 'incendiary' ? 'incendiary' : 'frag', floor, floor, floor, now);
         }
       } else if (e.type === 'burned') {
         if (seen) this.float(String(e.damage), e.at, hurt(e.unitId), now);
@@ -295,7 +295,7 @@ export class Effects {
         out.push({ type: 'rect', x: e.at.x * T, y: e.at.y * T, w: T, h: T, color: e.color, alpha: 1 - p });
       } else if (e.kind === 'fx') {
         // the sheet's own frames at their own rate, fading over the last third, where it was cut short
-        const frame = Math.min(Math.floor((now - e.start) / FIRE_FX_MS_PER_FRAME), Math.round(e.dur / FIRE_FX_MS_PER_FRAME) - 1);
+        const frame = fireFxFrame(e.key, now - e.start);
         out.push({ type: 'fx', key: e.key, frame, x: e.px.x, y: e.px.y, flip: e.flip, alpha: p < 0.67 ? 1 : (1 - p) / 0.33 });
       } else if (e.kind === 'sprite') {
         out.push({
