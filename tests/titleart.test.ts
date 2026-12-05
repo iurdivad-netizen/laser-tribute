@@ -62,7 +62,7 @@ describe('the title backdrop', () => {
 
   it('fills above and below the picture with the colour of that edge, fading into it', () => {
     const { fills } = record((ctx) => drawBackdrop(ctx, painted));
-    for (const [rgb, y0, y1, edge] of [['51,40,32', -3000, 0, 0], ['45,26,18', 400, 3400, 399]] as const) {
+    for (const [rgb, y0, y1, edge] of [['50,38,30', -3000, 0, 0], ['39,20,15', 400, 3400, 399]] as const) {
       const solid = fills.find((f) => f.style === `rgba(${rgb},1)` && f.y <= y0 && f.y + f.h >= y1)!;
       expect(solid, rgb).toBeDefined();
       expect(solid.x).toBeLessThanOrEqual(-3000);

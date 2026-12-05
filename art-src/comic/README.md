@@ -29,8 +29,20 @@ Flight settings: 152 x 168, `view: side`, `direction: east`, `outline: lineless`
 > below, barren dust flats, low rocky mesas and a thin river. Science fiction. No text, no logos, no flags.
 
 Edits kept the helicopter the same across panels: each instruction said what to change and to keep the sky, colours and
-style. Known flaws, kept: the flight helicopter is cut off at the left edge; the run panel has a boxy block under the
-helicopter and five soldiers.
+style. The flight and run panels had flaws (the helicopter cut off at the left edge; a boxy block under the helicopter);
+both were later fixed with Gemini, below.
+
+## Gemini fixes of flight and run (2026-12-05)
+
+Each PixelLab panel was scaled up 6x (nearest neighbour), uploaded to Gemini and edited with one instruction that kept the
+framing, sky, colours and style and changed one thing:
+
+- `comic_flight.png`: the whole helicopter moved right and made a little smaller so it fits, rear rotor included.
+- `comic_run.png`: the boxy block replaced by the lowered rear cargo ramp, the soldiers running up to it.
+
+Claude captured each result from Gemini's full-size image view in Chrome (a screen capture, 514 x 689 and 624 x 689, not
+a download), cropped it to 152:168 (flight keeps the top, run is centred), scaled it to 152 x 168 (Lanczos) and saved a
+128-colour octree palette PNG (about 10 KB). The run helicopter now differs a little from the takeoff and flight ones.
 
 ## Gemini arrival views (2026-12-03)
 
