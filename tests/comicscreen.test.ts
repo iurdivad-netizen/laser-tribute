@@ -67,9 +67,9 @@ describe('the comic page', () => {
     expect(texts).toEqual(['RUSTWATER', 'CLICK OR SPACE', 'SKIP']);
   });
 
-  it('draws all five in their frames, with the arrival of the area', () => {
+  it('draws all five in their frames, with the arrival and landing of the area', () => {
     const { asked, images } = painted(5, 'north');
-    expect(asked).toEqual(['comic_run', 'comic_takeoff', 'comic_flight', 'comic_arrival_north', 'comic_deploy']);
+    expect(asked).toEqual(['comic_run', 'comic_takeoff', 'comic_flight', 'comic_arrival_north', 'comic_deploy_north']);
     expect(images.map((a) => a.slice(1))).toEqual(COMIC.panels.map((p) => [p.x, p.y, p.w, p.h]));
   });
 

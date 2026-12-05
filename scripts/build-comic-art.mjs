@@ -6,7 +6,7 @@ import { buildManifest, renderManifestModule } from './art-lib.mjs';
 export const COMIC_ART_NAMES = [
   'comic_run', 'comic_takeoff', 'comic_flight',
   'comic_arrival_south', 'comic_arrival_west', 'comic_arrival_centre', 'comic_arrival_east', 'comic_arrival_north',
-  'comic_deploy',
+  'comic_deploy_south', 'comic_deploy_west', 'comic_deploy_centre', 'comic_deploy_east', 'comic_deploy_north',
 ];
 
 /** Reads `<id>.png` files from `dir` into data URIs, in `COMIC_ART_NAMES` order; a missing folder gives an empty manifest. */

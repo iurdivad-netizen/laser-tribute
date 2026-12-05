@@ -8,18 +8,18 @@ The five panels shown on the way to a mission (`src/screens/comic.ts`). The file
 | `comic_takeoff.png` | 2, takeoff | 152 x 168 |
 | `comic_flight.png` | 3, the flight | 152 x 168 |
 | `comic_arrival_south.png`, `_west`, `_centre`, `_east`, `_north` | 4, the target from above, one per planet map area | 232 x 168 |
-| `comic_deploy.png` | 5, landing and deployment | 232 x 168 |
+| `comic_deploy_south.png`, `_west`, `_centre`, `_east`, `_north` | 5, landing and deployment, one per planet map area | 232 x 168 |
 
 ## PixelLab panels (2026-12-01)
 
-Run, takeoff, flight and deploy are PixelLab pictures (trial daily bonus, 1 generation each), used as returned.
+Run, takeoff, flight and the first deploy panel are PixelLab pictures (trial daily bonus, 1 generation each), used as returned.
 
 | File | Tool | Job id | Made from |
 |---|---|---|---|
 | `comic_flight.png` | `create_image_pixen` | `395fc25f-09eb-465d-999c-2e3e9ad27749` | text |
 | `comic_takeoff.png` | `edit_image_pixen` | `ca0da4b2-da3c-463e-9cb3-12e7dae4d1bf` | flight |
 | `comic_run.png` | `edit_image_pixen` | `a1275df1-32cd-4930-b82e-d9f72c6ea7f6` | a first run edit of takeoff (`13465960-497f-4f67-98f1-38f6758f3463`) |
-| `comic_deploy.png` | `edit_image_pixen` | `01444d2e-8adc-449c-8a6a-8f1da7062836` | a first deploy edit of takeoff (`09029f0e-d5a1-4383-a2a3-e0ed70be8ccb`) |
+| `comic_deploy.png` (since replaced) | `edit_image_pixen` | `01444d2e-8adc-449c-8a6a-8f1da7062836` | a first deploy edit of takeoff (`09029f0e-d5a1-4383-a2a3-e0ed70be8ccb`) |
 
 Flight settings: 152 x 168, `view: side`, `direction: east`, `outline: lineless`, `detail: medium detail`. Prompt:
 
@@ -61,6 +61,29 @@ the same small fenced compound; only the ground changed:
 
 Conversion: centre crop to 232:168 (the west view instead cut at 140, 40, 1200, 808 to drop the aircraft window
 frame), scaled to 232 x 168 (Lanczos), 128-colour octree palette PNG, 10 to 16 KB each.
+
+These looked soft and painterly next to the other panels, so they were redrawn on 2026-12-05 (below).
+
+## Gemini restyle of arrival and deploy (2026-12-05)
+
+Panel 4 now matches the other panels: crisp chunky pixels, a violet-to-orange dusk sky band along the top and dark
+red rocks in the lower corners. Panel 5 became one picture per area, so the landing shows the ground the arrival view
+showed (`panelArt` in `src/screens/comic.ts` picks `comic_deploy_<area>`).
+
+Arrival views: each old view, scaled up 4x (nearest neighbour), was uploaded to Gemini with a style picture and the
+instruction to redraw the first picture in the art style, framing and lighting of the second, keeping its compound and
+ground. The first try for south used `comic_takeoff` for the style and came out too dark; a follow-up asked for
+chunkier pixels, brighter warm dusk light and the sky band. That south result was then the style picture for the
+other four, so the set stays alike. North needed a second try after Gemini's daily limit.
+
+Deploy views: the PixelLab deploy panel (4x) and the new south arrival made the new south landing. That landing was
+then the first picture for the other four, each with its own area's arrival view as the second picture and the
+instruction to keep the style, framing, helicopter, soldiers, red glow and rocks and change only the ground and the
+distance to match (the compound far behind on the horizon).
+
+Claude captured each result from Gemini's full-size image view in Chrome (a screen capture, about 924 x 689 for
+arrivals and 850 x 634 for landings, not a download), cropped it to 232:168 (keeping the top, or centred where the
+capture was wider), scaled it to 232 x 168 (Lanczos) and saved a 128-colour octree palette PNG (12 to 18 KB).
 
 `node scripts/draw-comic-placeholders.mjs` still draws a missing arrival view from `art-src/planet/backdrop.png`.
 Naming a picture draws it again and **replaces the file**, so do not name any of these.
