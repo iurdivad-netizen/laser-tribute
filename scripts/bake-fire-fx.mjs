@@ -3,7 +3,8 @@
 // The muzzle flash is baked facing five headings (east, south-east, south, north-east, north) and everything else facing
 // east only, so sparks still fall to the floor; the game mirrors shots to the west. Sheets are also written to
 // art-src/fx so they can be looked at.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { encodePng } from './art-lib.mjs';
@@ -15,7 +16,8 @@ const FPS = 30;
 /**
  * id: the pixelfx effect and its options; `from` and `keep` are where the game's part of it starts and how long it is
  * (seconds), so an effect never holds the turn up long; `raise` is how far above the floor its point is (the chest for
- * shots, the floor for blasts); a `loop` bakes the whole seamless loop at `fps` instead.
+ * shots, the floor for blasts); a `loop` bakes the whole seamless loop at `fps` instead. `local` names an effect written
+ * for this game in scripts/pixelfx/ instead of one of pixelfx's own (`fx`).
  */
 export const FIRE_FX = {
   muzzle: { fx: 'projectiles/muzzle-pistol', opts: { height: RAISE }, keep: 0.3, turns: true },
@@ -30,6 +32,8 @@ export const FIRE_FX = {
     opts: { height: 4, palette: ['#2e2a22', '#5c5646', '#8e8770', '#c9c2a8', '#e8e2cc', '#f6f2e4', '#fffdf4', '#ffffff'] },
   },
   smokepop: { fx: 'explosions/smoke-bomb', opts: {}, from: 0.95, keep: 0.7, raise: 0, fps: 15, centre: true },
+  // the dust a boot kicks up on a walking step; pixelfx has no footstep, so this one is ours (scripts/pixelfx)
+  footstep: { local: 'footstep-dust', opts: {}, keep: 0.4, raise: 0, fps: 30 },
   // the campfire at half size with its logs in ember colours, so a burning tile shows flames on embers, not a campfire
   burning: {
     fx: 'fire/campfire', loop: true, fps: 8, raise: 0,
@@ -40,12 +44,26 @@ export const FIRE_FX = {
 export const HEADINGS = { e: 0, se: Math.PI / 4, s: Math.PI / 2, ne: -Math.PI / 4, n: -Math.PI / 2 };
 const EAST = { e: 0 };
 
+/** Loads an effect: one of pixelfx's own, or one of ours from scripts/pixelfx, whose 'pixelfx-core' import is pointed at the checkout. */
+async function loadEffect(pixelfx, def) {
+  const coreUrl = pathToFileURL(join(pixelfx, 'src/core/index.js')).href;
+  if (!def.local) return import(pathToFileURL(join(pixelfx, `src/fx/${def.fx}.js`)).href);
+  const text = readFileSync(`scripts/pixelfx/${def.local}.js`, 'utf8').replace(/'pixelfx-core'/g, `'${coreUrl}'`);
+  const file = join(tmpdir(), `${def.local}-${process.pid}.mjs`);
+  writeFileSync(file, text);
+  try {
+    return await import(pathToFileURL(file).href);
+  } finally {
+    unlinkSync(file); // the module is loaded by now
+  }
+}
+
 async function bake(pixelfx) {
   const core = await import(pathToFileURL(join(pixelfx, 'src/core/index.js')).href);
   const out = {};
   mkdirSync('art-src/fx', { recursive: true });
   for (const [id, def] of Object.entries(FIRE_FX)) {
-    const mod = await import(pathToFileURL(join(pixelfx, `src/fx/${def.fx}.js`)).href);
+    const mod = await loadEffect(pixelfx, def);
     for (const [heading, angle] of Object.entries(def.turns ? HEADINGS : EAST)) {
       let S = 360;
       const ox = S / 2;
