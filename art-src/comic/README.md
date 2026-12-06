@@ -109,3 +109,11 @@ The north arrival view's canyons read as soft blobs. A Gemini edit of the curren
 framing, compound, lamps, sky and colours and redrew only the canyons as deep canyons with stepped rock walls, shaded
 sides and hazy layered ridges. Captured and converted as above (top 232:168 crop, Lanczos to 232 x 168, 128-colour
 octree palette).
+
+## North landing helicopter (2026-12-06)
+
+The helicopter in the north landing panel was see-through: the canyon wall and ground showed through its hull and
+rear pod. A Gemini edit of the current picture (uploaded 4x, a fresh chat, since a follow-up in the first chat kept
+failing) kept the soldiers, red glow, compound, canyon and sky and repainted only the helicopter as a solid,
+lighter warm grey-brown hull with orange rim light. The first try (darker hull) was still see-through, so it was not
+used. Captured and converted as above.
