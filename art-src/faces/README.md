@@ -120,3 +120,14 @@ lists follow `src/art/facemix.ts`. A face may always keep its own parts.
 It must face straight front. Add its file to `SOURCES` in `scripts/build-faces.mjs` with the background colour, the eye
 and mouth rows and the jaw points (measured by hand on an enlarged copy), add its name to `FaceName` and `FACES` in
 `src/art/facemix.ts`, rebuild, then look at its swaps and extend the rules.
+
+
+## Brighter faces 02, 07, 09, 10, 14 and 47 (2026-12-06)
+
+These six were dark on the dark background and hard to read small, and 09 and 10 looked alike. They were put on one
+3 x 2 sheet (each face 4x, nearest neighbour) and edited by Gemini: same people, framing, collar and style, with the dark
+skin and hair lifted to warmer mid-tones, a soft rim light and open eyes; the person in 10 was given a shaved head and
+light stubble to tell them from 09. The result was captured from Gemini's full-size view (not a download), each cell cut
+out and Lanczos-scaled to 64 x 64, and the background connected to the edges set to exactly `#141213` (the bake test
+needs the top corners exact). The heads sit a little smaller and lower than the other faces, and the collar of 02 and 14
+is faint. Still weak: 28 and 46 look much alike, 06 has a round collar.
