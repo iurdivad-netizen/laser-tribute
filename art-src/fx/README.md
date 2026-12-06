@@ -14,7 +14,7 @@ The game draws them in `src/render/firefx.ts` and `src/render/effects.ts` (2026-
 | `incendiary_e` | `explosions/small-explosion`, `size` 0.8 | 0.6 s | an incendiary grenade |
 | `flashbang_e` | `impacts/crit-hit` in pale white colours | 0.33 s | a flashbang, with the white tile flash it had before |
 | `smokepop_e` | `explosions/smoke-bomb`, from the pop (0.95 s in) | 0.73 s | a smoke grenade, before its smoke tiles |
-| `stab_e`, `_se`, `_s`, `_ne`, `_n` | `melee/thrust`, `reach` 20 | 0.3 s | a knife stab, from the stabber's chest towards the target, turned to the nearest heading; replaces the code-made slash |
+| `stab_e`, `_se`, `_s`, `_ne`, `_n` | `melee/thrust`, `reach` 18, anchored on its hand | 0.3 s | a knife stab, from the stabber's chest towards the target, turned to the nearest heading; replaces the code-made slash |
 | `footstep_e` | `scripts/pixelfx/footstep-dust.js`, written for this game | 0.4 s | every walking step the player can see, on the floor of the tile it leaves |
 | `burning_e` | `fire/campfire` at half size, logs in ember colours | 3 s loop | every burning tile, each a little out of step |
 

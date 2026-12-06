@@ -32,8 +32,9 @@ export const FIRE_FX = {
     opts: { height: 4, palette: ['#2e2a22', '#5c5646', '#8e8770', '#c9c2a8', '#e8e2cc', '#f6f2e4', '#fffdf4', '#ffffff'] },
   },
   smokepop: { fx: 'explosions/smoke-bomb', opts: {}, from: 0.95, keep: 0.7, raise: 0, fps: 15, centre: true },
-  // the blade driven into the next tile, anchored on the stabber's chest (the hand is the effect's origin)
-  stab: { fx: 'melee/thrust', opts: { height: RAISE, reach: 20 }, keep: 0.3, turns: true },
+  // the blade driven into the next tile: thrust has no height option, its hand is fixed at `hand` from its origin, so the
+  // sheet is anchored there and the game puts that on the stabber's chest; `reach` is about a tile
+  stab: { fx: 'melee/thrust', opts: { reach: 18 }, keep: 0.3, turns: true, hand: [9, -20] },
   // the dust a boot kicks up on a walking step; pixelfx has no footstep, so this one is ours (scripts/pixelfx)
   footstep: { local: 'footstep-dust', opts: {}, keep: 0.4, raise: 0, fps: 30 },
   // the campfire at half size with its logs in ember colours, so a burning tile shows flames on embers, not a campfire
@@ -72,8 +73,10 @@ async function bake(pixelfx) {
       const oy = Math.round(S * 0.65);
       // the point the effect happens at (the muzzle, the hit, the blast): `raise` above the floor, turned with it
       const raise = def.raise ?? RAISE;
-      let ax = Math.round(ox + raise * Math.sin(angle));
-      let ay = Math.round(oy - raise * Math.cos(angle));
+      // an effect with a fixed hand (`hand`, from its origin) is anchored on the hand instead, turned with it
+      const [hx, hy] = def.hand ?? [0, -raise];
+      let ax = Math.round(ox + hx * Math.cos(angle) - hy * Math.sin(angle));
+      let ay = Math.round(oy + hx * Math.sin(angle) + hy * Math.cos(angle));
       const frame = core.createFrame(S, S);
       const fx = core.createFx(mod, { ...def.opts, x: ox, y: oy, angle });
       const fps = def.fps ?? FPS;
