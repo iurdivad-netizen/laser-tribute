@@ -192,9 +192,9 @@ export class Effects {
           if (e.hit) this.impact(FEEL.stab, rawNow);
           this.float(e.hit ? String(e.damage) : 'MISS', e.at, e.hit ? hurt(e.targetId) : '#9aa0b5', now);
         }
-        const at = tilePx(e.at);
-        this.sprite(['slash_0', 'slash_1'], { x: at.x, y: at.y - AIM_RAISE }, now, 220);
-        if (e.hit) this.sprite(['spark'], { x: at.x, y: at.y - AIM_RAISE }, now + 60, 220, { fade: true });
+        // pixelfx's thrust, driven from the stabber's chest towards the target
+        const from = aimPoint(e.from);
+        this.fx('stab', from, from, aimPoint(e.at), now);
       } else if (e.type === 'died') {
         if (seen) this.impact(FEEL.kill, rawNow);
         this.sprite(['splash'], tilePx(e.at), now, 450, { fade: true });

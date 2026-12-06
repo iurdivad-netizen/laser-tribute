@@ -82,13 +82,13 @@ describe('shot effects', () => {
 });
 
 describe('stab, death, grenade and reload effects', () => {
-  it('a stab slashes the target in two frames and sparks on a hit', () => {
+  it('a stab thrusts from the chest towards the target, turned to its heading', () => {
     const fx = new Effects();
     fx.add([{ type: 'stab', unitId: 'p1', targetId: 'e1', hit: true, damage: 60, from: { x: 1, y: 1 }, at: { x: 2, y: 1 } }], 0);
-    expect(names(fx, 10)).toContain('slash_0');
-    expect(sprites(fx, 10).find((d) => (d as { name: string }).name === 'slash_0')).toMatchObject({ x: 2 * T, y: 1 * T - 8 });
-    expect(names(fx, 150)).toContain('slash_1');
-    expect(names(fx, 100)).toContain('spark');
+    expect(fx.frames(10).filter((d) => d.type === 'fx')).toEqual([{ type: 'fx', key: 'stab_e', frame: 0, x: 1 * T + 8, y: 1 * T, flip: false, alpha: 1 }]);
+    const south = new Effects();
+    south.add([{ type: 'stab', unitId: 'p1', targetId: 'e1', hit: false, damage: 0, from: { x: 1, y: 1 }, at: { x: 1, y: 2 } }], 0);
+    expect(south.frames(10).find((d) => d.type === 'fx')).toMatchObject({ key: 'stab_s' });
     expect(fx.frames(5000)).toEqual([]);
   });
 
@@ -143,7 +143,8 @@ describe('stab, death, grenade and reload effects', () => {
 describe('drawing the frames', () => {
   it('stamps sprites through the atlas with their scale and resets the alpha afterwards', () => {
     const fx = new Effects();
-    fx.add([{ type: 'stab', unitId: 'p1', targetId: 'e1', hit: false, damage: 0, from: { x: 1, y: 1 }, at: { x: 2, y: 1 } }], 0);
+    fx.reducedMotion = true; // no hit-stop: this test is about the splash's own drawing
+    fx.add([{ type: 'died', unitId: 'e1', at: { x: 4, y: 4 } }], 0);
     const drawn: unknown[][] = [];
     const art = { draw: (...a: unknown[]) => { drawn.push(a); return true; } };
     const alphas: number[] = [];
@@ -154,7 +155,7 @@ describe('drawing the frames', () => {
     } as unknown as CanvasRenderingContext2D;
     fx.draw(ctx, 50, art as never);
     expect(drawn).toHaveLength(1);
-    expect(drawn[0][1]).toBe('slash_0');
+    expect(drawn[0][1]).toBe('splash');
     expect(drawn[0][4]).toEqual({ scale: 1 });
     expect(alphas[alphas.length - 1]).toBe(1);
   });
