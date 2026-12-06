@@ -168,6 +168,8 @@ export class Effects {
         const stride = last && now - last.end < 60 ? ((1 - last.stride) as 0 | 1) : 0;
         this.strides.set(e.unitId, { stride, end: now + STEP_MS });
         this.list.push({ kind: 'move', unitId: e.unitId, from: e.from, to: e.to, start: now, dur: STEP_MS, eased: !walking(e.unitId, now), stride });
+        // the boot lifting off the tile kicks up a puff of dust, for a step the player can see
+        if (seen) this.list.push({ kind: 'fx', key: 'footstep_e', px: { x: e.from.x * T + T / 2, y: e.from.y * T + T - 1 }, flip: false, start: now, dur: fireFxDuration('footstep_e') });
       } else if (e.type === 'shot') {
         if (seen) {
           if (e.hit && e.crit) this.impact(FEEL.crit, rawNow);

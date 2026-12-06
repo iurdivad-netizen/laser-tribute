@@ -4,7 +4,7 @@ import { FIRE_FX_DATA, fireFxDuration, fireFxFrame } from '../src/render/firefx'
 describe('the baked pixelfx battle effects', () => {
   it('has every sheet, each a PNG with its point inside a frame', () => {
     expect(Object.keys(FIRE_FX_DATA).sort()).toEqual(
-      ['burning_e', 'crit_e', 'flashbang_e', 'frag_e', 'hit_e', 'incendiary_e', 'miss_e', 'muzzle_e', 'muzzle_n', 'muzzle_ne', 'muzzle_s', 'muzzle_se', 'smokepop_e'],
+      ['burning_e', 'crit_e', 'flashbang_e', 'footstep_e', 'frag_e', 'hit_e', 'incendiary_e', 'miss_e', 'muzzle_e', 'muzzle_n', 'muzzle_ne', 'muzzle_s', 'muzzle_se', 'smokepop_e'],
     );
     for (const [key, s] of Object.entries(FIRE_FX_DATA)) {
       expect(s.uri.startsWith('data:image/png;base64,'), key).toBe(true);
@@ -17,7 +17,7 @@ describe('the baked pixelfx battle effects', () => {
     for (const key of ['muzzle_e', 'muzzle_n', 'muzzle_ne', 'muzzle_s', 'muzzle_se', 'hit_e', 'miss_e', 'crit_e'] as const) {
       expect(fireFxDuration(key), key).toBeLessThanOrEqual(300);
     }
-    for (const key of ['frag_e', 'incendiary_e', 'flashbang_e', 'smokepop_e'] as const) expect(fireFxDuration(key), key).toBeLessThanOrEqual(750);
+    for (const key of ['frag_e', 'incendiary_e', 'flashbang_e', 'smokepop_e', 'footstep_e'] as const) expect(fireFxDuration(key), key).toBeLessThanOrEqual(750);
   });
 
   it('loops the burning tile and stops a blast on its last frame', () => {

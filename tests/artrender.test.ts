@@ -7,6 +7,8 @@ import { createUiState } from '../src/input/uiState';
 import { Effects } from '../src/render/effects';
 import { drawGame } from '../src/render/renderer';
 
+const T = 16;
+
 class FakeCanvas implements CanvasLike {
   constructor(public width: number, public height: number) {}
   getContext() { return { fillStyle: '', fillRect() {} }; }
@@ -206,6 +208,23 @@ describe('Effects.unitBob', () => {
     expect(fx.unitBob('p1', 1090)).toBe(0);
     expect(fx.unitBob('p1', 2000)).toBe(0);
     expect(fx.unitBob('p2', 1010)).toBe(0);
+  });
+});
+
+describe('Effects footstep dust', () => {
+  const step = [{ type: 'moved', unitId: 'p1', from: { x: 1, y: 1 }, to: { x: 2, y: 1 } }] as const;
+  const dust = (fx: Effects, now: number) => fx.frames(now).filter((f) => f.type === 'fx' && f.key === 'footstep_e');
+  it('kicks up a puff on the floor of the tile a seen step leaves', () => {
+    const fx = new Effects();
+    fx.add([...step], 1000);
+    const [puff] = dust(fx, 1010);
+    expect(puff).toMatchObject({ x: 1 * T + T / 2, y: 1 * T + T - 1, flip: false });
+    expect(dust(fx, 5000)).toHaveLength(0);
+  });
+  it('makes no dust for a step the player cannot see', () => {
+    const fx = new Effects();
+    fx.add([...step], 1000, { seen: [false] });
+    expect(dust(fx, 1010)).toHaveLength(0);
   });
 });
 
