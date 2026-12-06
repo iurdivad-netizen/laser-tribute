@@ -32,6 +32,8 @@ export const FIRE_FX = {
     opts: { height: 4, palette: ['#2e2a22', '#5c5646', '#8e8770', '#c9c2a8', '#e8e2cc', '#f6f2e4', '#fffdf4', '#ffffff'] },
   },
   smokepop: { fx: 'explosions/smoke-bomb', opts: {}, from: 0.95, keep: 0.7, raise: 0, fps: 15, centre: true },
+  // the blade driven into the next tile, anchored on the stabber's chest (the hand is the effect's origin)
+  stab: { fx: 'melee/thrust', opts: { height: RAISE, reach: 20 }, keep: 0.3, turns: true },
   // the dust a boot kicks up on a walking step; pixelfx has no footstep, so this one is ours (scripts/pixelfx)
   footstep: { local: 'footstep-dust', opts: {}, keep: 0.4, raise: 0, fps: 30 },
   // the campfire at half size with its logs in ember colours, so a burning tile shows flames on embers, not a campfire
