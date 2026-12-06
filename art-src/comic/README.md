@@ -102,3 +102,10 @@ edit of the current picture: keep the foreground, sky, style and colours, and co
 horizon with no craters (west: the marsh and river fading into dry steppe; east: the rust wasteland and scrap). The
 results were captured from Gemini's full-size view and converted as above (top 232:168 crop, Lanczos to 232 x 168,
 128-colour octree palette).
+
+## North arrival canyons (2026-12-06)
+
+The north arrival view's canyons read as soft blobs. A Gemini edit of the current picture (uploaded 4x) kept the
+framing, compound, lamps, sky and colours and redrew only the canyons as deep canyons with stepped rock walls, shaded
+sides and hazy layered ridges. Captured and converted as above (top 232:168 crop, Lanczos to 232 x 168, 128-colour
+octree palette).
