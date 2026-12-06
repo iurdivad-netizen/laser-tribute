@@ -107,3 +107,15 @@ failing and a new chat with a shorter prompt worked; the daily image limit was r
 beams" worked (it shows one moon, like the plain picture at that size).
 
 Size budget: the 250 KB test in `tests/planetart-assets.test.ts` passes with all 16 (4 to 6 KB each).
+
+
+## Backdrop restyle with Gemini (2026-12-06)
+
+The map backdrop looked flat and hard-edged next to the newer comic panels. The old backdrop (uploaded 3x, nearest
+neighbour) went to Gemini with the instruction to keep the layout, regions, river, salt flats, craters and scrap exactly,
+and to add fine pixel texture, soft shadows on the crater walls and softly blended terrain edges in warm dusk light.
+Gemini returned a narrower picture (896 x 1200) with the same layout squeezed sideways, so the capture of its full-size
+view was stretched back to 330 x 372 (Lanczos); the region markers keep their places. To fit the 250 KB budget
+(`tests/planetart-assets.test.ts`) it was blurred by 0.6 px and cut to 30 colours without dithering, with the palette
+weighted towards the river's blues so the river survives. The east is now a brighter orange than before and the river
+is a muted blue-grey. The old backdrop (job `37440ec6-0199-4e50-b484-a9697440061e`) is in git history.
