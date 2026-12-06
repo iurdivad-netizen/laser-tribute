@@ -94,3 +94,11 @@ Save the new PNG over the file, at the size above, then run `node scripts/build-
 test fails when `src/art/comic.generated.ts` and the files differ, or a picture is 60 KB or more as it ships.
 
 For PixelLab arrival views, take the wording for each area from the backdrop prompt in `art-src/planet/README.md`.
+
+## West and east landing distance fix (2026-12-05)
+
+The first west and east landing panels kept the south crater plain in the far distance. Each was fixed with a Gemini
+edit of the current picture: keep the foreground, sky, style and colours, and continue the area's own ground to the
+horizon with no craters (west: the marsh and river fading into dry steppe; east: the rust wasteland and scrap). The
+results were captured from Gemini's full-size view and converted as above (top 232:168 crop, Lanczos to 232 x 168,
+128-colour octree palette).
