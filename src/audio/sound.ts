@@ -9,7 +9,7 @@ export const MAX_VOICES = 12;
 const DEFAULT_VOLUME = 0.5;
 
 export interface SoundPlayer {
-  play(name: SoundName, volume?: number): void;
+  play(name: SoundName, volume?: number, delayMs?: number): void;
   /** Call from a click or key press: browsers only allow audio after a user gesture. */
   unlock(): void;
   toggleMute(): string;
@@ -151,14 +151,14 @@ export class Sound implements SoundPlayer {
     this.music?.setLevel(this.muted ? 0 : this.volume);
   }
 
-  play(name: SoundName, volume = 1): void {
+  play(name: SoundName, volume = 1, delayMs = 0): void {
     const ctx = this.ctx;
     if (!ctx || this.muted) return;
     const level = volume * this.volume;
     if (level <= 0) return;
-    const now = ctx.currentTime;
-    this.ends = this.ends.filter((e) => e > now);
+    this.ends = this.ends.filter((e) => e > ctx.currentTime);
     if (this.ends.length >= MAX_VOICES) return;
+    const now = ctx.currentTime + delayMs / 1000;
     this.ends.push(now + effectDuration(name));
     const spread = PITCH_SPREAD_CENTS[name] ?? 0;
     const detune = 2 ** (((this.random() * 2 - 1) * spread) / 1200); // one factor per play: the sound stays in tune with itself

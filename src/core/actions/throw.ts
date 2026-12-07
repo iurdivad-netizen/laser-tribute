@@ -68,7 +68,7 @@ export function handleThrow(s: GameState, cmd: Extract<Command, { type: 'Throw' 
     }
   }
 
-  events.push({ type: 'grenade', unitId: unit.id, kind: unit.throwable, at: { ...cmd.at }, hits, doorsDestroyed, hazards, stunned });
+  events.push({ type: 'grenade', unitId: unit.id, kind: unit.throwable, from: { ...unit.pos }, at: { ...cmd.at }, hits, doorsDestroyed, hazards, stunned });
   for (const u of died) events.push({ type: 'died', unitId: u.id, at: { ...u.pos } });
   return null;
 }

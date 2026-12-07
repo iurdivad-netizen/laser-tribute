@@ -4,14 +4,14 @@ import type { Pos } from '../core/types';
 
 /**
  * The battle effects rendered from pixelfx (scripts/bake-fire-fx.mjs): a shot's muzzle flash, hit, miss and crit; the
- * grenade blasts (frag, incendiary, flashbang, the smoke grenade's pop); `footstep`, the dust of a walking step; and `burning`, the loop on a burning tile.
+ * grenade blasts (frag, incendiary, flashbang, the smoke grenade's pop); `footstep`, the dust of a walking step; `lob`, the loop of a grenade in flight; and `burning`, the loop on a burning tile.
  */
-export type FireFx = 'muzzle' | 'hit' | 'miss' | 'crit' | 'frag' | 'incendiary' | 'flashbang' | 'smokepop' | 'footstep' | 'stab' | 'burning';
+export type FireFx = 'muzzle' | 'hit' | 'miss' | 'crit' | 'frag' | 'incendiary' | 'flashbang' | 'smokepop' | 'footstep' | 'stab' | 'lob' | 'burning';
 /** Which way a baked sheet faces; west-facing shots draw an east-facing sheet mirrored. */
 export type FireFxHeading = 'e' | 'se' | 's' | 'ne' | 'n';
 export type FireFxKey =
   | 'muzzle_e' | 'muzzle_se' | 'muzzle_s' | 'muzzle_ne' | 'muzzle_n' | 'stab_e' | 'stab_se' | 'stab_s' | 'stab_ne' | 'stab_n' | 'hit_e' | 'miss_e' | 'crit_e'
-  | 'frag_e' | 'incendiary_e' | 'flashbang_e' | 'smokepop_e' | 'footstep_e' | 'burning_e';
+  | 'frag_e' | 'incendiary_e' | 'flashbang_e' | 'smokepop_e' | 'footstep_e' | 'lob_e' | 'burning_e';
 
 /** One sheet: `frames` frames of `w` x `h` side by side, `ms` each; (ax, ay) is where the effect happens inside a frame. */
 export interface FireFxSheet { w: number; h: number; frames: number; ms: number; ax: number; ay: number; uri: string }
