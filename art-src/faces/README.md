@@ -131,3 +131,10 @@ light stubble to tell them from 09. The result was captured from Gemini's full-s
 out and Lanczos-scaled to 64 x 64, and the background connected to the edges set to exactly `#141213` (the bake test
 needs the top corners exact). The heads sit a little smaller and lower than the other faces, and the collar of 02 and 14
 is faint. Still weak: 28 and 46 look much alike, 06 has a round collar.
+
+## Face 46 changed (2026-12-07)
+
+28 and 46 looked much alike, so 46 was edited with PixelLab (`edit_image_pixen`, 1 generation, seed 7, job
+`fac9aca5-a5ff-410d-8c18-6e1441c525b7`) from the old file: a chin-length black bob with a straight fringe, a scar on one
+cheek and a rounder face, same collar and framing. Edge-connected background set to exactly `#141213`. This replaces the
+"28 and 46 look much alike" notes above.
