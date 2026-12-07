@@ -164,7 +164,8 @@ describe('posed figures', () => {
       for (const step of [a, b]) {
         const rows = rowsChanged(step.pixels, stand.pixels);
         expect(rows.length, `${side} ${view}`).toBeGreaterThan(0);
-        expect(Math.min(...rows), `${side} ${view}`).toBeGreaterThanOrEqual(FIGURE_H - 6);
+        // the squad and the plain enemy have drawn walking legs, 8 rows; the others shift their own bottom 6
+        expect(Math.min(...rows), `${side} ${view}`).toBeGreaterThanOrEqual(FIGURE_H - (side === 'squad' || side === 'enemy' ? 8 : 6));
         expect(step.pixels.length).toBe(FIGURE_W * FIGURE_H);
       }
       expect(a.pixels).not.toEqual(b.pixels);
