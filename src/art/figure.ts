@@ -119,8 +119,17 @@ export function bodyFigure(side: FigureSide, view: FigureView): Figure {
   return f;
 }
 
+/** The body with the drawn legs of a walking step in place of its own, for the sides that have them. */
+function walkedPixels(body: Figure, side: FigureSide, view: FigureView, step: 0 | 1): (string | null)[] | null {
+  const { palette, walk } = FIGURE_DATA[side];
+  if (!walk) return null;
+  const legs = walk[view][step];
+  const top = (FIGURE_H - legs.length) * FIGURE_W;
+  return [...body.pixels.slice(0, top), ...legs.flatMap((row) => [...row].map((ch) => (ch === '.' ? null : palette[DIGITS.indexOf(ch)])))];
+}
+
 /**
- * The body's pixels in a walking step: seen from the front or back one leg (left or right of the middle) is lifted a
+ * The body's pixels in a walking step for a side with no drawn legs: seen from the front or back one leg (left or right of the middle) is lifted a
  * pixel; seen from the side or a diagonal the feet move a pixel forward (step0) or back (step1).
  */
 function steppedPixels(body: Figure, view: FigureView, step: 0 | 1): (string | null)[] {
@@ -172,7 +181,8 @@ export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId
   if (!f) {
     const body = bodyFigure(side, view);
     // the legs move before the weapon is painted, so a weapon that reaches down over them stays whole
-    const pixels = pose === 'step0' || pose === 'step1' ? steppedPixels(body, view, pose === 'step0' ? 0 : 1) : [...body.pixels];
+    const step = pose === 'step0' ? 0 : pose === 'step1' ? 1 : null;
+    const pixels = step === null ? [...body.pixels] : walkedPixels(body, side, view, step) ?? steppedPixels(body, view, step);
     const at = WEAPON_AT[view];
     const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < FIGURE_W && y < FIGURE_H;
     const stamp = WEAPON_STAMPS[weapon][view];

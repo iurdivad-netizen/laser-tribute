@@ -81,6 +81,34 @@ export function decodePng(bytes) {
 
 const hex2 = (n) => n.toString(16).padStart(2, '0');
 
+/** How many bottom rows of a drawn walking frame are used: the legs. The body above keeps still under its weapon. */
+export const WALK_ROWS = 8;
+
+/**
+ * The legs of a side's two drawn walking steps per view, from `<side>/walk/<view>_<0|1>.png`, with the feet on the bottom
+ * row like the standing view and every pixel taken to the nearest colour the side already has. A step may reach a pixel
+ * past the figure's box; that pixel is dropped.
+ */
+function buildWalk(dir, side, x0, palette) {
+  const rgb = palette.map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+  const nearest = (p) => rgb.reduce((best, c, i) => {
+    const far = (c[0] - p[0]) ** 2 + (c[1] - p[1]) ** 2 + (c[2] - p[2]) ** 2;
+    return far < best.far ? { i, far } : best;
+  }, { i: 0, far: Infinity }).i;
+  const legs = (view, step) => {
+    const img = decodePng(readFileSync(join(dir, side, 'walk', `${view}_${step}.png`)));
+    const opaque = (x, y) => x >= 0 && x < img.width && y >= 0 && img.rgba[(y * img.width + x) * 4 + 3] >= 128;
+    let bottom = img.height - 1;
+    while (bottom > 0 && ![...Array(img.width).keys()].some((x) => opaque(x, bottom))) bottom--;
+    return Array.from({ length: WALK_ROWS }, (_, r) => Array.from({ length: EXPECTED_WIDTH }, (_, c) => {
+      const x = x0 + c;
+      const y = bottom - (WALK_ROWS - 1 - r);
+      return opaque(x, y) ? DIGITS[nearest(img.rgba.subarray((y * img.width + x) * 4))] : '.';
+    }).join(''));
+  };
+  return Object.fromEntries(VIEWS.map((view) => [view, [legs(view, 0), legs(view, 1)]]));
+}
+
 /** The five views of every side, cropped to one width and with every view's feet on the bottom row. */
 export function buildFigureData(dir) {
   const images = {};
@@ -139,6 +167,7 @@ export function buildFigureData(dir) {
       views[view] = rows;
     }
     sides[side] = { palette, views };
+    if (existsSync(join(dir, side, 'walk'))) sides[side].walk = buildWalk(dir, side, x0, palette);
   }
   return { width, height: tallest, sides };
 }
@@ -151,7 +180,7 @@ export function renderModule(data) {
     `export const FIGURE_WIDTH = ${data.width};`,
     `export const FIGURE_HEIGHT = ${data.height};`,
     '',
-    `export const FIGURE_DATA: Record<${SIDES.map((s) => `'${s}'`).join(' | ')}, { palette: string[]; views: Record<'n' | 'ne' | 'e' | 'se' | 's', string[]> }> =`,
+    `export const FIGURE_DATA: Record<${SIDES.map((s) => `'${s}'`).join(' | ')}, { palette: string[]; views: Record<'n' | 'ne' | 'e' | 'se' | 's', string[]>; walk?: Record<'n' | 'ne' | 'e' | 'se' | 's', string[][]> }> =`,
     `${JSON.stringify(data.sides, null, 2)};`,
     '',
   ].join('\n');

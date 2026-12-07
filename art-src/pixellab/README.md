@@ -65,3 +65,12 @@ grey puffs, wispy broken edges, smoke grenade effect, not a rock". It replaces t
 drawn centred on its tile, larger than it, so neighbouring smoke tiles run together. A first try (seed 11) looked like a
 rock and was dropped. `node scripts/build-figures.mjs` bakes it into `src/art/smoke.generated.ts`, at 75% brightness so
 it does not glow against the dark floors.
+
+## Walking legs for the squad and enemy figures (2026-12-07)
+
+`squad/walk/` and `enemy/walk/`: PixelLab `animate_character`, template `walking-4-frames`, 1 generation per view, on the
+two characters above (animation groups `0be16256-2408-4f6d-9c93-f7e93201ee40` and `f8207415-c100-4d8b-9ab3-f57513dc2c17`).
+Frames 2 and 4 (the two strides) are `<view>_0.png` and `<view>_1.png`, taken from the sheet the free pixel tool returns.
+The game uses only their bottom 8 rows, in the standing figure's colours, so the body and weapon do not move
+(`buildWalk` in `scripts/figures-lib.mjs`). Hires wear `squad`, plain enemies `enemy`; the four original soldiers and the
+four enemy roles still have the code-made step until their walks are generated.
