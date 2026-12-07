@@ -13,6 +13,7 @@ type Effect =
   | { kind: 'move'; unitId: string; from: Pos; to: Pos; start: number; dur: number; eased: boolean; stride: 0 | 1 }
   | { kind: 'fire'; unitId: string; start: number; dur: number }
   | { kind: 'throw'; unitId: string; start: number; dur: number }
+  | { kind: 'hold'; unitId: string; start: number; dur: number }
   | { kind: 'lob'; from: Pos; to: Pos; start: number; dur: number }
   | { kind: 'impact'; tier: { trauma: number; freeze: number }; start: number; dur: number }
   | { kind: 'kick'; unitId: string; dx: number; dy: number; start: number; dur: number }
@@ -218,6 +219,7 @@ export class Effects {
         this.fx('stab', from, from, aimPoint(e.at), now);
       } else if (e.type === 'died') {
         if (seen) this.impact(FEEL.kill, rawNow, landing);
+        if (landing) this.list.push({ kind: 'hold', unitId: e.unitId, start: now, dur: landing });
         this.sprite(['splash'], tilePx(e.at), now + landing, 450, { fade: true });
       } else if (e.type === 'grenade') {
         // pixelfx blasts, standing on the middle of the tile the grenade lands on
@@ -273,6 +275,12 @@ export class Effects {
       }
     }
     return { x, y };
+  }
+
+  /** True while a unit killed by a thrown grenade still stands, because the grenade has not come down yet. */
+  standing(unitId: string, rawNow: number): boolean {
+    const now = this.clock(rawNow);
+    return this.list.some((e) => e.kind === 'hold' && e.unitId === unitId && now < e.start + e.dur);
   }
 
   /** A walking unit bobs up one pixel for the first half of each step. */

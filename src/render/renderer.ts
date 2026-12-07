@@ -140,7 +140,7 @@ export function drawGame(
 
   // Corpses first, in their own pass, so a living unit standing on (or sliding past) a corpse is drawn on top of it.
   for (const u of state.units) {
-    if (u.alive || !visible[u.pos.y][u.pos.x]) continue;
+    if (u.alive || effects.standing(u.id, now) || !visible[u.pos.y][u.pos.x]) continue;
     const { image, extend } = corpseLook(state, u);
     if (extend === 0) {
       art.drawImage(ctx, image, u.pos.x * T, u.pos.y * T);
@@ -169,7 +169,7 @@ export function drawGame(
   // Living units in order of tile row, the lowest row last, so a figure in front covers the one behind it (and the wall
   // its head overlaps). The sort is stable: units on one row keep their list order.
   const living = state.units
-    .filter((u) => u.alive && !(u.side === 'enemy' && !visible[u.pos.y][u.pos.x]))
+    .filter((u) => (u.alive || effects.standing(u.id, now)) && !(u.side === 'enemy' && !visible[u.pos.y][u.pos.x]))
     .sort((p, q) => p.pos.y - q.pos.y);
   let selectedAt: { x: number; y: number } | null = null;
   // while a soldier moves or opens doors his comrades are see-through, so the map behind them shows (their heads also stop catching clicks, see App.figureAt)
@@ -200,7 +200,7 @@ export function drawGame(
     }
 
     const barY = y0 - RISE - 6 + shift; // the bar's bottom is 4 px above the top of the figure
-    if (u.id === ui.selectedId || u.hp < u.maxHp) {
+    if (u.alive && (u.id === ui.selectedId || u.hp < u.maxHp)) {
       // only the selected unit (which also marks who is selected) and the hurt ones show their health
       ctx.fillStyle = '#000';
       ctx.fillRect(cx - 6, barY, 12, 2);
