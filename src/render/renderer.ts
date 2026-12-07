@@ -18,6 +18,7 @@ import { drawCard } from './card';
 import { drawLight, shadeFloor, shadeProp } from './lighting';
 import { wallMask } from './wallmask';
 import { RANGE_COLORS, blastTiles, blastVictims, hitLabels, rangeTiles } from './ranges';
+import { SMOKE } from '../art/smoke.generated';
 
 const T = CONFIG.tileSize;
 
@@ -213,7 +214,10 @@ export function drawGame(
   }
   ctx.globalAlpha = 0.8;
   for (const h of state.hazards) {
-    if (h.kind === 'smoke' && state.explored[h.pos.y][h.pos.x]) art.draw(ctx, 'smoke', h.pos.x * T, h.pos.y * T);
+    // the cloud is bigger than a tile, so neighbouring smoke tiles run together; every other one is mirrored
+    if (h.kind === 'smoke' && state.explored[h.pos.y][h.pos.x]) {
+      art.drawImage(ctx, SMOKE, h.pos.x * T - (SMOKE.width - T) / 2, h.pos.y * T - (SMOKE.height - T) / 2, { flip: (h.pos.x + h.pos.y) % 2 === 1 });
+    }
   }
   ctx.globalAlpha = 1;
   if (selectedAt) {

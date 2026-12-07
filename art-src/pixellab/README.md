@@ -56,3 +56,12 @@ the current sprites; the prompt asked for big visible pixels, at most 6 colours 
 was shrunk by sampling the most common colour in each grid cell, merged to 8 colours, and every edge pixel set to the
 outline colour. The drum was resampled 10 cells wide to keep its old footprint. The other four came out worse than the
 hand-drawn ones and were not used.
+
+## Smoke cloud (2026-12-07)
+
+`effects/smoke.png` (32x32, 5 colours), PixelLab `create_image_pixflux`, job `4512028a-ea0f-40d4-9ac9-559f2197ab65`, seed
+23, lineless, basic shading, transparent background. Prompt: "billowing smoke cloud made of many round white and light
+grey puffs, wispy broken edges, smoke grenade effect, not a rock". It replaces the code-made 16x16 smoke sprite and is
+drawn centred on its tile, larger than it, so neighbouring smoke tiles run together. A first try (seed 11) looked like a
+rock and was dropped. `node scripts/build-figures.mjs` bakes it into `src/art/smoke.generated.ts`, at 75% brightness so
+it does not glow against the dark floors.

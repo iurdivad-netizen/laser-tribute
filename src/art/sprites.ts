@@ -1,7 +1,7 @@
 export const SPRITE_NAMES = [
   'flash_0', 'flash_1', 'spark', 'slash_0', 'slash_1', 'splash',
   'boom_0', 'boom_1', 'boom_2', 'boom_3', 'boom_4',
-  'smoke', 'fire_0', 'fire_1', 'bang', 'puff',
+  'fire_0', 'fire_1', 'bang', 'puff',
 ] as const;
 
 export type SpriteName = (typeof SPRITE_NAMES)[number];
@@ -175,16 +175,6 @@ function puffRows(): string[] {
   return join(g);
 }
 
-/** A puff of smoke: grey blobs, light on top. */
-function smokeRows(): string[] {
-  const g = blank();
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-    const t = Math.hypot(x - C, y - C) + Math.sin(x * 1.7 + y * 0.9) * 1.6;
-    if (t < 7.2) g[y][x] = t < 4 && (x + y) % 3 === 0 ? 'W' : t < 5.5 ? 'w' : 'v';
-  }
-  return g.map((r) => r.join(''));
-}
-
 /** Flames: a yellow core, orange body and red tips; the second frame leans the other way. */
 function fireRows(frame: number): string[] {
   const g = blank();
@@ -224,7 +214,6 @@ export const SPRITE_ROWS: Record<SpriteName, string[]> = {
   boom_2: boomRows(2),
   boom_3: boomRows(3),
   boom_4: boomRows(4),
-  smoke: smokeRows(),
   fire_0: fireRows(0),
   fire_1: fireRows(1),
   bang: bangRows(),

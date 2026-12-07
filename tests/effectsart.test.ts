@@ -9,10 +9,10 @@ const BIG = ['boom_0', 'boom_1', 'boom_2', 'boom_3', 'boom_4', 'bang', 'puff'] a
 const at = (name: (typeof SPRITE_NAMES)[number], x: number, y: number) => SPRITE_ROWS[name][y][x];
 
 describe('the effect sprites', () => {
-  it('are exactly the sixteen sprites, 16x16 or (explosions, bang and puff) 48x48, with palette letters only', () => {
+  it('are exactly the fifteen sprites, 16x16 or (explosions, bang and puff) 48x48, with palette letters only', () => {
     expect([...SPRITE_NAMES]).toEqual([
       'flash_0', 'flash_1', 'spark', 'slash_0', 'slash_1', 'splash',
-      'boom_0', 'boom_1', 'boom_2', 'boom_3', 'boom_4', 'smoke', 'fire_0', 'fire_1', 'bang', 'puff',
+      'boom_0', 'boom_1', 'boom_2', 'boom_3', 'boom_4', 'fire_0', 'fire_1', 'bang', 'puff',
     ]);
     expect(Object.keys(SPRITE_ROWS).sort()).toEqual([...SPRITE_NAMES].sort());
     for (const name of SPRITE_NAMES) {

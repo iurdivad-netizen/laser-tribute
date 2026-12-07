@@ -27,7 +27,7 @@ describe('in-hand weapons', () => {
 
 describe('the hazard sprites', () => {
   it('exist and have palette letters only', () => {
-    for (const n of ['smoke', 'fire_0', 'fire_1', 'bang'] as const) {
+    for (const n of ['fire_0', 'fire_1', 'bang'] as const) {
       expect(SPRITE_NAMES).toContain(n);
       expect(parseSprite(n, SPRITE_ROWS[n]).pixels.some((p) => p !== null)).toBe(true);
     }
@@ -46,6 +46,8 @@ describe('hazards on the map', () => {
     const atlas = new Atlas((w, h) => new FakeCanvas(w, h));
     const real = atlas.draw.bind(atlas);
     atlas.draw = (c, name, x, y, o = {}) => { names.push(`${name}@${x},${y}`); return real(c, name, x, y, o); };
+    const image = atlas.drawImage.bind(atlas);
+    atlas.drawImage = (c, fig, x, y, o = {}) => { names.push(`${fig.name}@${x},${y}`); return image(c, fig, x, y, o); };
     drawGame(ctx, state, createUiState('p1'), new Effects(), now, atlas);
     return names;
   }
@@ -57,9 +59,9 @@ describe('hazards on the map', () => {
     state.hazards.push({ pos: near, kind: 'smoke', turnsLeft: 3 }, { pos: { x: soldier.pos.x, y: soldier.pos.y - 1 }, kind: 'fire', turnsLeft: 2 });
     state.hazards.push({ pos: { x: 28, y: 1 }, kind: 'smoke', turnsLeft: 3 }); // far away, dark
     const names = drawnSprites(state);
-    expect(names.some((n) => n.startsWith(`smoke@${near.x * 16},${near.y * 16}`))).toBe(true);
+    expect(names.some((n) => n.startsWith(`smoke@${near.x * 16 - 8},${near.y * 16 - 8}`))).toBe(true);
     expect(names.some((n) => n.startsWith('fire_'))).toBe(true);
-    expect(names.some((n) => n.startsWith('smoke@448,16'))).toBe(false);
+    expect(names.some((n) => n.startsWith('smoke@440,8'))).toBe(false);
   });
 
   it('flickers the fire between two frames over time', () => {
