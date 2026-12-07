@@ -54,9 +54,11 @@ describe('hazards show on explored tiles', () => {
     const atlas = new Atlas((w, h) => new FakeCanvas(w, h));
     const real = atlas.draw.bind(atlas);
     atlas.draw = (c, name, x, y, o = {}) => { names.push(`${name}@${x},${y}`); return real(c, name, x, y, o); };
+    const image = atlas.drawImage.bind(atlas);
+    atlas.drawImage = (c, fig, x, y, o = {}) => { names.push(`${fig.name}@${x},${y}`); return image(c, fig, x, y, o); };
     drawGame(ctx, state, createUiState('p1'), new Effects(), 0, atlas);
-    expect(names).toContain(`smoke@${near.x * 16},${near.y * 16}`);
-    expect(names.some((n) => n.startsWith('smoke@448,16'))).toBe(false);
+    expect(names).toContain(`smoke@${near.x * 16 - 8},${near.y * 16 - 8}`);
+    expect(names.some((n) => n.startsWith('smoke@440,8'))).toBe(false);
     void unit;
   });
 });

@@ -27,7 +27,7 @@ middle of the flash (`centre`). The fire loop is halved in size, keeping the bri
 tile's flames stand about two tiles tall instead of a bonfire's six. Sheets keep 5 bits a colour channel and 16 alpha
 levels to stay small (about 492 KB in all). Only the muzzle flash and the stab are
 turned with the shot; the hits face east so their sparks fall to the floor, and the game mirrors every sheet for shots
-to the west. The stab slash and the smoke over smoke tiles are still the code-made sprites in `src/art/sprites.ts`, as are the old
+to the west. The stab slash is still a code-made sprite in `src/art/sprites.ts`, as are the old
 fire sprites, which a burning tile shows until its sheet has decoded.
 
 ## Remaking them

@@ -24,7 +24,7 @@ describe('drawGallery', () => {
     }) as unknown as CanvasRenderingContext2D;
     drawGallery(ctx, art as never);
     expect(drawn.map((d) => d.name)).toEqual([...SPRITE_NAMES]);
-    expect(SPRITE_NAMES).toHaveLength(16);
+    expect(SPRITE_NAMES).toHaveLength(15);
     for (const d of drawn) {
       expect(d.scale * SPRITE_ROWS[d.name as (typeof SPRITE_NAMES)[number]].length).toBe(48);
       expect(d.x).toBeGreaterThanOrEqual(0);
