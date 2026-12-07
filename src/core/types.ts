@@ -153,6 +153,8 @@ export type GameEvent =
       type: 'grenade';
       unitId: string;
       kind: ThrowableId;
+      /** Where it was thrown from, so the throw can be shown; without it the blast happens at once. */
+      from?: Pos;
       at: Pos;
       hits: { unitId: string; damage: number }[];
       doorsDestroyed: Pos[];

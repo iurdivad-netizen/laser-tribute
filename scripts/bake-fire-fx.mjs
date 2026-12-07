@@ -37,6 +37,8 @@ export const FIRE_FX = {
   stab: { fx: 'melee/thrust', opts: { reach: 18 }, keep: 0.3, turns: true, hand: [9, -20] },
   // the dust a boot kicks up on a walking step; pixelfx has no footstep, so this one is ours (scripts/pixelfx)
   footstep: { local: 'footstep-dust', opts: {}, keep: 0.4, raise: 0, fps: 30 },
+  // a thrown grenade in flight, tumbling; ours too, as pixelfx's own grenade is far larger than a soldier's hand
+  lob: { local: 'grenade-spin', loop: true, fps: 12, raise: 0, opts: {} },
   // the campfire at half size with its logs in ember colours, so a burning tile shows flames on embers, not a campfire
   burning: {
     fx: 'fire/campfire', loop: true, fps: 8, raise: 0,

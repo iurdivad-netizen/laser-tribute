@@ -16,8 +16,13 @@ export const TIP = '#ffffff';
 /** The muzzle while the weapon fires. */
 export const FIRE_TIP = '#ffe14d';
 
-/** Standing, one of the two walking steps, or firing. */
-export type Pose = 'stand' | 'step0' | 'step1' | 'fire';
+/** Standing, one of the two walking steps, firing, or throwing. */
+export type Pose = 'stand' | 'step0' | 'step1' | 'fire' | 'throw';
+/** The throwing arm: the shoulder's row, and the hand and grenade it holds up. */
+const SHOULDER_ROW = 18;
+export const HAND = '#c98e6a';
+const ARM_EDGE = '#141a10';
+export const GRENADE = '#9ab06a';
 /** Every figure's feet are on its last row; these bottom rows are the legs a walking step moves. */
 const LIFT_ROWS = 6;
 const STRIDE_ROWS = 4;
@@ -133,6 +138,33 @@ function steppedPixels(body: Figure, view: FigureView, step: 0 | 1): (string | n
   return out;
 }
 
+/**
+ * Raises the throwing arm, a grenade in its fist: out of the shoulder on the side away from where the soldier faces
+ * (the right, seen from the front or back), in the sleeve's own colour.
+ */
+function raiseArm(pixels: (string | null)[], view: FigureView): void {
+  const side = view === 'n' || view === 's' ? 1 : -1;
+  const columns = [...Array(FIGURE_W).keys()].filter((x) => pixels[SHOULDER_ROW * FIGURE_W + x] !== null);
+  if (columns.length === 0) return;
+  const edge = side > 0 ? Math.max(...columns) : Math.min(...columns);
+  const sleeve = pixels[SHOULDER_ROW * FIGURE_W + edge - side] ?? pixels[SHOULDER_ROW * FIGURE_W + edge];
+  const put = (out: number, up: number, colour: string | null): void => {
+    const x = edge + side * out;
+    if (x >= 0 && x < FIGURE_W) pixels[(SHOULDER_ROW - up) * FIGURE_W + x] = colour;
+  };
+  const arm: [number, number, string | null][] = [
+    [0, 0, sleeve], [1, 0, sleeve], [1, 1, sleeve], [2, 1, sleeve], [2, 2, sleeve], [2, 3, sleeve], [2, 4, sleeve],
+    [2, 5, HAND], [2, 6, GRENADE], [2, 7, GRENADE], [1, 6, GRENADE], [1, 7, GRENADE],
+  ];
+  for (const [out, up, colour] of arm) put(out, up, colour);
+  // a dark edge where the arm stands clear of the body, as the figure has all round
+  for (let up = -1; up <= 8; up++) {
+    const out = up < 1 ? 1 : up > 7 ? 2 : 3;
+    const x = edge + side * out;
+    if (x >= 0 && x < FIGURE_W && pixels[(SHOULDER_ROW - up) * FIGURE_W + x] === null) put(out, up, ARM_EDGE);
+  }
+}
+
 /** The body with its weapon stamp painted in, the muzzle white (yellow, with a flash past it, when firing). */
 export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId, pose: Pose = 'stand'): Figure {
   const key = pose === 'stand' ? `${side}_${weapon}_${view}` : `${side}_${weapon}_${view}_${pose}`;
@@ -154,6 +186,7 @@ export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId
       if (ch === '*') tip = [x, y];
       pixels[y * FIGURE_W + x] = ch === '*' && pose === 'fire' ? FIRE_TIP : STAMP_COLOUR[ch];
     }));
+    if (pose === 'throw') raiseArm(pixels, view);
     // firing: a flash one pixel past the muzzle, where it still fits on the figure
     if (pose === 'fire' && tip) {
       const [x, y] = [tip[0] + at.dx, tip[1] + at.dy];

@@ -10,7 +10,7 @@ import { addToTally, type Tally } from './core/tally';
 import type { Command, Facing, GameEvent, GameState, Pos, Unit, Result } from './core/types';
 import { canSee, visibleToSide } from './core/vision';
 import type { Mode, UiState } from './input/uiState';
-import type { Effects } from './render/effects';
+import { LOB_MS, type Effects } from './render/effects';
 import type { ButtonId } from './render/panel';
 
 const STEP_MS = 130;
@@ -45,6 +45,8 @@ export function faceToward(from: Pos, to: Pos): Facing | null {
 export class Controller {
   /** True when the last applied command had an effect the player could see. */
   private lastVisible = false;
+  /** How long the last applied command's thrown grenade is in the air, in ms (0 without one). */
+  private lastFlight = 0;
   /** Where the latest event the player could see happened (the camera follows the enemy turn with it). */
   lastEventAt: Pos | null = null;
 
@@ -124,10 +126,13 @@ export class Controller {
       seen: flags.map((f, i) => f || this.isOwn(r.events[i], r.state)),
       sideOf: (id) => r.state.units.find((u) => u.id === id)?.side,
     });
+    this.lastFlight = r.events.some((ev) => ev.type === 'grenade' && ev.from) ? LOB_MS : 0;
     if (this.sound) {
+      let landing = 0; // a thrown grenade and the deaths after it are heard when it comes down
       r.events.forEach((ev, i) => {
+        if (ev.type === 'grenade' && ev.from) landing = LOB_MS;
         for (const hit of soundsFor(ev, r.state, flags[i] || this.isOwn(ev, r.state))) {
-          this.sound!.play(hit.name, hit.volume);
+          this.sound!.play(hit.name, hit.volume, landing);
         }
       });
     }
@@ -444,7 +449,8 @@ export class Controller {
         return;
       }
     }
-    setTimeout(this.enemyStep, ENEMY_STEP_MS);
+    // a grenade the player is watching gets its flight on top, so the next step does not start as it lands
+    setTimeout(this.enemyStep, ENEMY_STEP_MS + (this.lastVisible ? this.lastFlight : 0));
   };
 
   private eventVisible(ev: GameEvent, before: GameState, after: GameState): boolean {

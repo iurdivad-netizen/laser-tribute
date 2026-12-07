@@ -4,7 +4,7 @@ import { FIRE_FX_DATA, fireFxDuration, fireFxFrame } from '../src/render/firefx'
 describe('the baked pixelfx battle effects', () => {
   it('has every sheet, each a PNG with its point inside a frame', () => {
     expect(Object.keys(FIRE_FX_DATA).sort()).toEqual(
-      ['burning_e', 'crit_e', 'flashbang_e', 'footstep_e', 'frag_e', 'hit_e', 'incendiary_e', 'miss_e', 'muzzle_e', 'muzzle_n', 'muzzle_ne', 'muzzle_s', 'muzzle_se', 'smokepop_e', 'stab_e', 'stab_n', 'stab_ne', 'stab_s', 'stab_se'],
+      ['burning_e', 'crit_e', 'flashbang_e', 'footstep_e', 'frag_e', 'hit_e', 'incendiary_e', 'lob_e', 'miss_e', 'muzzle_e', 'muzzle_n', 'muzzle_ne', 'muzzle_s', 'muzzle_se', 'smokepop_e', 'stab_e', 'stab_n', 'stab_ne', 'stab_s', 'stab_se'],
     );
     for (const [key, s] of Object.entries(FIRE_FX_DATA)) {
       expect(s.uri.startsWith('data:image/png;base64,'), key).toBe(true);

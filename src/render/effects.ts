@@ -12,6 +12,9 @@ const T = CONFIG.tileSize;
 type Effect =
   | { kind: 'move'; unitId: string; from: Pos; to: Pos; start: number; dur: number; eased: boolean; stride: 0 | 1 }
   | { kind: 'fire'; unitId: string; start: number; dur: number }
+  | { kind: 'throw'; unitId: string; start: number; dur: number }
+  | { kind: 'lob'; from: Pos; to: Pos; start: number; dur: number }
+  | { kind: 'impact'; tier: { trauma: number; freeze: number }; start: number; dur: number }
   | { kind: 'kick'; unitId: string; dx: number; dy: number; start: number; dur: number }
   | { kind: 'text'; text: string; px: Pos; colour: string; scale: number; start: number; dur: number }
   | { kind: 'shot'; from: Pos; to: Pos; hit: boolean; start: number; dur: number }
@@ -52,6 +55,10 @@ const MAX_FREEZE_MS = 120;
 const STEP_MS = 120;
 /** How long a shooter's recoil and firing pose last. */
 const FIRE_MS = 150;
+/** How long a thrown grenade is in the air: its blast, and the deaths it causes, wait this long. */
+export const LOB_MS = 300;
+/** How long the thrower keeps his arm up. */
+const THROW_MS = 220;
 const FLOAT_MS = 700;
 const FLOAT_RISE = 14;
 export const easeOutQuad = (p: number): number => 1 - (1 - p) * (1 - p);
@@ -151,8 +158,12 @@ export class Effects {
     this.list.push({ kind: 'text', text, px: { x: at.x * T + T / 2, y: at.y * T - AIM_RAISE - 6 }, colour, scale, start: now, dur: FLOAT_MS });
   }
 
-  /** Impact feedback for something the player can see. */
-  private impact(tier: { trauma: number; freeze: number }, rawNow: number): void {
+  /** Impact feedback for something the player can see; `wait` ms later, it is given by the draw() that reaches it. */
+  private impact(tier: { trauma: number; freeze: number }, rawNow: number, wait = 0): void {
+    if (wait > 0) {
+      this.list.push({ kind: 'impact', tier, start: this.clock(rawNow) + wait, dur: 1 });
+      return;
+    }
     this.addTrauma(rawNow, tier.trauma);
     this.hitStop(rawNow, tier.freeze);
   }
@@ -162,6 +173,7 @@ export class Effects {
     // one steady glide. A lone step (an enemy's, a reaction) eases out.
     const walking = (unitId: string, start: number) =>
       this.list.some((e) => e.kind === 'move' && e.unitId === unitId && start - (e.start + e.dur) < 60);
+    let landing = 0; // set by a thrown grenade: it and the deaths after it happen when it comes down
     events.forEach((e, i) => {
       const seen = ctx.seen?.[i] ?? true;
       const now = this.clock(rawNow);
@@ -205,19 +217,25 @@ export class Effects {
         const from = aimPoint(e.from);
         this.fx('stab', from, from, aimPoint(e.at), now);
       } else if (e.type === 'died') {
-        if (seen) this.impact(FEEL.kill, rawNow);
-        this.sprite(['splash'], tilePx(e.at), now, 450, { fade: true });
+        if (seen) this.impact(FEEL.kill, rawNow, landing);
+        this.sprite(['splash'], tilePx(e.at), now + landing, 450, { fade: true });
       } else if (e.type === 'grenade') {
         // pixelfx blasts, standing on the middle of the tile the grenade lands on
         const floor = { x: e.at.x * T + T / 2, y: e.at.y * T + T / 2 };
-        if (seen && e.kind !== 'smoke') this.impact(e.kind === 'flash' ? FEEL.flash : FEEL.frag, rawNow);
+        if (e.from) {
+          landing = LOB_MS;
+          this.list.push({ kind: 'throw', unitId: e.unitId, start: now, dur: THROW_MS });
+          this.list.push({ kind: 'lob', from: e.from, to: e.at, start: now, dur: LOB_MS });
+        }
+        const blow = now + landing;
+        if (seen && e.kind !== 'smoke') this.impact(e.kind === 'flash' ? FEEL.flash : FEEL.frag, rawNow, landing);
         if (e.kind === 'flash') {
-          this.fx('flashbang', floor, floor, floor, now);
-          this.list.push({ kind: 'flash', at: e.at, color: '255,255,255', start: now, dur: 250 });
+          this.fx('flashbang', floor, floor, floor, blow);
+          this.list.push({ kind: 'flash', at: e.at, color: '255,255,255', start: blow, dur: 250 });
         } else if (e.kind === 'smoke') {
-          this.fx('smokepop', floor, floor, floor, now);
+          this.fx('smokepop', floor, floor, floor, blow);
         } else {
-          this.fx(e.kind === 'incendiary' ? 'incendiary' : 'frag', floor, floor, floor, now);
+          this.fx(e.kind === 'incendiary' ? 'incendiary' : 'frag', floor, floor, floor, blow);
         }
       } else if (e.type === 'burned') {
         if (seen) this.float(String(e.damage), e.at, hurt(e.unitId), now);
@@ -269,10 +287,11 @@ export class Effects {
     return 0;
   }
 
-  /** Which figure a unit shows: a step frame in the first half of each walking step, the firing pose while it shoots. */
+  /** Which figure a unit shows: a step frame in the first half of each walking step, the firing or throwing pose. */
   unitPose(unitId: string, rawNow: number): Pose {
     const now = this.clock(rawNow);
     const live = (e: { unitId: string; start: number; dur: number }) => e.unitId === unitId && now >= e.start && now < e.start + e.dur;
+    if (this.list.some((e) => e.kind === 'throw' && live(e))) return 'throw';
     if (this.list.some((e) => e.kind === 'fire' && live(e))) return 'fire';
     for (const e of this.list) {
       if (e.kind === 'move' && live(e) && now - e.start < e.dur / 2) return e.stride === 0 ? 'step0' : 'step1';
@@ -296,6 +315,15 @@ export class Effects {
         const head = along(flown * length);
         out.push({ type: 'line', from, to: head, hit: e.hit, alpha: TRAIL_ALPHA * (1 - p) });
         if (flown < 1) out.push({ type: 'line', from: along(Math.max(0, flown * length - STREAK_PX)), to: head, hit: e.hit, alpha: 1 });
+      } else if (e.kind === 'lob') {
+        // from above the thrower's shoulder to the floor of the target tile, arcing higher the farther it goes
+        const from = { x: aimPoint(e.from).x, y: aimPoint(e.from).y - AIM_RAISE };
+        const to = { x: e.to.x * T + T / 2, y: e.to.y * T + T / 2 };
+        const high = Math.min(28, Math.max(8, Math.hypot(to.x - from.x, to.y - from.y) / 4));
+        out.push({
+          type: 'fx', key: 'lob_e', frame: fireFxFrame('lob_e', now - e.start, true),
+          x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p - 4 * high * p * (1 - p), flip: to.x < from.x, alpha: 1,
+        });
       } else if (e.kind === 'text') {
         // rises fast and settles, and fades over the last third
         out.push({
@@ -324,7 +352,9 @@ export class Effects {
 
   draw(ctx: CanvasRenderingContext2D, now: number, art?: Atlas): void {
     const clock = this.clock(now);
-    this.list = this.list.filter((e) => clock < e.start + e.dur);
+    const due = this.list.filter((e) => e.kind === 'impact' && clock >= e.start);
+    this.list = this.list.filter((e) => !due.includes(e) && clock < e.start + e.dur);
+    for (const e of due) if (e.kind === 'impact') this.impact(e.tier, now);
     for (const d of this.frames(now)) {
       if (d.type === 'line') {
         // one whole pixel per step, so the streak stays crisp instead of a blurred half-pixel line

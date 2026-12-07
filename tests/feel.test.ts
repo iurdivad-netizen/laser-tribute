@@ -187,3 +187,30 @@ describe('shot recoil and stagger', () => {
     expect(fx.frames(10).some((d) => d.type === 'fx' && d.key === 'footstep_e')).toBe(false);
   });
 });
+
+describe('grenade throw', () => {
+  const thrown: GameEvent[] = [
+    { type: 'grenade', unitId: 'p1', kind: 'frag', from: { x: 2, y: 2 }, at: { x: 6, y: 2 }, hits: [], doorsDestroyed: [], hazards: [], stunned: [] },
+    { type: 'died', unitId: 'e1', at: { x: 6, y: 2 } },
+  ];
+  const keys = (fx: Effects, now: number) => fx.frames(now).map((d) => (d.type === 'fx' ? d.key : d.type));
+  const ctx = { fillRect() {}, set globalAlpha(_v: number) {} } as unknown as CanvasRenderingContext2D;
+
+  it('raises the arm and lobs the grenade, and only then blows, shakes and splashes', () => {
+    const fx = new Effects();
+    fx.add(thrown, 0);
+    expect(fx.unitPose('p1', 10)).toBe('throw');
+    expect(keys(fx, 150)).toEqual(['lob_e']);
+    const mid = fx.frames(150)[0] as { x: number; y: number };
+    expect(mid.x).toBeGreaterThan(2 * 16 + 8);
+    expect(mid.y).toBeLessThan(2 * 16);
+    fx.draw(ctx, 150);
+    expect(fx.shakeOffset(150)).toEqual({ x: 0, y: 0 });
+    fx.draw(ctx, 310);
+    expect(keys(fx, 310)).toContain('frag_e');
+    expect(keys(fx, 310)).toContain('sprite');
+    expect(keys(fx, 310)).not.toContain('lob_e');
+    expect(Array.from({ length: 20 }, (_, i) => fx.shakeOffset(311 + i * 7)).some((o) => o.x !== 0 || o.y !== 0)).toBe(true);
+    expect(fx.unitPose('p1', 450)).toBe('stand');
+  });
+});
