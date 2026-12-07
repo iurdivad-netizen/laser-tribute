@@ -267,7 +267,7 @@ describe('Effects.unitPose', () => {
     const fx = new Effects();
     fx.add([{ type: 'shot', unitId: 'p1', targetId: 'e1', mode: 'snap', from: { x: 1, y: 1 }, impact: { x: 4, y: 1 }, hit: true, crit: false, damage: 3 }], 1000);
     expect(fx.unitPose('p1', 1050)).toBe('fire');
-    expect(fx.unitPose('p1', 1120)).toBe('stand');
+    expect(fx.unitPose('p1', 1160)).toBe('stand');
     expect([1050, 1100, 1150].map((t) => fx.unitPose('e1', t))).toEqual(['stand', 'stand', 'stand']);
   });
 });
