@@ -35,7 +35,7 @@ export interface AddContext {
 }
 
 /** How far a shooter's figure is pushed back by his own shot, and the target's by a hit, in pixels. */
-const RECOIL_PX = 1;
+const RECOIL_PX = 3;
 const STAGGER_PX = 2;
 
 /** Feedback tiers: the trauma added to the shake and the freeze after an impact, in ms. */
@@ -51,7 +51,7 @@ const MAX_SHAKE_PX = 8;
 const MAX_FREEZE_MS = 120;
 const STEP_MS = 120;
 /** How long a shooter's recoil and firing pose last. */
-const FIRE_MS = 110;
+const FIRE_MS = 150;
 const FLOAT_MS = 700;
 const FLOAT_RISE = 14;
 export const easeOutQuad = (p: number): number => 1 - (1 - p) * (1 - p);
@@ -142,6 +142,11 @@ export class Effects {
     this.list.push({ kind: 'fx', key, px, flip, start, dur: fireFxDuration(key) });
   }
 
+  /** pixelfx's puff of dust at the feet of a unit standing on `at`. */
+  private dust(at: Pos, start: number): void {
+    this.list.push({ kind: 'fx', key: 'footstep_e', px: { x: at.x * T + T / 2, y: at.y * T + T - 1 }, flip: false, start, dur: fireFxDuration('footstep_e') });
+  }
+
   private float(text: string, at: Pos, colour: string, now: number, scale = 1): void {
     this.list.push({ kind: 'text', text, px: { x: at.x * T + T / 2, y: at.y * T - AIM_RAISE - 6 }, colour, scale, start: now, dur: FLOAT_MS });
   }
@@ -169,7 +174,7 @@ export class Effects {
         this.strides.set(e.unitId, { stride, end: now + STEP_MS });
         this.list.push({ kind: 'move', unitId: e.unitId, from: e.from, to: e.to, start: now, dur: STEP_MS, eased: !walking(e.unitId, now), stride });
         // the boot lifting off the tile kicks up a puff of dust, for a step the player can see
-        if (seen) this.list.push({ kind: 'fx', key: 'footstep_e', px: { x: e.from.x * T + T / 2, y: e.from.y * T + T - 1 }, flip: false, start: now, dur: fireFxDuration('footstep_e') });
+        if (seen) this.dust(e.from, now);
       } else if (e.type === 'shot') {
         if (seen) {
           if (e.hit && e.crit) this.impact(FEEL.crit, rawNow);
@@ -177,7 +182,11 @@ export class Effects {
         }
         this.list.push({ kind: 'shot', from: e.from, to: e.impact, hit: e.hit, start: now, dur: SHOT_MS });
         const dir = directionTo(e.from, e.impact);
-        this.kick(e.unitId, -dir.x * RECOIL_PX, -dir.y * RECOIL_PX, now, FIRE_MS); // the shooter's gun kicks back
+        // the shooter's gun kicks back and the boots scuff up dust: once for a burst, whose rounds all arrive together
+        if (!this.list.some((f) => f.kind === 'fire' && f.unitId === e.unitId && f.start === now)) {
+          this.kick(e.unitId, -dir.x * RECOIL_PX, -dir.y * RECOIL_PX, now, FIRE_MS);
+          if (seen && !this.reducedMotion) this.dust(e.from, now);
+        }
         this.list.push({ kind: 'fire', unitId: e.unitId, start: now, dur: FIRE_MS });
         if (e.hit) this.kick(e.targetId, dir.x * STAGGER_PX, dir.y * STAGGER_PX, now + 60, 170); // the target rocks away
         // pixelfx flashes: at the muzzle, a little out from the chest towards the target, and where the shot lands

@@ -165,6 +165,14 @@ describe('shot recoil and stagger', () => {
     expect(fx.unitOffset('e1', 400)).toEqual({ x: 0, y: 0 });
   });
 
+  it('a burst kicks the shooter once, 3 px that settle back, with one puff of dust at the feet', () => {
+    const fx = new Effects();
+    fx.add([shot(true), shot(false), shot(true)], 0);
+    expect(fx.unitOffset('p1', 0).x).toBe(-3);
+    expect(Math.round(fx.unitOffset('p1', 75).x)).toBeGreaterThanOrEqual(-2);
+    expect(fx.frames(10).filter((d) => d.type === 'fx' && d.key === 'footstep_e')).toHaveLength(1);
+  });
+
   it('does not move a target that was missed', () => {
     const fx = new Effects();
     fx.add([shot(false)], 0);
@@ -176,5 +184,6 @@ describe('shot recoil and stagger', () => {
     fx.reducedMotion = true;
     fx.add([shot(true)], 0);
     expect(fx.unitOffset('p1', 10)).toEqual({ x: 0, y: 0 });
+    expect(fx.frames(10).some((d) => d.type === 'fx' && d.key === 'footstep_e')).toBe(false);
   });
 });

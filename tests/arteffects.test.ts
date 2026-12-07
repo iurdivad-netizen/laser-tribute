@@ -47,7 +47,7 @@ describe('shot effects', () => {
     expect(fxs(hit, 110).find((d) => d.key === 'hit_e')).toMatchObject({ x: 6 * T + 8, y: 3 * T, alpha: 1 });
     expect(fxs(hit, 360).find((d) => d.key === 'hit_e')!.alpha).toBeLessThan(1);
     const miss = play(false);
-    expect(fxs(miss, 110).map((d) => d.key)).toEqual(['muzzle_e', 'miss_e']);
+    expect(fxs(miss, 110).map((d) => d.key)).toEqual(['footstep_e', 'muzzle_e', 'miss_e']);
   });
 
   type Line = { from: { x: number; y: number }; to: { x: number; y: number }; alpha: number };
