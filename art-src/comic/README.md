@@ -117,3 +117,9 @@ rear pod. A Gemini edit of the current picture (uploaded 4x, a fresh chat, since
 failing) kept the soldiers, red glow, compound, canyon and sky and repainted only the helicopter as a solid,
 lighter warm grey-brown hull with orange rim light. The first try (darker hull) was still see-through, so it was not
 used. Captured and converted as above.
+
+## North landing helicopter colour (2026-12-07)
+
+The solid helicopter from the last fix was pale cream-brown, unlike the dark ones in the other four landing panels. A Gemini
+edit (the north panel and the south panel uploaded 4x, a fresh chat) repainted only the helicopter in the south panel's
+dark olive. Captured and converted as above.
