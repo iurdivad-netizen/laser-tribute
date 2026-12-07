@@ -123,3 +123,10 @@ used. Captured and converted as above.
 The solid helicopter from the last fix was pale cream-brown, unlike the dark ones in the other four landing panels. A Gemini
 edit (the north panel and the south panel uploaded 4x, a fresh chat) repainted only the helicopter in the south panel's
 dark olive. Captured and converted as above.
+
+## One helicopter in every panel (2026-12-07)
+
+The comic had three helicopter looks. Rui picked the camouflage one of the take-off, flight and run panels. The flight
+panel's helicopter was cut out by a hand-traced outline, scaled to 85% (nearest neighbour) and pasted onto all five
+landing panels at the same place, after the old helicopters were filled over from the pixels around them. No image
+generator was used. A Gemini edit of a landing panel must not repaint the helicopter.
