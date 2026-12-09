@@ -197,8 +197,9 @@ export const IMAGE_NAMES = [
   'prop_statue', 'prop_brazier', 'prop_sarcophagus', 'prop_broken_column',
   'decal_stain', 'decal_cracks', 'decal_debris', 'decal_straw', 'decal_scrap', 'decal_grate', 'decal_cable',
   'decal_pebbles', 'decal_puddle', 'decal_moss', 'decal_rubble', 'decal_chips', 'decal_rune',
+  'decal_scorch', 'decal_paint', 'decal_sawdust', 'decal_board', 'decal_leak', 'decal_bolts', 'decal_shards', 'decal_bones', 'decal_web', 'decal_ash',
   // one floor per theme, with a mirrored `_b` and a turned `_c` made from it like floor_b and floor_c
-  ...['floor_timber', 'floor_steel', 'floor_cave', 'floor_stone'].flatMap((n) => [n, `${n}_b`, `${n}_c`]),
+  ...['floor_timber', 'floor_steel', 'floor_cave', 'floor_stone', 'floor_plate', 'floor_worn'].flatMap((n) => [n, `${n}_b`, `${n}_c`]),
 ];
 /** The floor a derived floor (floor_b, floor_c, floor_cave_b ...) is made from. */
 const FLOOR_SOURCE = (name) => (/^floor_[bc]$/.test(name) ? 'floor_a' : /^floor_.+_[bc]$/.test(name) ? name.slice(0, -2) : null);

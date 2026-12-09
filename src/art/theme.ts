@@ -12,7 +12,8 @@ type Role = 'floorA' | 'floorB' | 'floorC' | 'wall' | 'doorClosed' | 'doorOpen';
 
 export interface Theme {
   name: string;
-  floors: readonly [ImageName, ImageName, ImageName];
+  /** Families of three floors (the picture, its mirror and its turn); more than one family mixes in, see `tileImage`. */
+  floors: readonly ImageName[];
   wall: ImageName;
   doorClosed: ImageName;
   doorOpen: ImageName;
@@ -25,18 +26,18 @@ export interface Theme {
    * ones (1, 3, 5) of `y`; which of the three a prop tile shows depends on its position (see `propFor`). A tall one overhangs the tile above.
    */
   props: readonly [ImageName, ImageName, ImageName, ImageName, ImageName, ImageName];
-  /** Three marks that lie on the floor now and then (stains, grates, rubble): scenery only, they change nothing in play. */
-  decals: readonly [ImageName, ImageName, ImageName];
+  /** The marks that lie on the floor now and then (stains, grates, rubble): scenery only, they change nothing in play. */
+  decals: readonly ImageName[];
 }
 
 const BASE_PIECES = { floors: ['floor_a', 'floor_b', 'floor_c'], wall: 'wall', doorClosed: 'door_closed', doorOpen: 'door_open' } as const;
 
 /** The look of a map's tiles: the base pieces, recoloured by a ramp per group. Ramps are tuned by eye in the dev gallery. */
 export const THEMES: Record<ThemeId, Theme> = {
-  base: { name: 'Concrete', ...BASE_PIECES, props: ['prop_supply_crate', 'prop_oil_drum', 'prop_sandbags', 'prop_crate_stack', 'prop_barrier', 'prop_tyres'], decals: ['decal_stain', 'decal_cracks', 'decal_debris'] },
+  base: { name: 'Concrete', ...BASE_PIECES, floors: ['floor_a', 'floor_b', 'floor_c', 'floor_plate', 'floor_plate_b', 'floor_plate_c', 'floor_worn', 'floor_worn_b', 'floor_worn_c'], props: ['prop_supply_crate', 'prop_oil_drum', 'prop_sandbags', 'prop_crate_stack', 'prop_barrier', 'prop_tyres'], decals: ['decal_stain', 'decal_cracks', 'decal_debris', 'decal_scorch', 'decal_paint'] },
   timber: {
     name: 'Timber', ...BASE_PIECES, floors: ['floor_timber', 'floor_timber_b', 'floor_timber_c'],
-    props: ['prop_wood_crate', 'prop_barrel', 'prop_plank_stack', 'prop_hay_bale', 'prop_workbench', 'prop_cask'], decals: ['decal_straw', 'decal_scrap', 'decal_stain'],
+    props: ['prop_wood_crate', 'prop_barrel', 'prop_plank_stack', 'prop_hay_bale', 'prop_workbench', 'prop_cask'], decals: ['decal_straw', 'decal_scrap', 'decal_stain', 'decal_sawdust', 'decal_board'],
     ramps: {
       floor: { shadow: '#24180f', mid: '#41301f', light: '#5e452e' },
       wall: { shadow: '#4a3a28', mid: '#8a6a44', light: '#c7a066' },
@@ -45,7 +46,7 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   steel: {
     name: 'Steel', ...BASE_PIECES, floors: ['floor_steel', 'floor_steel_b', 'floor_steel_c'],
-    props: ['prop_machine', 'prop_tank', 'prop_server_rack', 'prop_generator', 'prop_pipe_run', 'prop_console'], decals: ['decal_grate', 'decal_cable', 'decal_stain'],
+    props: ['prop_machine', 'prop_tank', 'prop_server_rack', 'prop_generator', 'prop_pipe_run', 'prop_console'], decals: ['decal_grate', 'decal_cable', 'decal_stain', 'decal_leak', 'decal_bolts'],
     ramps: {
       floor: { shadow: '#18202a', mid: '#283340', light: '#3c4a5c' },
       wall: { shadow: '#33424f', mid: '#6a7f94', light: '#aebdcb' },
@@ -54,7 +55,7 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   cave: {
     name: 'Cave', ...BASE_PIECES, floors: ['floor_cave', 'floor_cave_b', 'floor_cave_c'],
-    props: ['prop_boulder', 'prop_rocks', 'prop_stalagmite', 'prop_crystals', 'prop_bone_pile', 'prop_mushrooms'], decals: ['decal_pebbles', 'decal_puddle', 'decal_moss'],
+    props: ['prop_boulder', 'prop_rocks', 'prop_stalagmite', 'prop_crystals', 'prop_bone_pile', 'prop_mushrooms'], decals: ['decal_pebbles', 'decal_puddle', 'decal_moss', 'decal_shards', 'decal_bones'],
     ramps: {
       floor: { shadow: '#161c19', mid: '#222b26', light: '#33403a' },
       wall: { shadow: '#2a342d', mid: '#5f6e60', light: '#a7b6a4' },
@@ -63,7 +64,7 @@ export const THEMES: Record<ThemeId, Theme> = {
   },
   stone: {
     name: 'Stone', ...BASE_PIECES, floors: ['floor_stone', 'floor_stone_b', 'floor_stone_c'],
-    props: ['prop_pillar', 'prop_urn', 'prop_statue', 'prop_brazier', 'prop_sarcophagus', 'prop_broken_column'], decals: ['decal_rubble', 'decal_chips', 'decal_rune'],
+    props: ['prop_pillar', 'prop_urn', 'prop_statue', 'prop_brazier', 'prop_sarcophagus', 'prop_broken_column'], decals: ['decal_rubble', 'decal_chips', 'decal_rune', 'decal_web', 'decal_ash'],
     ramps: {
       floor: { shadow: '#23211e', mid: '#33312d', light: '#44413c' },
       wall: { shadow: '#5a5e66', mid: '#9a9ea6', light: '#d4d6da' },
@@ -106,7 +107,11 @@ export function tileImage(theme: string, kind: TileKind, open: boolean, x: numbe
     return open ? piece(id, 'door', t.doorOpen, t.overrides?.doorOpen) : piece(id, 'door', t.doorClosed, t.overrides?.doorClosed);
   }
   const v = floorVariant(x, y);
-  return piece(id, 'floor', t.floors[v], t.overrides?.[FLOOR_ROLES[v]]);
+  // a theme with several families of floors lays the first on half its tiles and shares the rest among the others
+  const families = t.floors.length / 3;
+  const pick = (cellHash(x, y) >>> 20) % 8;
+  const family = families === 1 || pick < 4 ? 0 : 1 + (pick % (families - 1));
+  return piece(id, 'floor', t.floors[family * 3 + v], family === 0 ? t.overrides?.[FLOOR_ROLES[v]] : undefined);
 }
 
 /** The prop image of a theme: variant 0 to 5. An unknown or inherited theme id gives the base theme's. */
@@ -129,14 +134,15 @@ export function propFor(theme: string, letter: 0 | 1, x: number, y: number): Fig
 }
 
 /** Share of floor tiles that carry a decal, in 100ths. */
-export const DECAL_PER_100 = 9;
+export const DECAL_PER_100 = 14;
 
 /** The decal lying on the floor tile at (x, y), or null for a bare one. Same answer every time for the same tile. */
 export function decalFor(theme: string, x: number, y: number): Figure | null {
   const id: ThemeId = (THEME_IDS as readonly string[]).includes(theme) ? (theme as ThemeId) : 'base';
   const h = cellHash(y, x);
   if (h % 100 >= DECAL_PER_100) return null;
-  return imageOf(THEMES[id].decals[(h >>> 12) % 3]);
+  const decals = THEMES[id].decals;
+  return imageOf(decals[(h >>> 12) % decals.length]);
 }
 
 const wallVariants = new Map<string, Figure>();

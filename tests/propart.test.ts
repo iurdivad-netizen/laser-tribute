@@ -11,7 +11,8 @@ const BY_THEME: Record<string, string[]> = {
   stone: ['prop_pillar', 'prop_urn', 'prop_statue', 'prop_brazier', 'prop_sarcophagus', 'prop_broken_column'],
 };
 const NAMES = Object.values(BY_THEME).flat() as ImageName[];
-const DECALS = ['decal_stain', 'decal_cracks', 'decal_debris', 'decal_straw', 'decal_scrap', 'decal_grate', 'decal_cable', 'decal_pebbles', 'decal_puddle', 'decal_moss', 'decal_rubble', 'decal_chips', 'decal_rune'] as ImageName[];
+const DECALS = ['decal_stain', 'decal_cracks', 'decal_debris', 'decal_straw', 'decal_scrap', 'decal_grate', 'decal_cable', 'decal_pebbles', 'decal_puddle', 'decal_moss', 'decal_rubble', 'decal_chips', 'decal_rune',
+  'decal_scorch', 'decal_paint', 'decal_sawdust', 'decal_board', 'decal_leak', 'decal_bolts', 'decal_shards', 'decal_bones', 'decal_web', 'decal_ash'] as ImageName[];
 
 describe('the thirty prop images', () => {
   for (const name of NAMES) {
@@ -36,7 +37,7 @@ describe('the thirty prop images', () => {
   });
 });
 
-describe('the thirteen floor decals', () => {
+describe('the twenty-three floor decals', () => {
   for (const name of DECALS) {
     it(`${name} is a flat 16x16 mark with a transparent edge and no outline`, () => {
       const f = imageOf(name);
@@ -86,7 +87,7 @@ describe('propFor', () => {
 });
 
 describe('decalFor', () => {
-  it('puts a decal on about the share of tiles asked for, always the same one, from the three of the theme', () => {
+  it('puts a decal on about the share of tiles asked for, always the same one, from the five of the theme', () => {
     for (const id of THEME_IDS) {
       let n = 0;
       const names = new Set<string>();

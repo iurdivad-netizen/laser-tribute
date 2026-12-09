@@ -64,7 +64,35 @@ const STONE = build((x, y) => {
   return course === 0 ? '3' : (x < 13 ? '2' : '3');
 });
 
+// The concrete theme's two other floors, in its own colours (it has no gradient map): long plates with a staggered joint, and
+// a worn plate with two rivets gone, a pale scuffed patch and gouges.
+const CONCRETE = { a: '#33353c', b: '#1c1d22', c: '#434550', d: '#2a2b33', e: '#3d3f49', f: '#646774', g: '#16171b', h: '#232429' };
+const PLATE = build((x, y) => {
+  const row = y >> 3;
+  const joint = row === 0 ? 4 : 12;
+  if (y === 7 || y === 15 || x === joint) return 'b';
+  if (y === 0 || y === 8 || x === (joint + 1) % 16) return 'e';
+  if (x === (joint + 5) % 16 && (y & 7) === 3) return 'f';
+  if (x === (joint + 6) % 16 && (y & 7) === 4) return 'g';
+  if (noise(x, y, 11) === 0) return 'c';
+  if (noise(x + 9, y, 13) === 0) return 'd';
+  return 'a';
+});
+const GOUGES = [[3, 4], [4, 5], [5, 5], [6, 6], [11, 9], [12, 10], [12, 11], [13, 12], [8, 2], [9, 3]];
+const WORN = build((x, y) => {
+  if (x === 15 || y === 15) return 'b';
+  if (GOUGES.some(([gx, gy]) => gx === x && gy === y)) return 'h';
+  if ((x === 2 && y === 2) || (x === 12 && y === 12)) return 'f';
+  if ((x === 3 && y === 3) || (x === 13 && y === 13)) return 'g';
+  if (x === 0 || y === 0) return 'e';
+  if (Math.hypot(x - 7.5, y - 6.5) < 4.5 && noise(x, y, 3) !== 0) return 'c';
+  if (noise(x, y, 9) === 0) return 'd';
+  return 'a';
+});
+
 export const FLOOR_IMAGES = {
+  floor_plate: { palette: CONCRETE, rows: PLATE },
+  floor_worn: { palette: CONCRETE, rows: WORN },
   floor_timber: { palette: GREYS, rows: TIMBER },
   floor_steel: { palette: GREYS, rows: STEEL },
   floor_cave: { palette: GREYS, rows: CAVE },

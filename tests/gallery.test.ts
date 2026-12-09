@@ -32,7 +32,7 @@ describe('drawGallery', () => {
       expect(d.y + 48).toBeLessThanOrEqual(360);
     }
     expect(figures).toHaveLength(99); // 14 images, 20 soldiers, 5 themes x 6 tile pieces, 5 themes x 2 props, then 5 themes x 5 wall variants
-    expect(new Set(figures.map((f) => f.name)).size).toBe(93); // the base strip repeats the six base tile images
+    expect(new Set(figures.map((f) => f.name)).size).toBe(96); // the base strip repeats the six base tile images, and shows three of its nine floors
     expect(figures.slice(0, 14).map((f) => f.name)).toEqual([...IMAGE_NAMES].slice(0, 14));
     for (const f of figures.slice(34, 64)) { // the theme strips, drawn at 1x without translate: inside the canvas, above the sample text
       expect(f.x!).toBeGreaterThanOrEqual(0);

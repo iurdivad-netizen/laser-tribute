@@ -81,3 +81,9 @@ Every theme had the same riveted floor in another colour. Timber, steel, cave an
 drawn by code in grey in `scripts/floor-art.mjs` (planks, diamond plate, cracked rock, flagstones). The theme gradient
 map colours it, and the converter makes a mirrored `_b` and a turned `_c` of each. The concrete (base) theme keeps the
 hand-drawn rivet plate. No image generator was used.
+
+## More decals and concrete floors (2026-12-09)
+
+Ten more floor decals (two per theme, `scripts/decal-art.mjs`) and two more concrete floors (`floor_plate`, `floor_worn`).
+Decals now cover 14% of floor tiles (was 9%). The concrete theme lays its first floor on half its tiles and the two
+new ones on the rest. Drawn by code; no image generator was used.
