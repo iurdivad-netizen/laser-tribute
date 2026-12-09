@@ -197,7 +197,11 @@ export const IMAGE_NAMES = [
   'prop_statue', 'prop_brazier', 'prop_sarcophagus', 'prop_broken_column',
   'decal_stain', 'decal_cracks', 'decal_debris', 'decal_straw', 'decal_scrap', 'decal_grate', 'decal_cable',
   'decal_pebbles', 'decal_puddle', 'decal_moss', 'decal_rubble', 'decal_chips', 'decal_rune',
+  // one floor per theme, with a mirrored `_b` and a turned `_c` made from it like floor_b and floor_c
+  ...['floor_timber', 'floor_steel', 'floor_cave', 'floor_stone'].flatMap((n) => [n, `${n}_b`, `${n}_c`]),
 ];
+/** The floor a derived floor (floor_b, floor_c, floor_cave_b ...) is made from. */
+const FLOOR_SOURCE = (name) => (/^floor_[bc]$/.test(name) ? 'floor_a' : /^floor_.+_[bc]$/.test(name) ? name.slice(0, -2) : null);
 const IMAGE_SOURCES = {
   floor_a: 'tiles/floor', wall: 'tiles/wall', door_closed: 'tiles/door_closed', door_open: 'tiles/door_open',
   item_rifle: 'items/rifle', item_pistol: 'items/pistol', item_grenade: 'items/grenade',
@@ -258,15 +262,17 @@ const turn180 = (g) => [...g].reverse().map((row) => [...row].reverse());
 /** The eleven 16x16 images (tiles, doors, items, corpses) with a palette each; floor_b and floor_c come from floor_a. */
 export function buildImageData(dir) {
   const grids = {};
-  for (const name of IMAGE_NAMES) if (name !== 'floor_b' && name !== 'floor_c') grids[name] = loadImage(dir, name);
-  for (const name of ['floor_a', 'wall']) {
+  for (const name of IMAGE_NAMES) if (!FLOOR_SOURCE(name)) grids[name] = loadImage(dir, name);
+  for (const name of IMAGE_NAMES.filter((n) => n === 'floor_a' || n === 'wall' || /^floor_[a-z]+$/.test(n) && !FLOOR_SOURCE(n))) {
     if (grids[name].some((row) => row.includes(null))) throw new Error(`${name} must fill the whole tile`);
   }
   for (const name of ['door_closed', 'door_open']) {
     grids[name] = grids[name].map((row, y) => row.map((c, x) => c ?? grids.floor_a[y][x])); // doors are solid: over the floor
   }
-  grids.floor_b = flipH(grids.floor_a);
-  grids.floor_c = turn180(grids.floor_a);
+  for (const name of IMAGE_NAMES) {
+    const from = FLOOR_SOURCE(name);
+    if (from) grids[name] = name.endsWith('_b') ? flipH(grids[from]) : turn180(grids[from]);
+  }
   const images = {};
   for (const name of IMAGE_NAMES) {
     const palette = [];

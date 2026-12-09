@@ -35,7 +35,7 @@ const BASE_PIECES = { floors: ['floor_a', 'floor_b', 'floor_c'], wall: 'wall', d
 export const THEMES: Record<ThemeId, Theme> = {
   base: { name: 'Concrete', ...BASE_PIECES, props: ['prop_supply_crate', 'prop_oil_drum', 'prop_sandbags', 'prop_crate_stack', 'prop_barrier', 'prop_tyres'], decals: ['decal_stain', 'decal_cracks', 'decal_debris'] },
   timber: {
-    name: 'Timber', ...BASE_PIECES,
+    name: 'Timber', ...BASE_PIECES, floors: ['floor_timber', 'floor_timber_b', 'floor_timber_c'],
     props: ['prop_wood_crate', 'prop_barrel', 'prop_plank_stack', 'prop_hay_bale', 'prop_workbench', 'prop_cask'], decals: ['decal_straw', 'decal_scrap', 'decal_stain'],
     ramps: {
       floor: { shadow: '#24180f', mid: '#41301f', light: '#5e452e' },
@@ -44,7 +44,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
   },
   steel: {
-    name: 'Steel', ...BASE_PIECES,
+    name: 'Steel', ...BASE_PIECES, floors: ['floor_steel', 'floor_steel_b', 'floor_steel_c'],
     props: ['prop_machine', 'prop_tank', 'prop_server_rack', 'prop_generator', 'prop_pipe_run', 'prop_console'], decals: ['decal_grate', 'decal_cable', 'decal_stain'],
     ramps: {
       floor: { shadow: '#18202a', mid: '#283340', light: '#3c4a5c' },
@@ -53,7 +53,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
   },
   cave: {
-    name: 'Cave', ...BASE_PIECES,
+    name: 'Cave', ...BASE_PIECES, floors: ['floor_cave', 'floor_cave_b', 'floor_cave_c'],
     props: ['prop_boulder', 'prop_rocks', 'prop_stalagmite', 'prop_crystals', 'prop_bone_pile', 'prop_mushrooms'], decals: ['decal_pebbles', 'decal_puddle', 'decal_moss'],
     ramps: {
       floor: { shadow: '#161c19', mid: '#222b26', light: '#33403a' },
@@ -62,7 +62,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
   },
   stone: {
-    name: 'Stone', ...BASE_PIECES,
+    name: 'Stone', ...BASE_PIECES, floors: ['floor_stone', 'floor_stone_b', 'floor_stone_c'],
     props: ['prop_pillar', 'prop_urn', 'prop_statue', 'prop_brazier', 'prop_sarcophagus', 'prop_broken_column'], decals: ['decal_rubble', 'decal_chips', 'decal_rune'],
     ramps: {
       floor: { shadow: '#23211e', mid: '#33312d', light: '#44413c' },

@@ -22,8 +22,8 @@ function redness(n: Name): number {
 }
 
 describe('the generated image data', () => {
-  it('has the fifty-seven images, each 16 wide and 16 tall (a prop up to 24) with a valid hex palette and valid indexes', () => {
-    expect(IMAGE_NAMES).toHaveLength(57);
+  it('has the sixty-nine images, each 16 wide and 16 tall (a prop up to 24) with a valid hex palette and valid indexes', () => {
+    expect(IMAGE_NAMES).toHaveLength(69);
     expect(Object.keys(IMAGE_DATA).sort()).toEqual([...IMAGE_NAMES].sort());
     for (const name of IMAGE_NAMES) {
       const { palette, rows } = IMAGE_DATA[name];
