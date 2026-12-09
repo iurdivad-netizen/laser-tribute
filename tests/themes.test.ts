@@ -29,7 +29,9 @@ describe('themed tiles', () => {
   it('returns the original image objects for base', () => {
     expect(tileImage('base', 'wall', false, 1, 1)).toBe(imageOf('wall'));
     expect(tileImage('base', 'door', true, 1, 1)).toBe(imageOf('door_open'));
-    expect(tileImage('base', 'floor', false, 1, 1)).toBe(imageOf(THEMES.base.floors[floorVariant(1, 1)]));
+    const floor = tileImage('base', 'floor', false, 1, 1);
+    expect(THEMES.base.floors.map((n) => imageOf(n))).toContain(floor);
+    expect(THEMES.base.floors.indexOf(floor.name as never) % 3).toBe(floorVariant(1, 1));
   });
 
   it('recolours every piece for the other themes, cached: the same object every call', () => {
@@ -58,7 +60,7 @@ describe('themed tiles', () => {
     for (const id of THEME_IDS) {
       const seen = new Set<string>();
       for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) seen.add(tileImage(id, 'floor', false, x, y).name);
-      expect(seen.size, id).toBe(3);
+      expect(seen.size, id).toBe(id === 'base' ? 9 : 3);
       expect(tileImage(id, 'door', false, 1, 1).pixels).not.toEqual(tileImage(id, 'door', true, 1, 1).pixels);
     }
   });

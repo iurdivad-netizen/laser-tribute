@@ -42,7 +42,7 @@ describe('drawing a prop', () => {
   it('draws the floor and then the prop of the theme on an explored prop tile', () => {
     const { state, at } = withProp();
     const here = drawn(state).filter((d) => d.x === at.x && d.y === at.y);
-    expect(here.map((d) => d.name)).toEqual([expect.stringMatching(/^floor_[abc]$/), expect.stringMatching(/^prop_/)]);
+    expect(here.map((d) => d.name)).toEqual([expect.stringMatching(/^floor_/), expect.stringMatching(/^prop_/)]);
     expect(THEMES.base.props.filter((_, i) => i % 2 === 1)).toContain(here[1].name); // the letter y: the odd kinds
   });
 

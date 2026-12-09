@@ -6,6 +6,7 @@ import { PROP_IMAGES } from './prop-art.mjs';
 import { PAINTED_IMAGES } from './prop-paint.mjs';
 import { ITEM_PAINTED } from './item-paint.mjs';
 import { FLOOR_IMAGES } from './floor-art.mjs';
+import { DECAL_IMAGES } from './decal-art.mjs';
 const build = (fn) => Array.from({ length: 16 }, (_, y) => Array.from({ length: 16 }, (_, x) => fn(x, y)).join(''));
 const blank = () => '................';
 
@@ -210,6 +211,7 @@ export const HAND_IMAGES = {
     rows: CORPSE,
   },
   ...FLOOR_IMAGES,
+  ...DECAL_IMAGES,
   ...PROP_IMAGES,
   ...PAINTED_IMAGES,
   ...ITEM_PAINTED,
