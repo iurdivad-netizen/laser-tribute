@@ -74,3 +74,10 @@ Frames 2 and 4 (the two strides) are `<view>_0.png` and `<view>_1.png`, taken fr
 The game uses only their bottom 8 rows, in the standing figure's colours, so the body and weapon do not move
 (`buildWalk` in `scripts/figures-lib.mjs`). Hires wear `squad`, plain enemies `enemy`; the four original soldiers and the
 four enemy roles still have the code-made step until their walks are generated.
+
+## One floor per theme (2026-12-09)
+
+Every theme had the same riveted floor in another colour. Timber, steel, cave and stone now each have their own floor,
+drawn by code in grey in `scripts/floor-art.mjs` (planks, diamond plate, cracked rock, flagstones). The theme gradient
+map colours it, and the converter makes a mirrored `_b` and a turned `_c` of each. The concrete (base) theme keeps the
+hand-drawn rivet plate. No image generator was used.
