@@ -3,8 +3,10 @@ import { Atlas, type CanvasLike } from '../src/art/atlas';
 import { corpseLook } from '../src/art/corpse';
 import { createMission, MISSIONS } from '../src/core/missions';
 import { createUiState } from '../src/input/uiState';
+import { createCamera, followTile, tileToScreen } from '../src/render/camera';
 import { Effects, LOB_MS } from '../src/render/effects';
 import { drawGame } from '../src/render/renderer';
+import { computeLayout } from '../src/ui/layout';
 
 class FakeCanvas implements CanvasLike {
   constructor(public width: number, public height: number) {}
@@ -42,5 +44,31 @@ describe('a death by a thrown grenade', () => {
     const fx = new Effects();
     fx.add([{ type: 'died', unitId: 'e1', at: { x: 4, y: 4 } }], 0);
     expect(fx.standing('e1', 0)).toBe(false);
+  });
+});
+
+describe('a smoke or incendiary throw', () => {
+  it('shows no smoke or fire on its tiles until the grenade lands', () => {
+    const at = { x: 4, y: 4 };
+    const fx = new Effects();
+    fx.add([{ type: 'grenade', kind: 'smoke', hazards: [at], stunned: [], unitId: 'p1', from: { x: 1, y: 4 }, at, hits: [], doorsDestroyed: [] }], 0);
+    expect(fx.veiled(at, LOB_MS - 1)).toBe(true);
+    expect(fx.veiled({ x: 5, y: 4 }, 0)).toBe(false);
+    expect(fx.veiled(at, LOB_MS)).toBe(false);
+  });
+});
+
+describe('the camera on a landscape phone', () => {
+  it('can bring every map edge out from under the status and detail strips', () => {
+    const layout = computeLayout(740, 360);
+    const [w, h] = [29, 20];
+    for (const zoom of ['close', 'whole'] as const) {
+      const cam = createCamera(layout, w, h);
+      for (const y of [0, h - 1]) {
+        const at = tileToScreen(followTile({ ...cam, zoom }, { x: 0, y }, layout, w, h), layout, w, h, { x: 0, y });
+        expect(at.y).toBeGreaterThanOrEqual(layout.status.y + layout.status.h);
+        expect(at.y + at.tile).toBeLessThanOrEqual(layout.detail.y);
+      }
+    }
   });
 });
