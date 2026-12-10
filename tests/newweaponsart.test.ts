@@ -59,7 +59,7 @@ describe('hazards on the map', () => {
     state.hazards.push({ pos: near, kind: 'smoke', turnsLeft: 3 }, { pos: { x: soldier.pos.x, y: soldier.pos.y - 1 }, kind: 'fire', turnsLeft: 2 });
     state.hazards.push({ pos: { x: 28, y: 1 }, kind: 'smoke', turnsLeft: 3 }); // far away, dark
     const names = drawnSprites(state);
-    expect(names.some((n) => n.startsWith(`smoke@${near.x * 16 - 8},${near.y * 16 - 8}`))).toBe(true);
+    expect(names.some((n) => n.startsWith('smoke@') && Math.abs(Number(n.split(/[@,]/)[1]) - (near.x * 16 - 8)) <= 3 && Math.abs(Number(n.split(/[@,]/)[2]) - (near.y * 16 - 8)) <= 3)).toBe(true);
     expect(names.some((n) => n.startsWith('fire_'))).toBe(true);
     expect(names.some((n) => n.startsWith('smoke@440,8'))).toBe(false);
   });

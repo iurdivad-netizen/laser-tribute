@@ -157,7 +157,8 @@ export type GameEvent =
       from?: Pos;
       at: Pos;
       hits: { unitId: string; damage: number }[];
-      doorsDestroyed: Pos[];
+      /** `open`: it stood open, so it is shown so while the grenade is still in the air. */
+      doorsDestroyed: (Pos & { open?: boolean })[];
       /** The tiles that now hold a hazard from this throw. */
       hazards: Pos[];
       /** Units given an AP penalty. */

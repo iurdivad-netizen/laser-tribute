@@ -81,7 +81,7 @@ export const DECAL_IMAGES = {
   decal_leak: { palette: { c: '#1c4a46', d: '#10302e', e: '#2f7a70' }, rows: LEAK },
   decal_bolts: { palette: { c: '#4a5260', e: '#8a96a8' }, rows: BOLTS },
   decal_shards: { palette: { c: '#3fb4c8', L: '#bff4ff', d: '#1e6676' }, rows: SHARDS },
-  decal_bones: { palette: { c: '#cfc8b0', d: '#6a6450', e: '#9a937c' }, rows: BONES },
+  decal_bones: { palette: { c: '#77725f', d: '#3a372d', e: '#57533f' }, rows: BONES },
   decal_web: { palette: { c: '#6a6e76', d: '#42454c' }, rows: WEB },
   decal_ash: { palette: { c: '#3c3a38', d: '#2a2827', e: '#5a5754' }, rows: ASH },
 };

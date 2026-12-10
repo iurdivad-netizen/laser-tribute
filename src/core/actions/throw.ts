@@ -46,14 +46,14 @@ export function handleThrow(s: GameState, cmd: Extract<Command, { type: 'Throw' 
     }
   }
 
-  const doorsDestroyed: Pos[] = [];
+  const doorsDestroyed: (Pos & { open?: boolean })[] = [];
   if (t.breaksDoors) {
     for (const p of area) {
       const tile = tileAt(s, p);
       if (tile.kind === 'door') {
+        doorsDestroyed.push(tile.open ? { ...p, open: true } : p);
         tile.kind = 'floor';
         tile.open = false;
-        doorsDestroyed.push(p);
       }
     }
   }

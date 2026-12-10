@@ -121,7 +121,7 @@ export function propImage(theme: string, variant: 0 | 1 | 2 | 3 | 4 | 5): Figure
 }
 
 /** A steady number for a tile, so the same tile always gets the same scenery. */
-function cellHash(x: number, y: number): number {
+export function cellHash(x: number, y: number): number {
   let h = Math.imul(x + 7, 2246822519) ^ Math.imul(y + 13, 3266489917);
   h = Math.imul(h ^ (h >>> 15), 2654435761);
   return (h ^ (h >>> 13)) >>> 0;
