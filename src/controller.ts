@@ -132,7 +132,7 @@ export class Controller {
       r.events.forEach((ev, i) => {
         if (ev.type === 'grenade' && ev.from) landing = LOB_MS;
         for (const hit of soundsFor(ev, r.state, flags[i] || this.isOwn(ev, r.state))) {
-          this.sound!.play(hit.name, hit.volume, landing);
+          this.sound!.play(hit.name, hit.volume, hit.launch ? 0 : landing);
         }
       });
     }

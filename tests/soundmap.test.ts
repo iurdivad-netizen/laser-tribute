@@ -107,3 +107,32 @@ describe('gadget sounds', () => {
     expect(soundsFor(scan, s, false)).toEqual([]);
   });
 });
+
+describe('weapon, grenade and fire sounds', () => {
+  it('each gun has its own report', () => {
+    for (const w of ['pistol', 'smg', 'rifle', 'shotgun', 'sniper'] as const) {
+      const s = state();
+      unit(s, 'p1').weapon = w;
+      expect(soundsFor(shot(true), s, true)[0].name).toBe(w);
+    }
+  });
+
+  it('a throw is heard at once, then the sound of its kind when it lands', () => {
+    const blast = { frag: 'explosion', smoke: 'smokepop', flash: 'flashbang', incendiary: 'incendiary' } as const;
+    for (const kind of ['frag', 'smoke', 'flash', 'incendiary'] as const) {
+      const ev: GameEvent = { type: 'grenade', kind, hazards: [], stunned: [], unitId: 'p1', from: { x: 1, y: 1 }, at, hits: [], doorsDestroyed: [] };
+      expect(soundsFor(ev, state(), true)).toEqual([{ name: 'throw', volume: 1, launch: true }, { name: blast[kind], volume: 1 }]);
+    }
+  });
+
+  it('burning hurts audibly, and a known fire crackles when the player ends the turn', () => {
+    const burned: GameEvent = { type: 'burned', unitId: 'p1', damage: 5, at };
+    expect(soundsFor(burned, state(), true)).toEqual([{ name: 'burn', volume: 1 }]);
+    const s = state();
+    s.hazards.push({ pos: at, kind: 'fire', turnsLeft: 2 });
+    s.explored[at.y][at.x] = true;
+    expect(soundsFor({ type: 'turnEnded', side: 'player' }, s, true)).toEqual([{ name: 'fire', volume: 0.8 }]);
+    expect(soundsFor({ type: 'turnEnded', side: 'enemy' }, s, true)).toEqual([]);
+  });
+});
+

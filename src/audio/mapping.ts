@@ -1,12 +1,16 @@
-import type { GameEvent, GameState } from '../core/types';
+import type { GameEvent, GameState, ThrowableId } from '../core/types';
 import type { SoundName } from './effects';
 
 export interface SoundHit {
   name: SoundName;
   volume: number;
+  /** Heard at once, even when the rest of its event waits for a thrown grenade to land. */
+  launch?: boolean;
 }
 
 export const VOLUME = { full: 1, far: 0.35, step: 0.25, impact: 0.8, ui: 0.9 } as const;
+
+const BLAST: Record<ThrowableId, SoundName> = { frag: 'explosion', smoke: 'smokepop', flash: 'flashbang', incendiary: 'incendiary' };
 
 const hit = (name: SoundName, volume: number): SoundHit => ({ name, volume });
 
@@ -20,7 +24,7 @@ export function soundsFor(ev: GameEvent, state: GameState, audible: boolean): So
   switch (ev.type) {
     case 'shot': {
       const weapon = state.units.find((u) => u.id === ev.unitId)?.weapon;
-      const out = [hit(weapon === 'pistol' || weapon === 'smg' ? 'pistol' : 'rifle', loud)];
+      const out = [hit(weapon ?? 'rifle', loud)];
       if (audible) out.push(hit(ev.hit ? 'hit' : 'ricochet', VOLUME.impact));
       if (audible && ev.hit && ev.crit) out.push(hit('crit', VOLUME.impact));
       return out;
@@ -29,7 +33,12 @@ export function soundsFor(ev: GameEvent, state: GameState, audible: boolean): So
       if (!audible) return [];
       return ev.hit ? [hit('stab', VOLUME.full), hit('hit', VOLUME.impact)] : [hit('stab', VOLUME.full)];
     case 'grenade':
-      return [hit('explosion', loud)];
+      return ev.from ? [{ ...hit('throw', loud), launch: true }, hit(BLAST[ev.kind], loud)] : [hit(BLAST[ev.kind], loud)];
+    case 'burned':
+      return audible ? [hit('burn', VOLUME.full)] : [];
+    case 'turnEnded':
+      // the crackle of whatever the player knows is still burning, once a round
+      return ev.side === 'player' && state.hazards.some((h) => h.kind === 'fire' && state.explored[h.pos.y][h.pos.x]) ? [hit('fire', VOLUME.impact)] : [];
     case 'died': {
       const side = state.units.find((u) => u.id === ev.unitId)?.side;
       return [hit(side === 'player' ? 'deathSoldier' : 'deathEnemy', loud)];

@@ -1,6 +1,7 @@
 export const SOUND_NAMES = [
   'pistol', 'rifle', 'hit', 'ricochet', 'stab', 'explosion', 'deathSoldier', 'deathEnemy',
   'reload', 'empty', 'door', 'step', 'pickup', 'alert', 'click', 'error', 'win', 'lose', 'heal', 'scan', 'crit',
+  'smg', 'shotgun', 'sniper', 'throw', 'smokepop', 'flashbang', 'incendiary', 'burn', 'fire', 'helicopter',
 ] as const;
 
 export type SoundName = (typeof SOUND_NAMES)[number];
@@ -22,6 +23,10 @@ const tone = (wave: Exclude<Wave, 'noise'>, from: number, to: number, start: num
 const noise = (start: number, dur: number, gain: number): Segment =>
   ({ wave: 'noise', from: 1, to: 1, start, dur, gain });
 
+/** A run of `n` short bursts every `step` seconds, for rotors and crackles. */
+const repeat = (n: number, step: number, make: (i: number, at: number) => Segment[]): Segment[] =>
+  Array.from({ length: n }, (_, i) => make(i, i * step)).flat();
+
 /** All the sound design lives here, so it can be tuned by ear in one place. */
 export const EFFECTS: Record<SoundName, Segment[]> = {
   pistol: [noise(0, 0.08, 0.5), tone('square', 900, 200, 0, 0.09, 0.3)],
@@ -30,6 +35,27 @@ export const EFFECTS: Record<SoundName, Segment[]> = {
   ricochet: [tone('sawtooth', 1800, 700, 0, 0.12, 0.25), noise(0, 0.05, 0.2)],
   stab: [noise(0, 0.06, 0.5), tone('square', 500, 150, 0, 0.1, 0.3)],
   explosion: [noise(0, 0.6, 0.9), tone('sawtooth', 140, 30, 0, 0.55, 0.6)],
+  // three quick light rounds
+  smg: repeat(3, 0.055, (_, at) => [noise(at, 0.045, 0.4), tone('square', 1100, 300, at, 0.045, 0.22)]),
+  // a wide, low boom and then the pump
+  shotgun: [noise(0, 0.28, 0.9), tone('triangle', 180, 40, 0, 0.3, 0.8), tone('square', 420, 380, 0.36, 0.03, 0.2), tone('square', 560, 520, 0.45, 0.03, 0.2)],
+  // a hard crack and an echo rolling off
+  sniper: [noise(0, 0.05, 1), tone('square', 2200, 120, 0, 0.12, 0.35), tone('sawtooth', 200, 50, 0.03, 0.45, 0.35), noise(0.18, 0.5, 0.2)],
+  // the pin, then the arm swinging
+  throw: [tone('square', 1700, 1700, 0, 0.02, 0.25), tone('triangle', 250, 600, 0.05, 0.16, 0.3)],
+  smokepop: [tone('triangle', 160, 70, 0, 0.14, 0.6), noise(0.02, 0.9, 0.35), noise(0.2, 0.9, 0.2)],
+  // a sharp bang and the ringing left in the ears
+  flashbang: [noise(0, 0.12, 1), tone('triangle', 3400, 3300, 0.02, 1.1, 0.16), tone('triangle', 4100, 4000, 0.02, 0.8, 0.08)],
+  // a whoosh that catches, then a low roar
+  incendiary: [noise(0, 0.25, 0.4), noise(0.1, 0.9, 0.55), tone('sawtooth', 90, 45, 0.05, 0.9, 0.4), noise(0.5, 0.7, 0.3)],
+  burn: [noise(0, 0.35, 0.35), tone('sawtooth', 500, 140, 0, 0.3, 0.25)],
+  // uneven little crackles
+  fire: [0, 0.07, 0.19, 0.24, 0.41, 0.5, 0.68, 0.74, 0.9].map((at, i) => noise(at, 0.02 + (i % 3) * 0.015, 0.2 + (i % 2) * 0.15)),
+  // rotor beats under a thin turbine whine
+  helicopter: [
+    ...repeat(11, 0.125, (_, at) => [noise(at, 0.05, 0.15), tone('triangle', 110, 45, at, 0.11, 0.7)]),
+    tone('sawtooth', 620, 640, 0, 1.45, 0.05),
+  ],
   deathSoldier: [tone('square', 400, 80, 0, 0.4, 0.45)],
   deathEnemy: [tone('sawtooth', 300, 60, 0, 0.35, 0.45)],
   reload: [tone('square', 700, 700, 0, 0.03, 0.3), tone('square', 500, 500, 0.09, 0.04, 0.3)],
@@ -61,6 +87,8 @@ export const BUSES: readonly Bus[] = ['sfx', 'ui'];
 export const BUS_OF: Record<SoundName, Bus> = {
   pistol: 'sfx', rifle: 'sfx', hit: 'sfx', ricochet: 'sfx', stab: 'sfx', explosion: 'sfx', deathSoldier: 'sfx',
   deathEnemy: 'sfx', reload: 'sfx', empty: 'sfx', door: 'sfx', step: 'sfx', crit: 'sfx',
+  smg: 'sfx', shotgun: 'sfx', sniper: 'sfx', throw: 'sfx', smokepop: 'sfx', flashbang: 'sfx', incendiary: 'sfx', burn: 'sfx',
+  fire: 'sfx', helicopter: 'sfx',
   pickup: 'ui', alert: 'ui', click: 'ui', error: 'ui', heal: 'ui', scan: 'ui', win: 'ui', lose: 'ui',
 };
 export const BUS_GAIN: Record<Bus, number> = { sfx: 1, ui: 0.8 };
@@ -71,7 +99,7 @@ export const BUS_GAIN: Record<Bus, number> = { sfx: 1, ui: 0.8 };
  */
 export const PITCH_SPREAD_CENTS: Partial<Record<SoundName, number>> = {
   pistol: 60, rifle: 60, hit: 100, ricochet: 150, stab: 80, explosion: 80, deathSoldier: 100, deathEnemy: 100,
-  door: 60, step: 150,
+  door: 60, step: 150, smg: 60, shotgun: 60, sniper: 60, smokepop: 80, incendiary: 80, burn: 100,
 };
 
 export function effectDuration(name: SoundName): number {

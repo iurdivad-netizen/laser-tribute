@@ -438,6 +438,7 @@ export class App {
     this.screen = 'comic';
     this.lock();
     this.sound.play('click', 0.9);
+    this.sound.play('helicopter', 0.8);
   }
 
   /** The next panel, or the mission once all are up. No lock: each input is a deliberate page turn. */
