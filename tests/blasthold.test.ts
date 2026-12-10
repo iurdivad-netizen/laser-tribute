@@ -72,3 +72,14 @@ describe('the camera on a landscape phone', () => {
     }
   });
 });
+
+describe('a door broken by a thrown grenade', () => {
+  it('still stands, open if it was open, until the grenade lands', () => {
+    const fx = new Effects();
+    const at = { x: 4, y: 4 };
+    fx.add([{ type: 'grenade', kind: 'frag', hazards: [], stunned: [], unitId: 'p1', from: { x: 1, y: 4 }, at, hits: [], doorsDestroyed: [{ ...at, open: true }] }], 0);
+    expect(fx.doorHeld(at, LOB_MS - 1)).toMatchObject({ open: true });
+    expect(fx.doorHeld({ x: 5, y: 4 }, 0)).toBeNull();
+    expect(fx.doorHeld(at, LOB_MS)).toBeNull();
+  });
+});

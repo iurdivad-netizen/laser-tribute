@@ -57,7 +57,7 @@ describe('hazards show on explored tiles', () => {
     const image = atlas.drawImage.bind(atlas);
     atlas.drawImage = (c, fig, x, y, o = {}) => { names.push(`${fig.name}@${x},${y}`); return image(c, fig, x, y, o); };
     drawGame(ctx, state, createUiState('p1'), new Effects(), 0, atlas);
-    expect(names).toContain(`smoke@${near.x * 16 - 8},${near.y * 16 - 8}`);
+    expect(names.some((n) => n.startsWith('smoke@') && Math.abs(Number(n.split(/[@,]/)[1]) - (near.x * 16 - 8)) <= 3 && Math.abs(Number(n.split(/[@,]/)[2]) - (near.y * 16 - 8)) <= 3)).toBe(true);
     expect(names.some((n) => n.startsWith('smoke@440,8'))).toBe(false);
     void unit;
   });

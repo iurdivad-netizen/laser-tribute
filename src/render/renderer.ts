@@ -4,10 +4,11 @@ import { Atlas } from '../art/atlas';
 import { RISE, unitFigure, type Figure } from '../art/figure';
 import { ARMOUR_PIP, pipPositions, rankPips } from '../art/sprite';
 import { corpseHalves, corpseLook } from '../art/corpse';
-import { decalFor, itemImage, propFor, themeFor, tileImage, wallImage } from '../art/theme';
+import { cellHash, decalFor, itemImage, propFor, themeFor, tileImage, wallImage } from '../art/theme';
 import { CONFIG, THROWABLES } from '../core/config';
 import type { GameState } from '../core/types';
 import { visibleGrid } from '../core/vision';
+import { chebyshev } from '../core/geometry';
 import type { UiState } from '../input/uiState';
 import type { Layout } from '../ui/layout';
 import { drawText } from '../ui/text';
@@ -34,6 +35,9 @@ const COLORS = {
 
 /** The pip over an enemy that has a role: an officer is gold, a sniper cyan, a rusher orange, a flanker purple. */
 const ROLE_COLORS = { officer: '#ffd24d', sniper: '#4dd2ff', rusher: '#ff8a2e', flanker: '#c46bff' } as const;
+
+/** How strongly a soldier in smoke is drawn again over it. */
+const SMOKE_GHOST = 0.45;
 
 function tileFigure(state: GameState, x: number, y: number): Figure {
   const tile = state.tiles[y][x];
@@ -101,8 +105,10 @@ export function drawGame(
         art.drawImage(ctx, prop, x * T, y * T - (prop.height - T));
         if (overhang) ctx.restore();
       } else {
-        art.drawImage(ctx, tileFigure(state, x, y), x * T, y * T);
-        if (tile.kind === 'floor') {
+        // a door that a grenade in flight will break still stands
+        const door = effects.doorHeld({ x, y }, now);
+        art.drawImage(ctx, door ? tileImage(themeFor(state), 'door', door.open, x, y) : tileFigure(state, x, y), x * T, y * T);
+        if (tile.kind === 'floor' && !door) {
           const decal = decalFor(themeFor(state), x, y);
           if (decal) art.drawImage(ctx, decal, x * T, y * T);
           shadeFloor(ctx, state, x, y);
@@ -212,12 +218,23 @@ export function drawGame(
     }
     if (u.id === ui.selectedId) selectedAt = { x: u.pos.x * T, y: u.pos.y * T };
   }
-  ctx.globalAlpha = 0.8;
-  for (const h of state.hazards) {
-    // the cloud is bigger than a tile, so neighbouring smoke tiles run together; every other one is mirrored
-    if (h.kind === 'smoke' && state.explored[h.pos.y][h.pos.x] && !effects.veiled(h.pos, now)) {
-      art.drawImage(ctx, SMOKE, h.pos.x * T - (SMOKE.width - T) / 2, h.pos.y * T - (SMOKE.height - T) / 2, { flip: (h.pos.x + h.pos.y) % 2 === 1 });
-    }
+  const smoke = state.hazards.filter((h) => h.kind === 'smoke' && state.explored[h.pos.y][h.pos.x] && !effects.veiled(h.pos, now));
+  for (const h of smoke) {
+    // the cloud is bigger than a tile, so neighbouring smoke tiles run together; each is mirrored, nudged and thinned
+    // its own way, so the same puff does not repeat in a grid
+    const roll = cellHash(h.pos.x, h.pos.y);
+    const dx = ((roll >>> 4) % 7) - 3;
+    const dy = ((roll >>> 9) % 5) - 2;
+    ctx.globalAlpha = 0.6 + ((roll >>> 14) % 4) * 0.07;
+    art.drawImage(ctx, SMOKE, h.pos.x * T - (SMOKE.width - T) / 2 + dx, h.pos.y * T - (SMOKE.height - T) / 2 + dy, { flip: (roll & 1) === 1 });
+  }
+  // whoever stands in or beside the cloud shows faintly through it, so the squad is not lost in its own smoke
+  ctx.globalAlpha = SMOKE_GHOST;
+  for (const u of living) {
+    if (!smoke.some((h) => chebyshev(h.pos, u.pos) <= 1)) continue;
+    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now));
+    const off = effects.unitOffset(u.id, now);
+    art.drawImage(ctx, figure, Math.round(u.pos.x * T + off.x), Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now)) - RISE, { flip });
   }
   ctx.globalAlpha = 1;
   if (selectedAt) {

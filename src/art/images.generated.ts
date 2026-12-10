@@ -1782,9 +1782,9 @@ export const IMAGE_DATA: Record<ImageName, { palette: string[]; rows: string[] }
   },
   "decal_bones": {
     "palette": [
-      "#cfc8b0",
-      "#6a6450",
-      "#9a937c"
+      "#77725f",
+      "#3a372d",
+      "#57533f"
     ],
     "rows": [
       "................",

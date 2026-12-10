@@ -15,6 +15,7 @@ type Effect =
   | { kind: 'throw'; unitId: string; start: number; dur: number }
   | { kind: 'hold'; unitId: string; start: number; dur: number }
   | { kind: 'veil'; at: Pos[]; start: number; dur: number }
+  | { kind: 'door'; at: Pos; open: boolean; start: number; dur: number }
   | { kind: 'lob'; from: Pos; to: Pos; start: number; dur: number }
   | { kind: 'impact'; tier: { trauma: number; freeze: number }; start: number; dur: number }
   | { kind: 'kick'; unitId: string; dx: number; dy: number; start: number; dur: number }
@@ -59,6 +60,8 @@ const STEP_MS = 120;
 const FIRE_MS = 150;
 /** How long a thrown grenade is in the air: its blast, and the deaths it causes, wait this long. */
 export const LOB_MS = 300;
+/** pixelfx's dust is pale on the dark floors, so it is drawn faint. */
+const DUST_ALPHA = 0.45;
 /** How long the thrower keeps his arm up. */
 const THROW_MS = 220;
 const FLOAT_MS = 700;
@@ -231,6 +234,7 @@ export class Effects {
           this.list.push({ kind: 'lob', from: e.from, to: e.at, start: now, dur: LOB_MS });
           // shortcut: a tile already burning or smoking is veiled too, for the length of one throw
           if (e.hazards.length) this.list.push({ kind: 'veil', at: e.hazards, start: now, dur: LOB_MS });
+          for (const d of e.doorsDestroyed) this.list.push({ kind: 'door', at: d, open: !!d.open, start: now, dur: LOB_MS });
         }
         const blow = now + landing;
         if (seen && e.kind !== 'smoke') this.impact(e.kind === 'flash' ? FEEL.flash : FEEL.frag, rawNow, landing);
@@ -290,6 +294,15 @@ export class Effects {
   veiled(pos: Pos, rawNow: number): boolean {
     const now = this.clock(rawNow);
     return this.list.some((e) => e.kind === 'veil' && now < e.start + e.dur && e.at.some((p) => p.x === pos.x && p.y === pos.y));
+  }
+
+  /** A door the grenade still in the air will break: whether it stood open; null when there is none to show. */
+  doorHeld(pos: Pos, rawNow: number): { open: boolean } | null {
+    const now = this.clock(rawNow);
+    for (const e of this.list) {
+      if (e.kind === 'door' && now < e.start + e.dur && e.at.x === pos.x && e.at.y === pos.y) return e;
+    }
+    return null;
   }
 
   /** A walking unit bobs up one pixel for the first half of each step. */
@@ -352,7 +365,7 @@ export class Effects {
       } else if (e.kind === 'fx') {
         // the sheet's own frames at their own rate, fading over the last third, where it was cut short
         const frame = fireFxFrame(e.key, now - e.start);
-        out.push({ type: 'fx', key: e.key, frame, x: e.px.x, y: e.px.y, flip: e.flip, alpha: p < 0.67 ? 1 : (1 - p) / 0.33 });
+        out.push({ type: 'fx', key: e.key, frame, x: e.px.x, y: e.px.y, flip: e.flip, alpha: (e.key === 'footstep_e' ? DUST_ALPHA : 1) * (p < 0.67 ? 1 : (1 - p) / 0.33) });
       } else if (e.kind === 'sprite') {
         out.push({
           type: 'sprite',
