@@ -87,3 +87,11 @@ hand-drawn rivet plate. No image generator was used.
 Ten more floor decals (two per theme, `scripts/decal-art.mjs`) and two more concrete floors (`floor_plate`, `floor_worn`).
 Decals now cover 14% of floor tiles (was 9%). The concrete theme lays its first floor on half its tiles and the two
 new ones on the rest. Drawn by code; no image generator was used.
+
+## Walking legs for Alvarez, Brandt and Chen (2026-12-10)
+
+Same template and use as the squad and enemy walks, 1 generation per view (15). Animation groups: Alvarez
+`5b5beb0a-012e-4190-8fc9-0759fd0fe66a`, Brandt `46cbd45c-7076-47a0-852e-a28ecb139487`, Chen
+`2fee0de1-98c7-4e12-874d-bfbf001df400`. `<view>_0.png` and `<view>_1.png` are `frame_001` and `frame_003` of the
+character ZIP. Chen `e` and `se` are moved 1 px right like the standing views. Dubois and the four enemy roles still
+have the code-made step.
