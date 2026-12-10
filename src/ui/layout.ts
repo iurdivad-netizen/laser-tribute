@@ -64,6 +64,13 @@ function chooseText(rects: Rect[], dpr: number): number {
   return 1 / dpr;
 }
 
+/** The part of the map rectangle that no status or detail strip lies over. */
+export function clearArea(l: Layout): Rect {
+  if (!l.overlay) return l.map;
+  const top = l.status.y + l.status.h + 2;
+  return R(l.map.x, top, l.map.w, l.detail.y - 2 - top);
+}
+
 export function computeLayout(width: number, height: number, dpr = 1): Layout {
   const landscape = width >= height * 1.15 && Math.min(width, height) < 700;
   const statusH = 20;

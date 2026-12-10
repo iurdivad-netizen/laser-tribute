@@ -156,7 +156,7 @@ export function drawGame(
   // fire lies under the units, smoke over them; on every tile the player has explored (smoke tiles themselves are never
   // 'visible', and the player threw them); the flames stand taller than a tile, so rows further down draw last, in front
   for (const h of [...state.hazards].sort((a, b) => a.pos.y - b.pos.y)) {
-    if (h.kind !== 'fire' || !state.explored[h.pos.y][h.pos.x]) continue;
+    if (h.kind !== 'fire' || !state.explored[h.pos.y][h.pos.x] || effects.veiled(h.pos, now)) continue;
     if (fireFxReady('burning_e')) {
       // the pixelfx flames, each tile a little out of step with its neighbours so they do not flicker together
       const frame = fireFxFrame('burning_e', now + (h.pos.x * 7 + h.pos.y * 13) * 41, true);
@@ -215,7 +215,7 @@ export function drawGame(
   ctx.globalAlpha = 0.8;
   for (const h of state.hazards) {
     // the cloud is bigger than a tile, so neighbouring smoke tiles run together; every other one is mirrored
-    if (h.kind === 'smoke' && state.explored[h.pos.y][h.pos.x]) {
+    if (h.kind === 'smoke' && state.explored[h.pos.y][h.pos.x] && !effects.veiled(h.pos, now)) {
       art.drawImage(ctx, SMOKE, h.pos.x * T - (SMOKE.width - T) / 2, h.pos.y * T - (SMOKE.height - T) / 2, { flip: (h.pos.x + h.pos.y) % 2 === 1 });
     }
   }

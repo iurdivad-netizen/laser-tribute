@@ -14,6 +14,7 @@ type Effect =
   | { kind: 'fire'; unitId: string; start: number; dur: number }
   | { kind: 'throw'; unitId: string; start: number; dur: number }
   | { kind: 'hold'; unitId: string; start: number; dur: number }
+  | { kind: 'veil'; at: Pos[]; start: number; dur: number }
   | { kind: 'lob'; from: Pos; to: Pos; start: number; dur: number }
   | { kind: 'impact'; tier: { trauma: number; freeze: number }; start: number; dur: number }
   | { kind: 'kick'; unitId: string; dx: number; dy: number; start: number; dur: number }
@@ -228,6 +229,8 @@ export class Effects {
           landing = LOB_MS;
           this.list.push({ kind: 'throw', unitId: e.unitId, start: now, dur: THROW_MS });
           this.list.push({ kind: 'lob', from: e.from, to: e.at, start: now, dur: LOB_MS });
+          // shortcut: a tile already burning or smoking is veiled too, for the length of one throw
+          if (e.hazards.length) this.list.push({ kind: 'veil', at: e.hazards, start: now, dur: LOB_MS });
         }
         const blow = now + landing;
         if (seen && e.kind !== 'smoke') this.impact(e.kind === 'flash' ? FEEL.flash : FEEL.frag, rawNow, landing);
@@ -281,6 +284,12 @@ export class Effects {
   standing(unitId: string, rawNow: number): boolean {
     const now = this.clock(rawNow);
     return this.list.some((e) => e.kind === 'hold' && e.unitId === unitId && now < e.start + e.dur);
+  }
+
+  /** True while the grenade that sets this tile alight or smoking has not come down yet. */
+  veiled(pos: Pos, rawNow: number): boolean {
+    const now = this.clock(rawNow);
+    return this.list.some((e) => e.kind === 'veil' && now < e.start + e.dur && e.at.some((p) => p.x === pos.x && p.y === pos.y));
   }
 
   /** A walking unit bobs up one pixel for the first half of each step. */

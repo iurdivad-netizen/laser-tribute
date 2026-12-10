@@ -68,7 +68,7 @@ import { forward, pick, shownLine, skip, startPlay, type ScenePlay } from './sce
 import { choose, nextScene, see, speakerFor, type SceneLine } from './core/world/story';
 import { BANTER_ID, markHeard, pickBanter, talkOf } from './core/world/banter';
 import { drawResult, gearLines, resultHit } from './screens/result';
-import { LEGACY_SIZE, computeLayout, type Layout } from './ui/layout';
+import { LEGACY_SIZE, clearArea, computeLayout, type Layout } from './ui/layout';
 import { drawTitle, titleHit, type TitleView } from './screens/title';
 import { defaultCampaignStore, defaultLastMode, defaultSaveStore, type LastMode, type Save, type SaveStore } from './save';
 import { defaultStoryStore, type StorySave, type StoryStore } from './storysave';
@@ -339,7 +339,7 @@ export class App {
 
   private tileOnScreen(pos: Pos, c: Controller): boolean {
     const s = tileToScreen(this.camera, this.layout, c.state.width, c.state.height, pos);
-    const m = this.layout.map;
+    const m = clearArea(this.layout);
     const cx = s.x + s.tile / 2;
     const cy = s.y + s.tile / 2;
     return cx >= m.x && cx < m.x + m.w && cy >= m.y && cy < m.y + m.h;

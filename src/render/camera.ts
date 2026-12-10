@@ -1,5 +1,5 @@
 import type { Pos } from '../core/types';
-import type { Layout } from '../ui/layout';
+import { clearArea, type Layout } from '../ui/layout';
 
 export type Zoom = 'close' | 'whole';
 
@@ -15,7 +15,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.m
 
 /** The largest tile (in CSS px, a multiple of one device pixel) at which the whole map fits the map rectangle. */
 function wholeTile(layout: Layout, mapW: number, mapH: number): number {
-  const fit = Math.min(layout.map.w / mapW, layout.map.h / mapH);
+  const fit = Math.min(clearArea(layout).w / mapW, clearArea(layout).h / mapH);
   return Math.max(4, Math.floor(fit * layout.dpr) / layout.dpr);
 }
 
@@ -35,8 +35,8 @@ export function defaultZoom(layout: Layout, mapW: number, mapH: number): Zoom {
 
 export function clampCamera(cam: Camera, layout: Layout, mapW: number, mapH: number): Camera {
   const tile = tileCss(layout, cam.zoom, mapW, mapH);
-  const halfW = layout.map.w / 2 / tile;
-  const halfH = layout.map.h / 2 / tile;
+  const halfW = clearArea(layout).w / 2 / tile;
+  const halfH = clearArea(layout).h / 2 / tile;
   const cx = mapW <= halfW * 2 ? mapW / 2 : clamp(cam.cx, halfW, mapW - halfW);
   const cy = mapH <= halfH * 2 ? mapH / 2 : clamp(cam.cy, halfH, mapH - halfH);
   return { ...cam, cx, cy };
@@ -66,8 +66,8 @@ export function setZoom(cam: Camera, zoom: Zoom, layout: Layout, mapW: number, m
 export function originOf(cam: Camera, layout: Layout, mapW: number, mapH: number): { x: number; y: number; tile: number } {
   const tile = tileCss(layout, cam.zoom, mapW, mapH);
   return {
-    x: layout.map.x + layout.map.w / 2 - cam.cx * tile,
-    y: layout.map.y + layout.map.h / 2 - cam.cy * tile,
+    x: clearArea(layout).x + clearArea(layout).w / 2 - cam.cx * tile,
+    y: clearArea(layout).y + clearArea(layout).h / 2 - cam.cy * tile,
     tile,
   };
 }
