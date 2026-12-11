@@ -93,5 +93,9 @@ new ones on the rest. Drawn by code; no image generator was used.
 Same template and use as the squad and enemy walks, 1 generation per view (15). Animation groups: Alvarez
 `5b5beb0a-012e-4190-8fc9-0759fd0fe66a`, Brandt `46cbd45c-7076-47a0-852e-a28ecb139487`, Chen
 `2fee0de1-98c7-4e12-874d-bfbf001df400`. `<view>_0.png` and `<view>_1.png` are `frame_001` and `frame_003` of the
-character ZIP. Chen `e` and `se` are moved 1 px right like the standing views. Dubois and the four enemy roles still
+character ZIP. Chen `e` and `se` are moved 1 px right like the standing views. The four enemy roles still
 have the code-made step.
+
+## Walking legs for Dubois (2026-12-11)
+
+Same template and use, 1 generation per view (5). Animation group `292b6e40-9dff-4de6-9f9b-adebb4000a41`.
