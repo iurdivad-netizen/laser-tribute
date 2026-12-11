@@ -165,6 +165,13 @@ describe('Throw', () => {
     expect(r.events[0]).toMatchObject({ type: 'grenade', doorsDestroyed: [{ x: 4, y: 1 }] });
   });
 
+  it('turns the thrower to face where they throw', () => {
+    const s = makeState(corridorRows('P.....E'));
+    unit(s, 'p1').facing = 6;
+    const r = ok(applyCommand(s, { type: 'Throw', unitId: 'p1', at: { x: 7, y: 1 } }));
+    expect(unit(r.state, 'p1').facing).toBe(2);
+  });
+
   it('rejects a throw with no grenades', () => {
     const s = makeState(corridorRows('P...E'));
     unit(s, 'p1').grenades = 0;

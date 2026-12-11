@@ -1,6 +1,6 @@
 import { THROWABLES, NOT_ENOUGH_AP } from '../config';
 import { damageTaken } from '../combat';
-import { chebyshev, distance, inBounds, tileAt } from '../geometry';
+import { chebyshev, distance, faceToward, inBounds, tileAt } from '../geometry';
 import type { Command, GameEvent, GameState, Pos, Unit } from '../types';
 import { hasLineOfSight } from '../vision';
 
@@ -15,6 +15,7 @@ export function handleThrow(s: GameState, cmd: Extract<Command, { type: 'Throw' 
 
   unit.ap -= t.apCost;
   unit.grenades -= 1;
+  unit.facing = faceToward(unit.pos, cmd.at) ?? unit.facing; // the arm goes where the eyes are
 
   const area: Pos[] = [];
   for (let dy = -t.radius; dy <= t.radius; dy++) {

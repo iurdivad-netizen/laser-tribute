@@ -4,7 +4,7 @@ import { aiNextStep } from './core/ai';
 import { applyCommand } from './core/apply';
 import { CONFIG, GADGETS, THROWABLES, WEAPONS } from './core/config';
 import { rangeTiles } from './render/ranges';
-import { distance, posEq } from './core/geometry';
+import { distance, faceToward, posEq } from './core/geometry';
 import { findPath, pathCost } from './core/path';
 import { addToTally, type Tally } from './core/tally';
 import type { Command, Facing, GameEvent, GameState, Pos, Unit, Result } from './core/types';
@@ -33,14 +33,7 @@ function eventPos(ev: GameEvent): Pos | null {
   }
 }
 
-/** The facing (0 north, clockwise) from one tile toward another, or null for the same tile. */
-export function faceToward(from: Pos, to: Pos): Facing | null {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  if (dx === 0 && dy === 0) return null;
-  const steps = Math.round(Math.atan2(dx, -dy) / (Math.PI / 4));
-  return (((steps % 8) + 8) % 8) as Facing;
-}
+export { faceToward };
 
 export class Controller {
   /** True when the last applied command had an effect the player could see. */
