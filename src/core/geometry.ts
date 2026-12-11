@@ -41,6 +41,15 @@ export function facingFromDelta(dx: number, dy: number): Facing {
   return 0;
 }
 
+/** The facing (0 north, clockwise) from one tile toward another, or null for the same tile. */
+export function faceToward(from: Pos, to: Pos): Facing | null {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  if (dx === 0 && dy === 0) return null;
+  const steps = Math.round(Math.atan2(dx, -dy) / (Math.PI / 4));
+  return (((steps % 8) + 8) % 8) as Facing;
+}
+
 export function turnSteps(from: Facing, to: Facing): number {
   const d = Math.abs(from - to) % 8;
   return Math.min(d, 8 - d);
