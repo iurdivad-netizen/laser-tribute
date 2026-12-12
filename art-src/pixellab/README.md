@@ -88,6 +88,10 @@ Ten more floor decals (two per theme, `scripts/decal-art.mjs`) and two more conc
 Decals now cover 14% of floor tiles (was 9%). The concrete theme lays its first floor on half its tiles and the two
 new ones on the rest. Drawn by code; no image generator was used.
 
+**Brandt recoloured (2026-12-12).** PixelLab drew him pale and bald; his portrait (`art-src/faces/face_man.png`)
+is brown-skinned with cropped black hair. The `brandt/` PNGs, walk frames included, were recoloured by script (skin
+ramp swapped, crown and back of the head painted as hair). Redo that after any new download of this character.
+
 ## Walking legs for Alvarez, Brandt and Chen (2026-12-10)
 
 Same template and use as the squad and enemy walks, 1 generation per view (15). Animation groups: Alvarez
