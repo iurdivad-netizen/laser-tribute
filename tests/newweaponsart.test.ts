@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
-import { armedFigure, bodyFigure } from '../src/art/figure';
+import { armedFigure, bodyFigure, RISE } from '../src/art/figure';
 import { parseSprite } from '../src/art/sprite';
 import { SPRITE_NAMES, SPRITE_ROWS } from '../src/art/sprites';
 import { createUiState } from '../src/input/uiState';
@@ -62,6 +62,18 @@ describe('hazards on the map', () => {
     expect(names.some((n) => n.startsWith('smoke@') && Math.abs(Number(n.split(/[@,]/)[1]) - (near.x * 16 - 8)) <= 3 && Math.abs(Number(n.split(/[@,]/)[2]) - (near.y * 16 - 8)) <= 3)).toBe(true);
     expect(names.some((n) => n.startsWith('fire_'))).toBe(true);
     expect(names.some((n) => n.startsWith('smoke@440,8'))).toBe(false);
+  });
+
+  it('draws the flames over the soldier standing in them, then lets the soldier show through', () => {
+    const state = createMission(MISSIONS[0], 1);
+    const s = state.units.find((u) => u.side === 'player')!;
+    state.hazards.push({ pos: { ...s.pos }, kind: 'fire', turnsLeft: 2 });
+    const names = drawnSprites(state);
+    const figures = names.flatMap((n, i) => (n.startsWith('squad_') && n.endsWith(`@${s.pos.x * 16},${s.pos.y * 16 - RISE}`) ? [i] : []));
+    const flames = names.findIndex((n) => n.startsWith('fire_'));
+    expect(figures.length).toBe(2);
+    expect(flames).toBeGreaterThan(figures[0]);
+    expect(flames).toBeLessThan(figures[1]);
   });
 
   it('flickers the fire between two frames over time', () => {
