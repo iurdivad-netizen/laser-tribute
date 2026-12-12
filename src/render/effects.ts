@@ -15,7 +15,7 @@ type Effect =
   | { kind: 'throw'; unitId: string; start: number; dur: number }
   | { kind: 'hold'; unitId: string; start: number; dur: number }
   | { kind: 'veil'; at: Pos[]; start: number; dur: number }
-  | { kind: 'door'; at: Pos; open: boolean; start: number; dur: number }
+  | { kind: 'door'; at: Pos; open: boolean; explored?: boolean[][]; start: number; dur: number }
   | { kind: 'lob'; from: Pos; to: Pos; start: number; dur: number }
   | { kind: 'impact'; tier: { trauma: number; freeze: number }; start: number; dur: number }
   | { kind: 'kick'; unitId: string; dx: number; dy: number; start: number; dur: number }
@@ -38,6 +38,8 @@ export interface AddContext {
   /** Per event: false when the player cannot see where it happened (no shake, freeze or number). Default: all seen. */
   seen?: boolean[];
   sideOf?: (unitId: string) => 'player' | 'enemy' | undefined;
+  /** What the player had explored before the command, so a door held up by a lob hides the room behind it. */
+  explored?: boolean[][];
 }
 
 /** How far a shooter's figure is pushed back by his own shot, and the target's by a hit, in pixels. */
@@ -234,7 +236,7 @@ export class Effects {
           this.list.push({ kind: 'lob', from: e.from, to: e.at, start: now, dur: LOB_MS });
           // shortcut: a tile already burning or smoking is veiled too, for the length of one throw
           if (e.hazards.length) this.list.push({ kind: 'veil', at: e.hazards, start: now, dur: LOB_MS });
-          for (const d of e.doorsDestroyed) this.list.push({ kind: 'door', at: d, open: !!d.open, start: now, dur: LOB_MS });
+          for (const d of e.doorsDestroyed) this.list.push({ kind: 'door', at: d, open: !!d.open, explored: ctx.explored, start: now, dur: LOB_MS });
         }
         const blow = now + landing;
         if (seen && e.kind !== 'smoke') this.impact(e.kind === 'flash' ? FEEL.flash : FEEL.frag, rawNow, landing);
@@ -296,13 +298,10 @@ export class Effects {
     return this.list.some((e) => e.kind === 'veil' && now < e.start + e.dur && e.at.some((p) => p.x === pos.x && p.y === pos.y));
   }
 
-  /** A door the grenade still in the air will break: whether it stood open; null when there is none to show. */
-  doorHeld(pos: Pos, rawNow: number): { open: boolean } | null {
+  /** The doors the grenades still in the air will break, as they stood. */
+  heldDoors(rawNow: number): Extract<Effect, { kind: 'door' }>[] {
     const now = this.clock(rawNow);
-    for (const e of this.list) {
-      if (e.kind === 'door' && now < e.start + e.dur && e.at.x === pos.x && e.at.y === pos.y) return e;
-    }
-    return null;
+    return this.list.filter((e): e is Extract<Effect, { kind: 'door' }> => e.kind === 'door' && now < e.start + e.dur);
   }
 
   /** A walking unit bobs up one pixel for the first half of each step. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
 import { corpseLook } from '../src/art/corpse';
+import { itemImage } from '../src/art/theme';
 import { createMission, MISSIONS } from '../src/core/missions';
 import { createUiState } from '../src/input/uiState';
 import { createCamera, followTile, tileToScreen } from '../src/render/camera';
@@ -78,8 +79,36 @@ describe('a door broken by a thrown grenade', () => {
     const fx = new Effects();
     const at = { x: 4, y: 4 };
     fx.add([{ type: 'grenade', kind: 'frag', hazards: [], stunned: [], unitId: 'p1', from: { x: 1, y: 4 }, at, hits: [], doorsDestroyed: [{ ...at, open: true }] }], 0);
-    expect(fx.doorHeld(at, LOB_MS - 1)).toMatchObject({ open: true });
-    expect(fx.doorHeld({ x: 5, y: 4 }, 0)).toBeNull();
-    expect(fx.doorHeld(at, LOB_MS)).toBeNull();
+    expect(fx.heldDoors(LOB_MS - 1)).toMatchObject([{ at, open: true }]);
+    expect(fx.heldDoors(LOB_MS)).toEqual([]);
+  });
+
+  it('keeps what lies behind it unseen until the grenade lands', () => {
+    const state = createMission(MISSIONS[0], 1);
+    const thrower = state.units.find((u) => u.side === 'player')!;
+    for (let x = 2; x <= 7; x++) state.tiles[5][x] = { kind: 'floor', open: false };
+    thrower.pos = { x: 2, y: 5 };
+    thrower.facing = 2;
+    state.units = [thrower];
+    state.items = [{ id: 'i1', kind: 'pistol', pos: { x: 7, y: 5 } }];
+    const door = { x: 5, y: 5 };
+    const before = state.explored.map((row, y) => row.map((_, x) => y === 5 && x <= door.x));
+    state.explored = state.explored.map((row) => row.map(() => true));
+    const fx = new Effects();
+    fx.add(
+      [{ type: 'grenade', kind: 'frag', hazards: [], stunned: [], unitId: thrower.id, from: thrower.pos, at: door, hits: [], doorsDestroyed: [door] }],
+      0,
+      { explored: before },
+    );
+    const item = itemImage('pistol').name;
+    const drawn = (now: number) => {
+      const names: string[] = [];
+      const atlas = new Atlas((w, h) => new FakeCanvas(w, h));
+      atlas.drawImage = (_c, fig) => { names.push(fig.name); return true; };
+      drawGame(ctx, state, createUiState(thrower.id), fx, now, atlas);
+      return names.filter((n) => n === item).length;
+    };
+    expect(drawn(LOB_MS - 1)).toBe(0);
+    expect(drawn(LOB_MS)).toBe(1);
   });
 });
