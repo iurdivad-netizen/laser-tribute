@@ -257,7 +257,7 @@ export function drawPanel(
     const colour = row.enabled ? UI.text : UI.disabledText;
     // a soldier's small face, with the label moved right to make room
     const soldier = panelSoldier(id, w, index);
-    const face = soldier ? faceImage(soldier.name, true) : null;
+    const face = soldier ? faceImage(soldier.name, true, undefined, soldier.status === 'wounded') : null;
     if (face) ctx.drawImage(face, r.x + 3, r.y + 2, 16, 16);
     // an item's small picture the same way, 3:2 like its card painting
     const item = face || !picture ? null : panelItem(id, index);

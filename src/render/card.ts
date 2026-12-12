@@ -46,7 +46,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, state: GameState, ui: Ui
   const oneColumn = [sections];
   const twoColumns = [sections.filter((s) => s.heading !== 'WEAPON'), sections.filter((s) => s.heading === 'WEAPON')];
   const m = layout.map;
-  const face = faceImage(u.name, false);
+  const face = faceImage(u.name, false, undefined, u.hp < u.maxHp);
   /** The room the face takes to the left of the columns, and above the first one. */
   const besideW = (scale: number, spot: Spot): number => (spot === 'beside' ? FACE * scale + COLUMN_GAP : 0);
   const aboveH = (scale: number, spot: Spot): number => (spot === 'above' ? FACE * scale + gapFor(scale) : 0);
