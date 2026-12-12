@@ -68,7 +68,7 @@ export function buildingInfo(id: InfoId, w: World): BuildingInfo {
         lines: [
           'After a won fight, a soldier who fell may be saved instead of lost.',
           `Your second chance is ${pct(BASE_RULES.hospitalChance[levels.hospital])}% per fallen soldier (level ${levels.hospital} of 2).`,
-          `A saved soldier is wounded for ${BASE_RULES.woundedDays} days and cannot fight.`,
+          `Hurt soldiers heal ${BASE_RULES.healPerDay[levels.hospital]} HP a day ${levels.hospital === 0 ? 'resting at the base' : 'here'} and cannot fight until whole.`,
         ],
       };
     case 'wait':

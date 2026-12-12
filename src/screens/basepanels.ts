@@ -10,7 +10,7 @@ import {
 import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchCost, researchDays, type ResearchNode } from '../core/world/base';
 import { canHire, canTrain } from '../core/world/barracks';
 import { canResearch, needsMet } from '../core/world/research';
-import { netIncomePerDay, wagesPerDay, type PoolSoldier, type World } from '../core/world/world';
+import { maxHpOf, netIncomePerDay, wagesPerDay, type PoolSoldier, type World } from '../core/world/world';
 import type { Art } from '../art/planetimages';
 import { VIEW } from '../render/layout';
 import { drawShadedBackdrop, type TitleArtId } from './titleart';
@@ -150,7 +150,7 @@ export function panelRows(id: PanelId, w: World): PanelRow[] {
           detail: next ? `${next.name.toUpperCase()} ${next.cost} CR ${researchDays(next, done)}D` : 'FULLY BUILT',
           enabled: next ? canResearch(w, next.id) : false,
         },
-        ...wounded(w).map((s) => ({ label: soldierLabel(s), detail: `WOUNDED ${s.daysLeft}D`, enabled: true })),
+        ...wounded(w).map((s) => ({ label: soldierLabel(s), detail: s.hp === undefined ? `WOUNDED ${s.daysLeft}D` : `HP ${s.hp}/${maxHpOf(s)}  ${s.daysLeft}D`, enabled: true })),
       ];
     }
     case 'wait':

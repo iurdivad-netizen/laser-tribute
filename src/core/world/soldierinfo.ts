@@ -28,7 +28,7 @@ export function soldierStats(s: PoolSoldier, w: World): SoldierStats {
   const ap = CONFIG.maxAp + rank.ap;
   const rows: [string, string][] = [
     ['RANK', rank.name.toUpperCase()],
-    ['HP', String(hp)],
+    ['HP', s.hp === undefined ? String(hp) : `${s.hp}/${hp}`],
     ['AP', String(ap)],
     ['ACCURACY', `+${accuracy}%`],
     ['KILLS', String(s.kills)],

@@ -162,7 +162,7 @@ describe('the hospital second chance', () => {
     expect(wiped(['hospital1', 'hospital2'], 'won', 7)).toEqual(wiped(['hospital1', 'hospital2'], 'won', 7));
   }, 60_000);
 
-  it('keeps a recovered soldier wounded for days, with rank and name intact, then returns him', () => {
+  it('keeps a recovered soldier wounded at 1 HP, with rank and name intact, then returns him', () => {
     let found: World | null = null;
     for (let seed = 1; seed <= 50 && !found; seed++) {
       const w = wiped(['hospital1', 'hospital2'], 'won', seed);
@@ -170,9 +170,9 @@ describe('the hospital second chance', () => {
     }
     expect(found).not.toBeNull();
     const first = found!.soldiers[0];
-    expect(first).toMatchObject({ status: 'wounded', daysLeft: BASE_RULES.woundedDays - DAYS.attack });
+    expect(first).toMatchObject({ status: 'wounded', hp: 1 });
     expect(found!.fallen.some((f) => f.name === first.name)).toBe(false);
-    const healed = advance(found!, 6);
+    const healed = advance(found!, first.daysLeft);
     expect(healed.soldiers.find((s) => s.name === first.name)).toMatchObject({ status: 'ready', daysLeft: 0 });
   });
 
