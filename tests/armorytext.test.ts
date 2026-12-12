@@ -59,6 +59,7 @@ describe('the story result lines', () => {
     expect(pay.y).toBeGreaterThanOrEqual(276);
     expect(drawn.find((r) => r.text === 'Sold: 1 pistol (+4)')!.y).toBe(pay.y + 12);
     expect(texts((c) => drawResult(c, view)).join(' ')).not.toContain('Mission pay');
+    expect(texts((c) => drawResult(c, { ...view, nextBudget: undefined })).join(' ').toUpperCase()).not.toContain('BUDGET');
   });
 });
 

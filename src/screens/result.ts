@@ -11,8 +11,8 @@ export interface ResultView {
   result: MissionResult;
   missionName: string;
   fallen: string[];
-  /** Budget for the next mission, or null when the campaign is over. */
-  nextBudget: number | null;
+  /** Budget for the next mission, null when the campaign is over, absent in the story, which has none. */
+  nextBudget?: number | null;
   /** What the squad recovered from the dead enemies, e.g. '2 rifles, 1 clip'; empty when nothing. */
   loot: string;
   /** 'Name (Rank)' for each soldier promoted by this mission. */
@@ -69,10 +69,9 @@ export function drawResult(ctx: CanvasRenderingContext2D, v: ResultView): void {
   drawText(ctx, `Turns taken   ${r.turns}`, x, c.y + 84, UI.text);
   const fallen = v.fallen.length > 0 ? v.fallen.join(', ') : 'none';
   drawText(ctx, `Fallen: ${clipText(fallen, room - 'Fallen: '.length * ADVANCE)}`, x, c.y + 100, UI.text);
-  drawText(
-    ctx, v.nextBudget === null ? 'The campaign is over' : `Next mission budget: ${v.nextBudget}`,
-    x, c.y + 116, UI.accent,
-  );
+  if (v.nextBudget !== undefined) {
+    drawText(ctx, v.nextBudget === null ? 'The campaign is over' : `Next mission budget: ${v.nextBudget}`, x, c.y + 116, UI.accent);
+  }
   if (v.loot) drawText(ctx, clipText(`Loot: ${v.loot}`, room), x, c.y + 128, UI.accent);
   const promoTop = v.loot ? c.y + 140 : c.y + 128;
   promotionLines(v.promoted).forEach((line, i) => {

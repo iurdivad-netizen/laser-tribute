@@ -1620,7 +1620,8 @@ export class App {
         result: this.result!,
         missionName: this.playedName,
         fallen: this.fallenNow,
-        nextBudget: (this.story ? this.story.status : this.campaign.status) === 'active' ? this.budget() : null,
+        nextBudget: (this.story ? this.story.status : this.campaign.status) !== 'active' ? null
+          : this.story ? undefined : this.budget(),
         promoted: this.promoted,
         loot: this.loot,
         gear: this.gear,
