@@ -1,4 +1,6 @@
 import { CAMPAIGN } from './core/campaign';
+import { CONFIG } from './core/config';
+import { RANKS } from './core/ranks';
 import { BASE_RULES, bedCount, nodeById } from './core/world/base';
 import type { Loadout } from './core/loadout';
 import type { Stash, StashKey } from './core/stash';
@@ -42,6 +44,9 @@ function regionStates(v: unknown): RegionState[] | null {
 
 const POOL_STATUSES = ['ready', 'training', 'wounded'] as const;
 
+/** The longest a soldier can be laid up: the top rank on 1 HP with no hospital. Never under the 30 older saves allow. */
+export const MAX_DAYS_LEFT = Math.max(30, Math.ceil((CONFIG.soldierHp + Math.max(...RANKS.map((r) => r.hp)) - 1) / Math.min(...BASE_RULES.healPerDay)));
+
 function poolSoldiers(v: unknown, beds: number): PoolSoldier[] | null {
   if (!Array.isArray(v) || v.length > beds) return null;
   const out: PoolSoldier[] = [];
@@ -50,7 +55,7 @@ function poolSoldiers(v: unknown, beds: number): PoolSoldier[] | null {
     if (!isObj(item) || typeof item.name !== 'string' || item.name.length === 0 || item.name.length > 40) return null;
     if (names.has(item.name)) return null;
     names.add(item.name);
-    if (!isInt(item.kills, 0, 9999) || !isInt(item.trained, 0, 9999) || !isInt(item.daysLeft, 0, 30)) return null;
+    if (!isInt(item.kills, 0, 9999) || !isInt(item.trained, 0, 9999) || !isInt(item.daysLeft, 0, MAX_DAYS_LEFT)) return null;
     if (!POOL_STATUSES.includes(item.status as never)) return null;
     if ((item.status === 'ready') !== (item.daysLeft === 0)) return null;
     const soldier: PoolSoldier = { name: item.name, kills: item.kills, trained: item.trained, status: item.status as PoolSoldier['status'], daysLeft: item.daysLeft };

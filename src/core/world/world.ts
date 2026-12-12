@@ -325,7 +325,7 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   next.streak = won ? Math.max(w.streak, 0) + 1 : Math.min(w.streak, 0) - 1;
   let bounty = 0;
   const dead: string[] = [];
-  const hurt = new Map<string, number>(); // HP each deployed soldier comes home with
+  const hurt = new Map<string, number>(); // HP each deployed soldier is missing: a promotion in this fight must not add to it
   roster.forEach((r, i) => {
     const unit = players[i];
     if (!unit) return;
@@ -335,7 +335,7 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
     if (!soldier) return;
     soldier.kills += unit.kills;
     if (!unit.alive) dead.push(r.name);
-    else if (unit.hp < unit.maxHp) hurt.set(r.name, unit.hp);
+    else if (unit.hp < unit.maxHp) hurt.set(r.name, unit.maxHp - unit.hp);
   });
   // The field hospital: after a win, each dead soldier may be recovered wounded instead of lost.
   const chance = BASE_RULES.hospitalChance[levelsOf(w.research.done).hospital];
@@ -346,7 +346,7 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   for (const name of dead) {
     const at = next.soldiers.findIndex((x) => x.name === name);
     if (won && roll() < chance) {
-      hurt.set(name, 1);
+      hurt.set(name, Infinity); // comes home on 1 HP
       continue;
     }
     const [gone] = next.soldiers.splice(at, 1);
@@ -369,8 +369,8 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   // Wounds go on after the march, so the mission's own days heal only those who stayed home.
   const { hospital } = levelsOf(advanced.research.done);
   for (const s of advanced.soldiers) {
-    const hp = hurt.get(s.name);
-    if (hp !== undefined) setHp(s, hp, hospital);
+    const missing = hurt.get(s.name);
+    if (missing !== undefined) setHp(s, Math.max(1, maxHpOf(s) - missing), hospital);
   }
   advanced.squad = autoSquad(advanced);
   return advanced;
