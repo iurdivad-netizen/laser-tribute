@@ -74,7 +74,7 @@ export const SCENES: Scene[] = [
     id: 'wounded',
     when: active((w) => w.soldiers.some((s) => s.status === 'wounded')),
     lines: [
-      say(['Chen', 'Alvarez'], 'Someone is hurt. The field hospital earned its beds today.'),
+      say(['Chen', 'Alvarez'], 'Someone is hurt. They need time on their back.'),
       say(['Alvarez', 'Brandt'], 'Then keep them for the living.'),
     ],
   },

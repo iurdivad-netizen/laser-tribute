@@ -4,7 +4,8 @@ import { addStash } from '../loot';
 import { stashOf, type Stash, type StashKey } from '../stash';
 import { seededRandom } from '../rng';
 import type { GameState } from '../types';
-import { RANKS } from '../ranks';
+import { CONFIG } from '../config';
+import { RANKS, rankFor } from '../ranks';
 import { BASE_RULES, levelsOf } from './base';
 import { missionPay, settleGear, trimArmory } from './armory';
 import { autoSquad, deployed } from './barracks';
@@ -33,6 +34,19 @@ export interface PoolSoldier {
   trained: number;
   status: 'ready' | 'training' | 'wounded';
   daysLeft: number;
+  /** Current HP, only while hurt. A wounded soldier from an older save has none and just counts days down. */
+  hp?: number;
+}
+
+export const maxHpOf = (s: Pick<PoolSoldier, 'kills' | 'trained'>): number =>
+  CONFIG.soldierHp + rankFor(s.kills + s.trained).hp;
+
+/** Records a soldier's HP: wounded with the days still needed at this hospital level, or ready at full. */
+function setHp(s: PoolSoldier, hp: number, hospital: number): void {
+  s.daysLeft = Math.ceil(Math.max(0, maxHpOf(s) - hp) / BASE_RULES.healPerDay[hospital]);
+  s.status = s.daysLeft > 0 ? 'wounded' : 'ready';
+  if (s.daysLeft > 0) s.hp = hp;
+  else delete s.hp;
 }
 
 export interface World {
@@ -198,6 +212,11 @@ export function advance(w: World, days: number): World {
     }
     for (const soldier of next.soldiers) {
       if (soldier.status === 'ready') continue;
+      if (soldier.hp !== undefined) {
+        const { hospital } = levelsOf(next.research.done);
+        setHp(soldier, soldier.hp + BASE_RULES.healPerDay[hospital], hospital);
+        continue;
+      }
       soldier.daysLeft -= 1;
       if (soldier.daysLeft > 0) continue;
       if (soldier.status === 'training') raiseByTraining(soldier, levelsOf(next.research.done).training);
@@ -306,6 +325,7 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   next.streak = won ? Math.max(w.streak, 0) + 1 : Math.min(w.streak, 0) - 1;
   let bounty = 0;
   const dead: string[] = [];
+  const hurt = new Map<string, number>(); // HP each deployed soldier comes home with
   roster.forEach((r, i) => {
     const unit = players[i];
     if (!unit) return;
@@ -315,6 +335,7 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
     if (!soldier) return;
     soldier.kills += unit.kills;
     if (!unit.alive) dead.push(r.name);
+    else if (unit.hp < unit.maxHp) hurt.set(r.name, unit.hp);
   });
   // The field hospital: after a win, each dead soldier may be recovered wounded instead of lost.
   const chance = BASE_RULES.hospitalChance[levelsOf(w.research.done).hospital];
@@ -325,8 +346,7 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   for (const name of dead) {
     const at = next.soldiers.findIndex((x) => x.name === name);
     if (won && roll() < chance) {
-      next.soldiers[at].status = 'wounded';
-      next.soldiers[at].daysLeft = BASE_RULES.woundedDays;
+      hurt.set(name, 1);
       continue;
     }
     const [gone] = next.soldiers.splice(at, 1);
@@ -337,7 +357,6 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   const paid = Math.max(0, next.credits - kitCost - BASE_RULES.mercFee * mercs);
   next.credits = Math.min(999999, paid + bounty + pay + gear.saleCredits);
   next.stash = gear.stash;
-  next.squad = autoSquad(next);
   const region = next.regions[spec.region];
   region.attempts += 1;
   if (won) {
@@ -347,6 +366,13 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   }
   const advanced = advance(next, DAYS.attack + (won ? 0 : DAYS.lossPenalty));
   if (advanced.status === 'active' && regionsHeld(advanced) === 0) advanced.status = 'lost';
+  // Wounds go on after the march, so the mission's own days heal only those who stayed home.
+  const { hospital } = levelsOf(advanced.research.done);
+  for (const s of advanced.soldiers) {
+    const hp = hurt.get(s.name);
+    if (hp !== undefined) setHp(s, hp, hospital);
+  }
+  advanced.squad = autoSquad(advanced);
   return advanced;
 }
 

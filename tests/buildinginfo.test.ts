@@ -88,7 +88,7 @@ describe('buildingInfo reads the live rules', () => {
     expect(text('hospital', fresh())).toMatch(/(^|[^0-9])0%/); // 0%, not 50% or 100%
     expect(text('hospital', withResearch(['hospital1']))).toContain('25%');
     expect(text('hospital', withResearch(['hospital1', 'hospital2']))).toContain('50%');
-    expect(text('hospital', fresh())).toContain('6 DAYS');
+    expect(text('hospital', fresh())).toContain('3 HP A DAY');
   });
 
   it('wait: the options and today\'s income', () => {

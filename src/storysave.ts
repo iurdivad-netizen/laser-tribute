@@ -7,7 +7,7 @@ import { EXCHANGES } from './core/world/bantertext';
 import { DIFFICULTY_IDS, type DifficultyId } from './core/world/difficulty';
 import { CAPITAL_REGION, PLANET_VERSION, REGIONS } from './core/world/planet';
 import { nextScene, see, sceneById } from './core/world/story';
-import type { Holder, PoolSoldier, RegionState, World, WorldStatus } from './core/world/world';
+import { maxHpOf, type Holder, type PoolSoldier, type RegionState, type World, type WorldStatus } from './core/world/world';
 import { browserStorage, isInt, isObj, loadout, soldiers, stash, type SaveStorage } from './save';
 
 export const STORY_SAVE_KEY = 'laser-tribute-story';
@@ -53,7 +53,12 @@ function poolSoldiers(v: unknown, beds: number): PoolSoldier[] | null {
     if (!isInt(item.kills, 0, 9999) || !isInt(item.trained, 0, 9999) || !isInt(item.daysLeft, 0, 30)) return null;
     if (!POOL_STATUSES.includes(item.status as never)) return null;
     if ((item.status === 'ready') !== (item.daysLeft === 0)) return null;
-    out.push({ name: item.name, kills: item.kills, trained: item.trained, status: item.status as PoolSoldier['status'], daysLeft: item.daysLeft });
+    const soldier: PoolSoldier = { name: item.name, kills: item.kills, trained: item.trained, status: item.status as PoolSoldier['status'], daysLeft: item.daysLeft };
+    if (item.hp !== undefined) {
+      if (soldier.status !== 'wounded' || !isInt(item.hp, 1, maxHpOf(soldier) - 1)) return null;
+      soldier.hp = item.hp;
+    }
+    out.push(soldier);
   }
   return out;
 }

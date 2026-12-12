@@ -78,7 +78,8 @@ export const BASE_RULES = {
   /** Per loaned mercenary per mission. */
   mercFee: 10,
   trainDays: 4,
-  woundedDays: 6,
+  /** HP a hurt soldier regains each day by hospital level 0, 1, 2; level 0 is bed rest at the base. */
+  healPerDay: [3, 10, 15],
   /** Second-chance probability by hospital level 0, 1, 2. */
   hospitalChance: [0, 0.25, 0.5],
   /** The effective-kill ceiling training can reach at training level 1, 2, 3 (Private, Sergeant, Captain). */
