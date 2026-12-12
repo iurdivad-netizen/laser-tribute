@@ -57,6 +57,34 @@ export function defaultView(state: GameState): MissionView {
   return { layout: DEFAULT_LAYOUT, camera: createCamera(DEFAULT_LAYOUT, state.width, state.height) };
 }
 
+const heldViews = new WeakMap<GameState, GameState>();
+
+/**
+ * The state to draw while a lob that will break doors is in the air: the doors still stand, and the player sees and
+ * has explored only what he could with them there.
+ */
+function beforeBlast(state: GameState, effects: Effects, now: number): GameState {
+  const held = effects.heldDoors(now);
+  if (!held.length) return state;
+  let view = heldViews.get(state);
+  if (!view) {
+    const tiles = state.tiles.map((row) => [...row]);
+    const doorMemory = state.doorMemory.map((row) => [...row]);
+    for (const { at, open } of held) {
+      tiles[at.y][at.x] = { kind: 'door', open };
+      doorMemory[at.y][at.x] = open;
+    }
+    view = { ...state, tiles, doorMemory };
+    const before = held[0].explored;
+    if (before) {
+      const visible = visibleGrid(view, 'player');
+      view.explored = before.map((row, y) => row.map((known, x) => known || visible[y][x]));
+    }
+    heldViews.set(state, view);
+  }
+  return view;
+}
+
 export function drawGame(
   ctx: CanvasRenderingContext2D,
   state: GameState,
@@ -82,6 +110,7 @@ export function drawGame(
   ctx.translate(origin.x + shake.x, origin.y + shake.y);
   ctx.scale(origin.tile / T, origin.tile / T);
 
+  state = beforeBlast(state, effects, now);
   const visible = visibleGrid(state, 'player');
 
   for (let y = 0; y < state.height; y++) {
@@ -105,10 +134,8 @@ export function drawGame(
         art.drawImage(ctx, prop, x * T, y * T - (prop.height - T));
         if (overhang) ctx.restore();
       } else {
-        // a door that a grenade in flight will break still stands
-        const door = effects.doorHeld({ x, y }, now);
-        art.drawImage(ctx, door ? tileImage(themeFor(state), 'door', door.open, x, y) : tileFigure(state, x, y), x * T, y * T);
-        if (tile.kind === 'floor' && !door) {
+        art.drawImage(ctx, tileFigure(state, x, y), x * T, y * T);
+        if (tile.kind === 'floor') {
           const decal = decalFor(themeFor(state), x, y);
           if (decal) art.drawImage(ctx, decal, x * T, y * T);
           shadeFloor(ctx, state, x, y);

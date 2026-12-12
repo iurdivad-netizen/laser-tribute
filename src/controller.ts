@@ -118,6 +118,7 @@ export class Controller {
     this.effects.add(r.events, performance.now(), {
       seen: flags.map((f, i) => f || this.isOwn(r.events[i], r.state)),
       sideOf: (id) => r.state.units.find((u) => u.id === id)?.side,
+      explored: before.explored,
     });
     this.lastFlight = r.events.some((ev) => ev.type === 'grenade' && ev.from) ? LOB_MS : 0;
     if (this.sound) {
