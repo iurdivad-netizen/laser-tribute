@@ -186,18 +186,25 @@ export function drawGame(
     });
   }
 
-  // fire lies under the units, smoke over them; on every tile the player has explored (smoke tiles themselves are never
-  // 'visible', and the player threw them); the flames stand taller than a tile, so rows further down draw last, in front
-  for (const h of [...state.hazards].sort((a, b) => a.pos.y - b.pos.y)) {
-    if (h.kind !== 'fire' || !state.explored[h.pos.y][h.pos.x] || effects.veiled(h.pos, now)) continue;
-    if (fireFxReady('burning_e')) {
-      // the pixelfx flames, each tile a little out of step with its neighbours so they do not flicker together
-      const frame = fireFxFrame('burning_e', now + (h.pos.x * 7 + h.pos.y * 13) * 41, true);
-      drawFireFx(ctx, 'burning_e', frame, h.pos.x * T + T / 2, h.pos.y * T + T - 2, false, 1);
-    } else {
-      art.draw(ctx, `fire_${Math.floor(now / 200) % 2}` as SpriteName, h.pos.x * T, h.pos.y * T);
+  // fire is drawn row by row with the units, over whoever stands in it or just behind it, smoke over everyone; on every
+  // tile the player has explored (smoke tiles themselves are never 'visible', and the player threw them)
+  const fires = state.hazards
+    .filter((h) => h.kind === 'fire' && state.explored[h.pos.y][h.pos.x] && !effects.veiled(h.pos, now))
+    .sort((a, b) => a.pos.y - b.pos.y);
+  let nextFire = 0;
+  const drawFiresAbove = (row: number): void => {
+    ctx.globalAlpha = 1;
+    for (; nextFire < fires.length && fires[nextFire].pos.y < row; nextFire++) {
+      const h = fires[nextFire];
+      if (fireFxReady('burning_e')) {
+        // the pixelfx flames, each tile a little out of step with its neighbours so they do not flicker together
+        const frame = fireFxFrame('burning_e', now + (h.pos.x * 7 + h.pos.y * 13) * 41, true);
+        drawFireFx(ctx, 'burning_e', frame, h.pos.x * T + T / 2, h.pos.y * T + T - 2, false, 1);
+      } else {
+        art.draw(ctx, `fire_${Math.floor(now / 200) % 2}` as SpriteName, h.pos.x * T, h.pos.y * T);
+      }
     }
-  }
+  };
 
   // Living units in order of tile row, the lowest row last, so a figure in front covers the one behind it (and the wall
   // its head overlaps). The sort is stable: units on one row keep their list order.
@@ -208,6 +215,7 @@ export function drawGame(
   // while a soldier moves or opens doors his comrades are see-through, so the map behind them shows (their heads also stop catching clicks, see App.figureAt)
   const fadeOthers = !!selected && state.status === 'playing' && state.turn === 'player' && (ui.mode === 'move' || ui.mode === 'door');
   for (const u of living) {
+    drawFiresAbove(u.pos.y);
     ctx.globalAlpha = fadeOthers && u.side === 'player' && u.id !== selected!.id ? 0.5 : 1;
     const off = effects.unitOffset(u.id, now);
     const x0 = Math.round(u.pos.x * T + off.x); // the top-left of the tile the feet stand on
@@ -245,6 +253,7 @@ export function drawGame(
     }
     if (u.id === ui.selectedId) selectedAt = { x: u.pos.x * T, y: u.pos.y * T };
   }
+  drawFiresAbove(Infinity);
   const smoke = state.hazards.filter((h) => h.kind === 'smoke' && state.explored[h.pos.y][h.pos.x] && !effects.veiled(h.pos, now));
   for (const h of smoke) {
     // the cloud is bigger than a tile, so neighbouring smoke tiles run together; each is mirrored, nudged and thinned
@@ -255,10 +264,11 @@ export function drawGame(
     ctx.globalAlpha = 0.6 + ((roll >>> 14) % 4) * 0.07;
     art.drawImage(ctx, SMOKE, h.pos.x * T - (SMOKE.width - T) / 2 + dx, h.pos.y * T - (SMOKE.height - T) / 2 + dy, { flip: (roll & 1) === 1 });
   }
-  // whoever stands in or beside the cloud shows faintly through it, so the squad is not lost in its own smoke
+  // whoever stands behind flames, or in or beside smoke, shows faintly through, so the squad is not lost in them
   ctx.globalAlpha = SMOKE_GHOST;
   for (const u of living) {
-    if (!smoke.some((h) => chebyshev(h.pos, u.pos) <= 1)) continue;
+    const inFire = fires.some((h) => h.pos.x === u.pos.x && (h.pos.y === u.pos.y || h.pos.y === u.pos.y + 1));
+    if (!inFire && !smoke.some((h) => chebyshev(h.pos, u.pos) <= 1)) continue;
     const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now));
     const off = effects.unitOffset(u.id, now);
     art.drawImage(ctx, figure, Math.round(u.pos.x * T + off.x), Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now)) - RISE, { flip });
