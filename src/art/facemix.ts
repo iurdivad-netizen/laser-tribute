@@ -130,3 +130,27 @@ export function shrinkFace(face: Pixels): Pixels {
   }
   return out;
 }
+
+const CLOTH = [216, 210, 192] as const;
+const FOLD = [168, 162, 146] as const;
+const EDGE = [84, 80, 72] as const;
+const BLOOD = [142, 40, 34] as const;
+
+/** A copy of a 64 x 64 face with a hurt soldier's dressings: a slanted wrap round the forehead and a plaster on one cheek. */
+export function bandage(p: Pixels): Pixels {
+  const out = { w: p.w, h: p.h, rgba: new Uint8ClampedArray(p.rgba) };
+  const solid = (x: number, y: number): boolean => get(p, x, y).some((v, i) => v !== BACKGROUND[i]);
+  // the wrap stays on whatever is head or hair, so it fits each face's width
+  for (let x = 12; x < 52; x++) {
+    const top = 13 + Math.round((x - 12) / 8);
+    for (let y = top; y < top + 7; y++) {
+      if (!solid(x, y)) continue;
+      set(out, x, y, y === top || y === top + 6 ? EDGE : y === top + 3 ? FOLD : CLOTH);
+    }
+  }
+  for (const [x, y] of [[39, 18], [40, 18], [38, 19], [39, 19], [40, 19], [41, 19], [39, 20], [40, 20]]) set(out, x, y, BLOOD);
+  for (let y = 36; y < 42; y++) {
+    for (let x = 19; x < 27; x++) set(out, x, y, y === 36 || y === 41 || x === 19 || x === 26 ? EDGE : x > 20 && x < 25 && y > 37 && y < 40 ? FOLD : CLOTH);
+  }
+  return out;
+}

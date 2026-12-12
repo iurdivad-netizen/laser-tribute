@@ -55,7 +55,7 @@ export function drawSquad(ctx: CanvasRenderingContext2D, w: World, picked: strin
     drawFrame(ctx, r.x, r.y, r.w, r.h, !ready ? 'disabled' : on ? 'hover' : 'raised');
     const rank = rankShort(rankFor(s.kills + s.trained).name).toUpperCase();
     // a small face like the training list's, with the name moved right to make room
-    const face = faceImage(s.name, true);
+    const face = faceImage(s.name, true, undefined, s.status === 'wounded');
     if (face) ctx.drawImage(face, r.x + 3, r.y + 2, 16, 16);
     const indent = face ? 26 : 8;
     drawText(ctx, clipText(`${on ? '> ' : '  '}${s.name.toUpperCase()} ${rank}`, 228 - indent), r.x + indent, r.y + 6, ready ? UI.text : UI.disabledText, 'left');

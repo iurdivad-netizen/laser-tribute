@@ -13,6 +13,7 @@ export interface SoldierStats {
   /** The card's rows as label and value, in display order. */
   rows: [label: string, value: string][];
   note: string;
+  hurt: boolean;
 }
 
 /**
@@ -41,5 +42,5 @@ export function soldierStats(s: PoolSoldier, w: World): SoldierStats {
     const cap = BASE_RULES.trainCaps[level - 1];
     rows.push(['TRAIN CAP', points >= cap ? 'AT CAP' : String(cap)]);
   }
-  return { name: s.name, rank: rank.name.toUpperCase(), hp, ap, accuracy, rows, note: 'KIT IS CHOSEN BEFORE EACH FIGHT' };
+  return { name: s.name, rank: rank.name.toUpperCase(), hp, ap, accuracy, rows, note: 'KIT IS CHOSEN BEFORE EACH FIGHT', hurt: s.status === 'wounded' };
 }

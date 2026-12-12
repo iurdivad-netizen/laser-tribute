@@ -77,7 +77,7 @@ describe('the wounded in the field hospital', () => {
     const w = hurt();
     const { text, images } = record((ctx) => drawPanel(ctx, 'hospital', w, null, 0, ''));
     const r = PANEL.rows[3];
-    expect(images).toEqual([{ image: faceImage('Chen', true), box: { x: r.x + 3, y: r.y + 2, w: 16, h: 16 } }]);
+    expect(images).toEqual([{ image: faceImage('Chen', true, undefined, true), box: { x: r.x + 3, y: r.y + 2, w: 16, h: 16 } }]);
     expect(text.find((t) => t.text === 'CHEN RKE')!.x).toBe(r.x + 26);
     expect(text.find((t) => t.text === 'FIELD HOSPITAL' && t.y > PANEL.rows[0].y)!.x).toBe(PANEL.rows[0].x + 8);
   });

@@ -39,7 +39,7 @@ export function drawSoldierCard(ctx: CanvasRenderingContext2D, stats: SoldierSta
   dim(ctx);
   const b = CARD.box;
   drawFrame(ctx, b.x, b.y, b.w, b.h, 'raised');
-  const face = faceImage(stats.name, false);
+  const face = faceImage(stats.name, false, undefined, stats.hurt);
   if (face) ctx.drawImage(face, b.x + (b.w - FACE) / 2, b.y + 8, FACE, FACE);
   const top = b.y + 12 + (face ? FACE + 4 : 0);
   drawText(ctx, clipText(stats.name, 160), b.x + PAD, top, UI.accent, 'left');
