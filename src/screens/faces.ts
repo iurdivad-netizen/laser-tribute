@@ -1,4 +1,4 @@
-import { bandage, mixFace, shrinkFace, type Pixels } from '../art/facemix';
+import { bandage, BANDAGES, mixFace, shrinkFace, type Pixels } from '../art/facemix';
 import { hireFace, originalPick } from '../art/facepick';
 import { HIRES, PORTRAITS } from '../art/portraits';
 
@@ -18,6 +18,9 @@ const canvasMake: Make = (p) => {
   return canvas;
 };
 
+/** Which bandages this soldier wears: fixed by the name, so it is the same on every screen. */
+const dressing = (name: string): number => [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % BANDAGES;
+
 const made = new WeakMap<Make, Map<string, CanvasImageSource | null>>();
 
 /** A soldier's face, chosen by the name and kept (so it is made once). A hurt one wears bandages. Without a DOM (node tests) there is none: `null`. */
@@ -29,7 +32,7 @@ export function faceImage(name: string, small: boolean, make: Make = canvasMake,
   if (!cache.has(key)) {
     const own = originalPick(name);
     const whole = own ? mixFace(PORTRAITS, own) : HIRES[hireFace(name, HIRES.length)];
-    const face = hurt ? bandage(whole) : whole;
+    const face = hurt ? bandage(whole, dressing(name)) : whole;
     cache.set(key, make(small ? shrinkFace(face) : face));
   }
   return cache.get(key) ?? null;

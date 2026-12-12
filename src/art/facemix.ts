@@ -136,21 +136,55 @@ const FOLD = [168, 162, 146] as const;
 const EDGE = [84, 80, 72] as const;
 const BLOOD = [142, 40, 34] as const;
 
-/** A copy of a 64 x 64 face with a hurt soldier's dressings: a slanted wrap round the forehead and a plaster on one cheek. */
-export function bandage(p: Pixels): Pixels {
+/** How many ways a face can be dressed: four dressings, each also mirrored. */
+export const BANDAGES = 8;
+
+/** A copy of a 64 x 64 face with a hurt soldier's dressings. */
+export function bandage(p: Pixels, variant = 0): Pixels {
   const out = { w: p.w, h: p.h, rgba: new Uint8ClampedArray(p.rgba) };
-  const solid = (x: number, y: number): boolean => get(p, x, y).some((v, i) => v !== BACKGROUND[i]);
-  // the wrap stays on whatever is head or hair, so it fits each face's width
-  for (let x = 12; x < 52; x++) {
-    const top = 13 + Math.round((x - 12) / 8);
-    for (let y = top; y < top + 7; y++) {
-      if (!solid(x, y)) continue;
-      set(out, x, y, y === top || y === top + 6 ? EDGE : y === top + 3 ? FOLD : CLOTH);
+  const column = (x: number): number => (variant % BANDAGES < 4 ? x : 63 - x);
+  const dot = (x: number, y: number, c: readonly number[]): void => set(out, column(x), y, c);
+  // a wrap stays on whatever is head or hair, so it fits each face's width
+  const wrap = (x0: number, x1: number, topAt: (x: number) => number, tall: number): void => {
+    for (let x = x0; x < x1; x++) {
+      const top = topAt(x);
+      for (let y = top; y < top + tall; y++) {
+        if (get(p, column(x), y).every((v, i) => v === BACKGROUND[i])) continue;
+        dot(x, y, y === top || y === top + tall - 1 ? EDGE : y === top + (tall >> 1) ? FOLD : CLOTH);
+      }
     }
-  }
-  for (const [x, y] of [[39, 18], [40, 18], [38, 19], [39, 19], [40, 19], [41, 19], [39, 20], [40, 20]]) set(out, x, y, BLOOD);
-  for (let y = 36; y < 42; y++) {
-    for (let x = 19; x < 27; x++) set(out, x, y, y === 36 || y === 41 || x === 19 || x === 26 ? EDGE : x > 20 && x < 25 && y > 37 && y < 40 ? FOLD : CLOTH);
+  };
+  const plaster = (x0: number, y0: number, w: number, h: number): void => {
+    for (let y = y0; y < y0 + h; y++) {
+      for (let x = x0; x < x0 + w; x++) {
+        const edge = x === x0 || x === x0 + w - 1 || y === y0 || y === y0 + h - 1;
+        const pad = x > x0 + 1 && x < x0 + w - 2 && y > y0 + 1 && y < y0 + h - 2;
+        dot(x, y, edge ? EDGE : pad ? FOLD : CLOTH);
+      }
+    }
+  };
+  const blood = (x: number, y: number): void => {
+    for (const [dx, dy] of [[1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2]]) dot(x + dx, y + dy, BLOOD);
+  };
+  switch (variant % 4) {
+    case 0: // slanted wrap round the forehead, plaster on a cheek
+      wrap(12, 52, (x) => 13 + Math.round((x - 12) / 8), 7);
+      blood(38, 18);
+      plaster(19, 36, 8, 6);
+      break;
+    case 1: // wrap coming down over one eye
+      wrap(14, 50, (x) => 24 - Math.round((x - 25) * 0.6), 7);
+      blood(36, 19);
+      break;
+    case 2: // plaster on the brow and a strip over the nose
+      plaster(34, 16, 10, 7);
+      blood(37, 18);
+      plaster(26, 32, 12, 5);
+      break;
+    default: // wrap high on the head, plaster on the chin
+      wrap(12, 52, () => 9, 8);
+      blood(22, 11);
+      plaster(28, 46, 9, 6);
   }
   return out;
 }
