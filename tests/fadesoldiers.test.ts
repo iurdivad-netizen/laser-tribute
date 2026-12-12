@@ -88,3 +88,12 @@ describe('review fixes', () => {
     for (const id of ['p1', 'p2', 'p3', 'p4']) expect(seen.get(id)).toBe(1);
   });
 });
+
+describe('a faded soldier in smoke', () => {
+  it('is not drawn a second time over himself', () => {
+    const { seen } = opacities('move', (s) => {
+      for (const u of s.units.filter((q) => q.side === 'player')) s.hazards.push({ pos: { ...u.pos }, kind: 'smoke', turnsLeft: 3 });
+    });
+    for (const id of ['p2', 'p3', 'p4']) expect(seen.get(id), id).toBe(0.5);
+  });
+});

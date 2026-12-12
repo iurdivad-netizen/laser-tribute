@@ -267,6 +267,7 @@ export function drawGame(
   // whoever stands behind flames, or in or beside smoke, shows faintly through, so the squad is not lost in them
   ctx.globalAlpha = SMOKE_GHOST;
   for (const u of living) {
+    if (fadeOthers && u.side === 'player' && u.id !== selected!.id) continue; // already see-through; a second layer would undo it
     const inFire = fires.some((h) => h.pos.x === u.pos.x && (h.pos.y === u.pos.y || h.pos.y === u.pos.y + 1));
     if (!inFire && !smoke.some((h) => chebyshev(h.pos, u.pos) <= 1)) continue;
     const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now));
