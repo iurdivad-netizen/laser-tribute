@@ -38,22 +38,25 @@ export const EFFECTS: Record<SoundName, Segment[]> = {
   // three quick light rounds
   smg: repeat(3, 0.055, (_, at) => [noise(at, 0.045, 0.4), tone('square', 1100, 300, at, 0.045, 0.22)]),
   // a wide, low boom and then the pump
-  shotgun: [noise(0, 0.28, 0.9), tone('triangle', 180, 40, 0, 0.3, 0.8), tone('square', 420, 380, 0.36, 0.03, 0.2), tone('square', 560, 520, 0.45, 0.03, 0.2)],
+  shotgun: [noise(0, 0.28, 0.75), tone('triangle', 180, 40, 0, 0.3, 0.6), tone('square', 420, 380, 0.36, 0.03, 0.2), tone('square', 560, 520, 0.45, 0.03, 0.2)],
   // a hard crack and an echo rolling off
-  sniper: [noise(0, 0.05, 1), tone('square', 2200, 120, 0, 0.12, 0.35), tone('sawtooth', 200, 50, 0.03, 0.45, 0.35), noise(0.18, 0.5, 0.2)],
+  sniper: [noise(0, 0.05, 0.8), tone('square', 2200, 120, 0, 0.12, 0.35), tone('sawtooth', 200, 50, 0.03, 0.45, 0.35), noise(0.18, 0.5, 0.2)],
   // the pin, then the arm swinging
-  throw: [tone('square', 1700, 1700, 0, 0.02, 0.25), tone('triangle', 250, 600, 0.05, 0.16, 0.3)],
+  throw: [tone('square', 1700, 1700, 0, 0.02, 0.35), tone('triangle', 250, 600, 0.05, 0.16, 0.5)],
   smokepop: [tone('triangle', 160, 70, 0, 0.14, 0.6), noise(0.02, 0.9, 0.35), noise(0.2, 0.9, 0.2)],
   // a sharp bang and the ringing left in the ears
   flashbang: [noise(0, 0.12, 1), tone('triangle', 3400, 3300, 0.02, 1.1, 0.16), tone('triangle', 4100, 4000, 0.02, 0.8, 0.08)],
   // a whoosh that catches, then a low roar
   incendiary: [noise(0, 0.25, 0.4), noise(0.1, 0.9, 0.55), tone('sawtooth', 90, 45, 0.05, 0.9, 0.4), noise(0.5, 0.7, 0.3)],
   burn: [noise(0, 0.35, 0.35), tone('sawtooth', 500, 140, 0, 0.3, 0.25)],
-  // uneven little crackles
-  fire: [0, 0.07, 0.19, 0.24, 0.41, 0.5, 0.68, 0.74, 0.9].map((at, i) => noise(at, 0.02 + (i % 3) * 0.015, 0.2 + (i % 2) * 0.15)),
+  // uneven crackles over a low hiss
+  fire: [
+    noise(0, 0.95, 0.12),
+    ...[0, 0.07, 0.19, 0.24, 0.41, 0.5, 0.68, 0.74, 0.9].map((at, i) => noise(at, 0.03 + (i % 3) * 0.02, 0.45 + (i % 2) * 0.25)),
+  ],
   // rotor beats under a thin turbine whine
   helicopter: [
-    ...repeat(11, 0.125, (_, at) => [noise(at, 0.05, 0.15), tone('triangle', 110, 45, at, 0.11, 0.7)]),
+    ...repeat(11, 0.125, (_, at) => [noise(at, 0.08, 0.65), tone('triangle', 110, 45, at, 0.11, 0.45), tone('sawtooth', 180, 70, at, 0.1, 0.4)]),
     tone('sawtooth', 620, 640, 0, 1.45, 0.05),
   ],
   deathSoldier: [tone('square', 400, 80, 0, 0.4, 0.45)],
