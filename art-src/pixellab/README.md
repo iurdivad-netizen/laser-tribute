@@ -103,3 +103,10 @@ have the code-made step.
 ## Walking legs for Dubois (2026-12-11)
 
 Same template and use, 1 generation per view (5). Animation group `292b6e40-9dff-4de6-9f9b-adebb4000a41`.
+
+## Walking legs for the officer and rusher (2026-12-13)
+
+Same template and use, 1 generation per view (10). `animate_character` needs `mode: "template"`: left out, it uses
+skeleton-v3 at 3 generations per view. Animation groups: officer `33b053f7-e6f7-47ce-9340-b712a12d0fa0`, rusher
+`e7839628-9a54-4a39-879e-5d0a84efeeeb`. Rusher `walk/se` is moved 1 px right like the standing view. Flanker and
+sniper still have the code-made step.
