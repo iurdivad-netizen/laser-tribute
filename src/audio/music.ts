@@ -99,6 +99,7 @@ interface Dest {
 }
 interface Gain extends Dest {
   gain: {
+    value: number;
     setValueAtTime(value: number, time: number): unknown;
     exponentialRampToValueAtTime(value: number, time: number): unknown;
     cancelScheduledValues?(time: number): unknown;
@@ -327,6 +328,7 @@ export class Music {
   /** A tone that swells in, holds, and fades out again over `len` seconds. */
   private swell(layer: Layer, wave: string, f: number, t: number, len: number, peak: number, edge: number): void {
     const g = this.ctx.createGain();
+    g.gain.value = 0; // as in Sound.segment: no full-level sample before the schedule takes hold
     g.gain.setValueAtTime(SILENT, t);
     g.gain.exponentialRampToValueAtTime(peak, t + edge);
     g.gain.setValueAtTime(peak, t + len - edge);
@@ -343,6 +345,7 @@ export class Music {
   /** A percussive tone: starts at its peak and dies away, optionally sliding from one pitch to another. */
   private blip(layer: Layer, wave: string, from: number, to: number, t: number, dur: number, peak: number): void {
     const g = this.ctx.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(peak, t);
     g.gain.exponentialRampToValueAtTime(SILENT, t + dur);
     g.connect(layer.gain);
@@ -361,6 +364,7 @@ export class Music {
 
   private hat(layer: Layer, t: number, dur: number, peak: number): void {
     const g = this.ctx.createGain();
+    g.gain.value = 0;
     g.gain.setValueAtTime(peak, t);
     g.gain.exponentialRampToValueAtTime(SILENT, t + dur);
     g.connect(layer.gain);
