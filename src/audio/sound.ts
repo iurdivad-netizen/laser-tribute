@@ -25,6 +25,7 @@ export interface SoundPlayer {
 }
 
 interface ParamLike {
+  value: number;
   setValueAtTime(value: number, time: number): unknown;
   exponentialRampToValueAtTime(value: number, time: number): unknown;
 }
@@ -203,6 +204,7 @@ export class Sound implements SoundPlayer {
     const t0 = now + seg.start;
     const t1 = t0 + seg.dur;
     const gain = ctx.createGain();
+    gain.gain.value = 0; // a new gain node is at 1: a source that starts a sample early would click at full level
     gain.gain.setValueAtTime(seg.gain * level, t0);
     gain.gain.exponentialRampToValueAtTime(0.0001, t1);
     gain.connect(bus ?? ctx.destination);

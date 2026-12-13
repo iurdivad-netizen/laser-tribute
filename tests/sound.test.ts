@@ -3,6 +3,7 @@ import { EFFECTS } from '../src/audio/effects';
 import { MAX_VOICES, SETTINGS_KEY, Sound, type AudioContextLike, type StorageLike } from '../src/audio/sound';
 
 class FakeParam {
+  value = 1; // a real gain node starts at 1
   calls: unknown[][] = [];
   setValueAtTime(...a: unknown[]) { this.calls.push(['set', ...a]); }
   exponentialRampToValueAtTime(...a: unknown[]) { this.calls.push(['ramp', ...a]); }
@@ -64,6 +65,17 @@ function unlocked() {
   sound.unlock();
   return { sound, ctx, made, storage };
 }
+
+describe('no click before a sound starts', () => {
+  it('silences every voice gain before its schedule', () => {
+    const { sound, made } = unlocked();
+    const buses = made.gain.length;
+    sound.play('fire');
+    const voices = made.gain.slice(buses);
+    expect(voices.length).toBe(EFFECTS.fire.length);
+    for (const g of voices) expect(g.gain.value).toBe(0);
+  });
+});
 
 describe('locked, muted and missing audio', () => {
   it('does nothing before the first unlock', () => {
