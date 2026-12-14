@@ -154,7 +154,9 @@ export function createMission(
   if (enemyLevel > TUTORIAL_LEVEL) {
     assignEnemyWeapons(s, enemyLevel);
     assignEnemyRoles(s, enemyLevel);
-    if (roleSwitch.enabled && enemyLevel >= CREATURES.from) s.ambush = { role: enemyLevel % 2 ? 'portal' : 'egg', turn: CREATURES.turn };
+    // story fights (gear rules instead of a level) all have one; the campaign only from CREATURES.from
+    const haunted = typeof level !== 'number' || enemyLevel >= CREATURES.from;
+    if (roleSwitch.enabled && haunted) s.ambush = { role: enemyLevel % 2 ? 'portal' : 'egg', turn: CREATURES.turn };
   }
   if (loadout) s = applyLoadout(s, loadout, budget, stash, level);
   if (roster) {

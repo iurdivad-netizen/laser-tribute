@@ -25,7 +25,7 @@ export const CONFIG = {
 } as const;
 
 /**
- * The elite hybrids, one per mission from `from` on: a portal (odd levels) or an egg (even) appears near the squad at the
+ * The elite hybrids, one per mission from `from` on (in story mode, every fight but the easiest): a portal (odd levels) or an egg (even) appears near the squad at the
  * end of the player's turn `turn`, can be destroyed for one player turn, then becomes its creature.
  */
 export const CREATURES = {

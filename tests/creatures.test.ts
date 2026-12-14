@@ -8,6 +8,8 @@ import { CREATURES } from '../src/core/config';
 import { hitChance } from '../src/core/combat';
 import { lootFrom } from '../src/core/loot';
 import { createMission, MISSIONS } from '../src/core/missions';
+import { storyRulesOf } from '../src/core/world/armory';
+import { newWorld } from '../src/core/world/world';
 import type { GameState, SpawnerRole, Unit } from '../src/core/types';
 import { corridorRows, makeState } from './helpers';
 
@@ -112,6 +114,13 @@ describe('hybrid creatures', () => {
   it('are set up from mission 7 of the campaign, portal and egg by turns', () => {
     const at = (level: number) => createMission(MISSIONS[0], 1, undefined, undefined, 999, undefined, level).ambush?.role;
     expect([6, 7, 8].map(at)).toEqual([undefined, 'portal', 'egg']);
+  });
+
+  it('are in every story fight above the easiest', () => {
+    const rules = storyRulesOf(newWorld(1, 'calm'));
+    const at = (enemyLevel: number) =>
+      createMission(MISSIONS[0], 1, undefined, undefined, 999, undefined, rules, enemyLevel).ambush?.role;
+    expect([1, 2, 3, 10].map(at)).toEqual([undefined, 'egg', 'portal', 'egg']);
   });
 
   it('draws all four at figure size', () => {
