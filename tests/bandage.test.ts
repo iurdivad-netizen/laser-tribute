@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandage, BANDAGES, canvas, type Pixels } from '../src/art/facemix';
+import { bandage, BANDAGES, bandageSmall, canvas, type Pixels } from '../src/art/facemix';
 import { faceImage } from '../src/screens/faces';
 
 describe('bandages on hurt faces', () => {
@@ -13,6 +13,17 @@ describe('bandages on hurt faces', () => {
         expect([...pixels(name, small, true)]).not.toEqual(before);
         expect([...pixels(name, small, false)]).toEqual(before);
       }
+    }
+  });
+
+  it('keeps the cloth and the blood crisp on a small face, one look for every variant', () => {
+    const small = canvas(16, 16, [150, 100, 80]);
+    const looks = Array.from({ length: BANDAGES }, (_, v) => bandageSmall(small, v).rgba);
+    expect(new Set(looks.map((l) => l.join())).size).toBe(BANDAGES);
+    for (const l of looks) {
+      const colours = Array.from({ length: 256 }, (_, i) => l.slice(i * 4, i * 4 + 3).join());
+      expect(colours).toContain('216,210,192');
+      expect(colours).toContain('142,40,34');
     }
   });
 
