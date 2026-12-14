@@ -5,7 +5,8 @@ import { isSpawner } from './creatures';
 import { chebyshev, distance, facingFromDelta, inBounds, posEq, tileAt, unitAt } from './geometry';
 import { findPath } from './path';
 import type { Command, GameEvent, GameState, Pos, Result, Unit } from './types';
-import { canSee, visibleToSide } from './vision';
+import { canSee } from './vision';
+import { hostile, isAlien, seenByFaction } from './factions';
 
 const MAX_COMMANDS_PER_TURN = 500;
 
@@ -39,7 +40,7 @@ function stepToward(s: GameState, unit: Unit, goal: Pos, hunting: boolean): Comm
  */
 export function flankGoal(s: GameState, unit: Unit, target: Pos): Pos | null {
   if (chebyshev(unit.pos, target) <= ROLES.flankRadius) return null;
-  const others = s.units.filter((u) => u.side === 'enemy' && u.alive && u.id !== unit.id);
+  const others = s.units.filter((u) => u.side === 'enemy' && !isAlien(u) && u.alive && u.id !== unit.id);
   if (others.length === 0) return null;
   const cx = others.reduce((a, u) => a + u.pos.x, 0) / others.length;
   const cy = others.reduce((a, u) => a + u.pos.y, 0) / others.length;
@@ -62,15 +63,17 @@ export function flankGoal(s: GameState, unit: Unit, target: Pos): Pos | null {
   return best;
 }
 
-/** The Broodwarden: claw a soldier beside it, else run at the nearest one it knows of. */
+/** Everyone the unit fights, nearest first. */
+const nearestFoes = (s: GameState, unit: Unit): Unit[] =>
+  s.units.filter((u) => u.alive && hostile(unit, u)).sort((a, b) => distance(unit.pos, a.pos) - distance(unit.pos, b.pos));
+
+/** The Broodwarden: claw whoever is beside it, else run at the nearest one it sees, or failing that smells. */
 function clawMoves(s: GameState, unit: Unit): Command[] {
-  const seen = s.units
-    .filter((u) => u.side === 'player' && u.alive && visibleToSide(s, 'enemy', u.pos))
-    .sort((a, b) => distance(unit.pos, a.pos) - distance(unit.pos, b.pos));
-  const beside = s.units.find((u) => u.side === 'player' && u.alive && chebyshev(unit.pos, u.pos) === 1);
-  // beside a soldier but out of claws' AP it stays put
+  const foes = nearestFoes(s, unit);
+  const beside = foes.find((u) => chebyshev(unit.pos, u.pos) === 1);
+  // beside a foe but out of claws' AP it stays put
   if (beside) return [{ type: 'Stab', unitId: unit.id, targetId: beside.id }];
-  const goal = seen[0]?.pos ?? s.enemyMemory;
+  const goal = (foes.find((u) => seenByFaction(s, unit, u.pos)) ?? foes[0])?.pos;
   const step = goal && unit.ap >= CONFIG.doorCost && !posEq(unit.pos, goal) ? stepToward(s, unit, goal, true) : null;
   return step ? [step] : [];
 }
@@ -80,9 +83,7 @@ function candidates(s: GameState, unit: Unit): Command[] {
   if (isSpawner(unit)) return out; // a portal or an egg only waits
   if (unit.role === 'broodwarden') return clawMoves(s, unit);
   if (unit.ammo < 1 && unit.clips > 0) out.push({ type: 'Reload', unitId: unit.id });
-  const targets = s.units.filter(
-    (u) => u.side === 'player' && u.alive && visibleToSide(s, 'enemy', u.pos),
-  );
+  const targets = s.units.filter((u) => u.alive && hostile(unit, u) && seenByFaction(s, unit, u.pos));
 
   if (targets.length > 0) {
     const target = pickTarget(s, unit, targets)!;
@@ -117,7 +118,10 @@ function candidates(s: GameState, unit: Unit): Command[] {
 
   if (isHurt(unit) || unit.role === 'sniper') return out; // a badly hurt soldier stays where it is: no hunting, no patrol; a sniper holds its post
   const patrolGoal = unit.patrol.length > 0 ? unit.patrol[unit.patrolIndex] : null;
-  const goals: [Pos | null, boolean][] = [[s.enemyMemory, true], [patrolGoal, false]];
+  // a hybrid keeps no post and shares no memory: it goes for the nearest foe
+  const goals: [Pos | null, boolean][] = isAlien(unit)
+    ? [[nearestFoes(s, unit)[0]?.pos ?? null, true]]
+    : [[s.enemyMemory, true], [patrolGoal, false]];
   for (const [goal, hunting] of goals) {
     if (!goal || posEq(unit.pos, goal)) continue;
     // a patrol step needs a move; a hunting goal may only need to open a door

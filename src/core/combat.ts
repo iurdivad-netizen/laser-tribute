@@ -1,3 +1,4 @@
+import { hostile, isAlien } from './factions';
 import { ATTACHMENTS, CONFIG, CREATURES, CRIT, GADGETS, ROLES, WEAPONS } from './config';
 import { NEIGHBORS_4, distance, inBounds, tileAt } from './geometry';
 import { nextCrit, nextRandom } from './rng';
@@ -21,7 +22,7 @@ export function critChance(shooter: Unit, mode: ShotMode): number {
 
 /** The accuracy an enemy gains from a living officer of its own side within reach (the officer itself included). */
 export function officerAura(s: GameState, shooter: Unit): number {
-  if (shooter.side !== 'enemy') return 0;
+  if (shooter.side !== 'enemy' || isAlien(shooter)) return 0;
   const near = s.units.some((u) => u.alive && u.role === 'officer' && distance(u.pos, shooter.pos) <= ROLES.officerRadius);
   return near ? ROLES.officerBonus : 0;
 }
@@ -88,7 +89,7 @@ export function fireShot(
   });
   if (hit && target.hp <= 0) {
     target.alive = false;
-    if (target.side !== shooter.side) shooter.kills += 1;
+    if (hostile(shooter, target)) shooter.kills += 1;
     events.push({ type: 'died', unitId: target.id, at: { ...target.pos } });
   }
 }
@@ -106,7 +107,7 @@ export function fireBurst(s: GameState, shooter: Unit, target: Unit, mode: ShotM
 export function applyReactionFire(s: GameState, mover: Unit, events: GameEvent[]): void {
   for (const o of s.units) {
     if (!mover.alive) return;
-    if (!o.alive || !o.alert || o.side === mover.side) continue;
+    if (!o.alive || !o.alert || !hostile(o, mover)) continue;
     const w = WEAPONS[o.weapon];
     if (o.ap < w.snapAp) continue;
     if (o.ammo < 1) continue;
