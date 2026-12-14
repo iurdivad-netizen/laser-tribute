@@ -112,7 +112,7 @@ describe('stab, death, grenade and reload effects', () => {
       const fx = new Effects();
       fx.reducedMotion = true;
       fx.add([{ type: 'grenade', kind, hazards: [], stunned: [], unitId: 'p1', at: { x: 10, y: 5 }, hits: [], doorsDestroyed: [] }], 0);
-      expect(blasts(fx, 10), kind).toEqual([{ type: 'fx', key, frame: 0, x: 10 * T + 8, y: 5 * T + 8, flip: false, alpha: 1 }]);
+      expect(blasts(fx, 10), kind).toEqual([{ type: 'fx', key, frame: 0, x: 10 * T + 8, y: 5 * T + 8 + (kind === 'smoke' ? 20 : 0), flip: false, alpha: 1 }]); // the smoke pop's point is at the foot of its cloud
       expect(blasts(fx, 300)[0].frame, kind).toBeGreaterThan(0);
       expect(sprites(fx, 50), kind).toEqual([]); // the old code-made boom, bang and puff are gone
       expect(fx.frames(5000), kind).toEqual([]);

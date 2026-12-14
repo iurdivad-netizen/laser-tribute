@@ -39,6 +39,14 @@ const ROLE_COLORS = { officer: '#ffd24d', sniper: '#4dd2ff', rusher: '#ff8a2e', 
 /** How strongly a soldier in smoke is drawn again over it. */
 const SMOKE_GHOST = 0.45;
 
+/** The one cloud picture and its quarter turns (it is square): with the mirroring, eight clouds instead of one. */
+const SMOKES = [SMOKE];
+for (let i = 1; i < 4; i++) {
+  const from = SMOKES[i - 1];
+  const n = from.width;
+  SMOKES.push({ ...from, name: `smoke_${i}`, pixels: from.pixels.map((_, p) => from.pixels[(n - 1 - (p % n)) * n + Math.floor(p / n)]) });
+}
+
 function tileFigure(state: GameState, x: number, y: number): Figure {
   const tile = state.tiles[y][x];
   if (tile.kind === 'wall') return wallImage(themeFor(state), wallMask(state, x, y));
@@ -212,6 +220,7 @@ export function drawGame(
     .filter((u) => (u.alive || effects.standing(u.id, now)) && !(u.side === 'enemy' && !visible[u.pos.y][u.pos.x]))
     .sort((p, q) => p.pos.y - q.pos.y);
   let selectedAt: { x: number; y: number } | null = null;
+  const statuses: (() => void)[] = []; // pips, bars and alert marks, drawn after the last flame so none hides them
   // while a soldier moves or opens doors his comrades are see-through, so the map behind them shows (their heads also stop catching clicks, see App.figureAt)
   const fadeOthers = !!selected && state.status === 'playing' && state.turn === 'player' && (ui.mode === 'move' || ui.mode === 'door');
   for (const u of living) {
@@ -224,36 +233,41 @@ export function drawGame(
     art.drawImage(ctx, figure, x0, y0 - RISE, { flip });
     const cx = x0 + T / 2;
 
-    // The status stack (pips, bar, alert mark) floats above the head; for a unit on the first walkable row there is no
-    // room above the map's top edge, so the stack is pushed down over the head instead of being clipped away.
-    const shift = Math.max(0, -(y0 - RISE - (u.alert ? 13 : 9)));
-    if (u.side === 'enemy' && u.role) {
-      ctx.fillStyle = ROLE_COLORS[u.role];
-      ctx.fillRect(x0 + ARMOUR_PIP.x, y0 + ARMOUR_PIP.y + shift, ARMOUR_PIP.w, ARMOUR_PIP.h);
-    }
-    if (u.side === 'player') {
-      ctx.fillStyle = COLORS.pip;
-      for (const p of pipPositions(rankPips(u.rank))) ctx.fillRect(x0 + p.x, y0 + p.y + shift, 1, 2);
-      if (u.gadget === 'armour') {
-        ctx.fillStyle = COLORS.armour;
+    const alpha = ctx.globalAlpha;
+    statuses.push(() => {
+      ctx.globalAlpha = alpha;
+      // The status stack (pips, bar, alert mark) floats above the head; for a unit on the first walkable row there is no
+      // room above the map's top edge, so the stack is pushed down over the head instead of being clipped away.
+      const shift = Math.max(0, -(y0 - RISE - (u.alert ? 13 : 9)));
+      if (u.side === 'enemy' && u.role) {
+        ctx.fillStyle = ROLE_COLORS[u.role];
         ctx.fillRect(x0 + ARMOUR_PIP.x, y0 + ARMOUR_PIP.y + shift, ARMOUR_PIP.w, ARMOUR_PIP.h);
       }
-    }
+      if (u.side === 'player') {
+        ctx.fillStyle = COLORS.pip;
+        for (const p of pipPositions(rankPips(u.rank))) ctx.fillRect(x0 + p.x, y0 + p.y + shift, 1, 2);
+        if (u.gadget === 'armour') {
+          ctx.fillStyle = COLORS.armour;
+          ctx.fillRect(x0 + ARMOUR_PIP.x, y0 + ARMOUR_PIP.y + shift, ARMOUR_PIP.w, ARMOUR_PIP.h);
+        }
+      }
 
-    const barY = y0 - RISE - 6 + shift; // the bar's bottom is 4 px above the top of the figure
-    if (u.alive && (u.id === ui.selectedId || u.hp < u.maxHp)) {
-      // only the selected unit (which also marks who is selected) and the hurt ones show their health
-      ctx.fillStyle = '#000';
-      ctx.fillRect(cx - 6, barY, 12, 2);
-      ctx.fillStyle = '#7dff9a';
-      ctx.fillRect(cx - 6, barY, (12 * u.hp) / u.maxHp, 2);
-    }
-    if (u.alert) {
-      drawText(ctx, '!', cx + 8, barY - 7, COLORS.select);
-    }
+      const barY = y0 - RISE - 6 + shift; // the bar's bottom is 4 px above the top of the figure
+      if (u.alive && (u.id === ui.selectedId || u.hp < u.maxHp)) {
+        // only the selected unit (which also marks who is selected) and the hurt ones show their health
+        ctx.fillStyle = '#000';
+        ctx.fillRect(cx - 6, barY, 12, 2);
+        ctx.fillStyle = '#7dff9a';
+        ctx.fillRect(cx - 6, barY, (12 * u.hp) / u.maxHp, 2);
+      }
+      if (u.alert) {
+        drawText(ctx, '!', cx + 8, barY - 7, COLORS.select);
+      }
+    });
     if (u.id === ui.selectedId) selectedAt = { x: u.pos.x * T, y: u.pos.y * T };
   }
   drawFiresAbove(Infinity);
+  for (const draw of statuses) draw();
   const smoke = state.hazards.filter((h) => h.kind === 'smoke' && state.explored[h.pos.y][h.pos.x] && !effects.veiled(h.pos, now));
   for (const h of smoke) {
     // the cloud is bigger than a tile, so neighbouring smoke tiles run together; each is mirrored, nudged and thinned
@@ -262,7 +276,7 @@ export function drawGame(
     const dx = ((roll >>> 4) % 7) - 3;
     const dy = ((roll >>> 9) % 5) - 2;
     ctx.globalAlpha = 0.6 + ((roll >>> 14) % 4) * 0.07;
-    art.drawImage(ctx, SMOKE, h.pos.x * T - (SMOKE.width - T) / 2 + dx, h.pos.y * T - (SMOKE.height - T) / 2 + dy, { flip: (roll & 1) === 1 });
+    art.drawImage(ctx, SMOKES[(roll >>> 18) % 4], h.pos.x * T - (SMOKE.width - T) / 2 + dx, h.pos.y * T - (SMOKE.height - T) / 2 + dy, { flip: (roll & 1) === 1 });
   }
   // whoever stands behind flames, or in or beside smoke, shows faintly through, so the squad is not lost in them
   ctx.globalAlpha = SMOKE_GHOST;
