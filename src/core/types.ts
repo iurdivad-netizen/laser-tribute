@@ -28,7 +28,10 @@ export type AttachmentId = 'scope';
 export type ItemKind = WeaponId | 'grenade';
 export type ShotMode = 'snap' | 'aimed';
 /** What an enemy does on the battlefield beyond carrying a gun; absent means a plain rifleman. */
-export type EnemyRole = 'sniper' | 'rusher' | 'officer' | 'flanker';
+export type EnemyRole = 'sniper' | 'rusher' | 'officer' | 'flanker' | CreatureRole | SpawnerRole;
+/** The two elite hybrids, and what each one comes out of. */
+export type CreatureRole = 'riftstalker' | 'broodwarden';
+export type SpawnerRole = 'portal' | 'egg';
 
 export interface Unit {
   id: string;
@@ -109,6 +112,8 @@ export interface GameState {
   /** Reaction shots already taken this turn, as 'shooterId>targetId'. Cleared when a turn ends. */
   reacted: string[];
   status: GameStatus;
+  /** A portal or egg still to appear, from the enemy turn of `turn` on; absent once it has, or with no creature. */
+  ambush?: { role: SpawnerRole; turn: number };
   /** The look of the map's tiles; set from the map type when the mission is created. */
   theme: ThemeId;
 }

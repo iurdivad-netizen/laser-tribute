@@ -3,7 +3,7 @@ import { Atlas, type CanvasLike } from '../src/art/atlas';
 import { corpseLook } from '../src/art/corpse';
 import { FIGURE_H, FIGURE_W, RISE, bodyFigure, figureMask, unitFigure } from '../src/art/figure';
 import { createMission, MISSIONS } from '../src/core/missions';
-import type { EnemyRole, Facing } from '../src/core/types';
+import type { Facing } from '../src/core/types';
 import { createUiState } from '../src/input/uiState';
 import { createCamera, setZoom, tileToScreen } from '../src/render/camera';
 import { Effects } from '../src/render/effects';
@@ -12,7 +12,7 @@ import { drawGame } from '../src/render/renderer';
 import { computeLayout } from '../src/ui/layout';
 import { corridorRows, makeState } from './helpers';
 
-const ROLES: EnemyRole[] = ['officer', 'rusher', 'flanker', 'sniper'];
+const ROLES: ('officer' | 'rusher' | 'flanker' | 'sniper')[] = ['officer', 'rusher', 'flanker', 'sniper'];
 const VIEWS = ['n', 'ne', 'e', 'se', 's'] as const;
 
 describe('enemy role figures', () => {
@@ -58,7 +58,7 @@ describe('enemy role figures', () => {
     const soldier = state.units.find((u) => u.side === 'player')!;
     enemy.pos = { x: soldier.pos.x, y: soldier.pos.y - 1 };
     // a pixel that a role figure fills and the plain enemy does not, in any role and facing
-    let hit: { role: EnemyRole; facing: Facing; i: number } | null = null;
+    let hit: { role: (typeof ROLES)[number]; facing: Facing; i: number } | null = null;
     for (const role of ROLES) for (const facing of [0, 1, 2, 3, 4] as Facing[]) {
       const own = unitFigure('enemy', facing, enemy.weapon, role);
       const plain = unitFigure('enemy', facing, enemy.weapon);

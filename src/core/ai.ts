@@ -1,6 +1,7 @@
 import { applyCommand } from './apply';
 import { canShoot, coverStep, isHurt, pickTarget, retreatStep } from './aiscore';
 import { CONFIG, ROLES, WEAPONS } from './config';
+import { isSpawner } from './creatures';
 import { chebyshev, distance, facingFromDelta, inBounds, posEq, tileAt, unitAt } from './geometry';
 import { findPath } from './path';
 import type { Command, GameEvent, GameState, Pos, Result, Unit } from './types';
@@ -23,7 +24,7 @@ function stepToward(s: GameState, unit: Unit, goal: Pos, hunting: boolean): Comm
       return t.kind === 'door' && !t.open;
     };
     // too far to go through a door: take the door-free route instead (none means stay put)
-    if (unit.role !== 'rusher' && path.length > CONFIG.huntRadius && path.some(closed)) return stepToward(s, unit, goal, false);
+    if (unit.role !== 'rusher' && unit.role !== 'broodwarden' && path.length > CONFIG.huntRadius && path.some(closed)) return stepToward(s, unit, goal, false);
     if (closed(next)) {
       return unit.ap >= CONFIG.doorCost ? { type: 'OpenDoor', unitId: unit.id, at: { ...next } } : null;
     }
@@ -61,8 +62,23 @@ export function flankGoal(s: GameState, unit: Unit, target: Pos): Pos | null {
   return best;
 }
 
+/** The Broodwarden: claw a soldier beside it, else run at the nearest one it knows of. */
+function clawMoves(s: GameState, unit: Unit): Command[] {
+  const seen = s.units
+    .filter((u) => u.side === 'player' && u.alive && visibleToSide(s, 'enemy', u.pos))
+    .sort((a, b) => distance(unit.pos, a.pos) - distance(unit.pos, b.pos));
+  const beside = s.units.find((u) => u.side === 'player' && u.alive && chebyshev(unit.pos, u.pos) === 1);
+  // beside a soldier but out of claws' AP it stays put
+  if (beside) return [{ type: 'Stab', unitId: unit.id, targetId: beside.id }];
+  const goal = seen[0]?.pos ?? s.enemyMemory;
+  const step = goal && unit.ap >= CONFIG.doorCost && !posEq(unit.pos, goal) ? stepToward(s, unit, goal, true) : null;
+  return step ? [step] : [];
+}
+
 function candidates(s: GameState, unit: Unit): Command[] {
   const out: Command[] = [];
+  if (isSpawner(unit)) return out; // a portal or an egg only waits
+  if (unit.role === 'broodwarden') return clawMoves(s, unit);
   if (unit.ammo < 1 && unit.clips > 0) out.push({ type: 'Reload', unitId: unit.id });
   const targets = s.units.filter(
     (u) => u.side === 'player' && u.alive && visibleToSide(s, 'enemy', u.pos),
