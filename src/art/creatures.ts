@@ -2,8 +2,8 @@ import { CREATURE_ART } from './creatures.generated';
 import type { Figure, FigureView, Pose } from './figure';
 import type { EnemyRole } from '../core/types';
 
-// The hybrid creatures and what they come from: original art drawn by scripts/build-creatures.mjs.
-const CHARS = '0123456789abcdefghijklmnopqrstuvwxyz';
+// The hybrid creatures and what they come from: original art built by scripts/build-creatures.mjs.
+const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const REMAINS = {
   palette: ['#14120f', '#3c5a1e', '#6fbf3a'],
   rows: [
@@ -20,12 +20,12 @@ const REMAINS = {
 
 const made = new Map<string, Figure>();
 
-/** A figure 16 wide from palette rows; its name keys the atlas cache. */
+/** A figure from palette rows, as wide as they are; its name keys the atlas cache. */
 function figure(name: string, art: { palette: string[]; rows: string[] }): Figure {
   let f = made.get(name);
   if (!f) {
     const pixels = art.rows.flatMap((row) => [...row].map((c) => (c === '.' ? null : art.palette[CHARS.indexOf(c)])));
-    made.set(name, (f = { name: `creature_${name}`, width: 16, height: art.rows.length, pixels }));
+    made.set(name, (f = { name: `creature_${name}`, width: art.rows[0].length, height: art.rows.length, pixels }));
   }
   return f;
 }
