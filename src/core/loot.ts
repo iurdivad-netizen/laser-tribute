@@ -1,5 +1,8 @@
 import { STASH_KEYS, emptyStash, type Stash } from './stash';
-import type { GameState } from './types';
+import type { GameState, Unit } from './types';
+
+/** The hybrids and what they come from carry nothing the squad can use. */
+const isCreature = (u: Unit): boolean => ['portal', 'egg', 'riftstalker', 'broodwarden'].includes(u.role ?? '');
 
 /** The most weapons and the most spare clips the squad stash keeps. */
 export const STASH_CAP = { weapons: 4, clips: 4, gadgets: 4 } as const;
@@ -14,7 +17,7 @@ export function addStash(a: Stash, b: Stash): Stash {
 export function lootFrom(finished: GameState): Stash {
   const loot: Stash = emptyStash();
   for (const u of finished.units) {
-    if (u.side !== 'enemy' || u.alive) continue;
+    if (u.side !== 'enemy' || u.alive || isCreature(u)) continue;
     loot[u.weapon] += 1;
     loot.clip += u.clips;
   }

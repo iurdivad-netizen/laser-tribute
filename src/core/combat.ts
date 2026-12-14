@@ -1,4 +1,4 @@
-import { ATTACHMENTS, CONFIG, CRIT, GADGETS, ROLES, WEAPONS } from './config';
+import { ATTACHMENTS, CONFIG, CREATURES, CRIT, GADGETS, ROLES, WEAPONS } from './config';
 import { NEIGHBORS_4, distance, inBounds, tileAt } from './geometry';
 import { nextCrit, nextRandom } from './rng';
 import type { GameEvent, GameState, Pos, ShotMode, Unit } from './types';
@@ -35,7 +35,8 @@ export function hitChance(s: GameState, shooter: Unit, target: Unit, mode: ShotM
   const rangeFactor = Math.max(0, 1 - (w.falloff ?? 0.5) * (d / w.range));
   const close = w.closePenalty && d <= w.closePenalty.within ? w.closePenalty.multiplier : 1;
   const cover = isCovered(s, shooter.pos, target.pos) ? CONFIG.coverMultiplier : 1;
-  return base * rangeFactor * close * cover;
+  const cloak = target.role === 'riftstalker' && d > CREATURES.riftstalker.cloakRange ? CREATURES.riftstalker.cloak : 1;
+  return base * rangeFactor * close * cover * cloak;
 }
 
 function missImpact(s: GameState, target: Pos): Pos {

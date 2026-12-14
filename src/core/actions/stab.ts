@@ -1,4 +1,4 @@
-import { CONFIG, NOT_ENOUGH_AP } from '../config';
+import { CONFIG, CREATURES, NOT_ENOUGH_AP } from '../config';
 import { damageTaken } from '../combat';
 import { chebyshev } from '../geometry';
 import { nextRandom } from '../rng';
@@ -19,11 +19,12 @@ export function handleStab(
   if (!target || !target.alive) return 'No such target';
   if (target.side === unit.side) return 'Cannot stab your own side';
   if (chebyshev(unit.pos, target.pos) !== 1) return 'Stab needs an adjacent enemy';
-  if (unit.ap < CONFIG.knife.apCost) return NOT_ENOUGH_AP;
+  const blade = unit.role === 'broodwarden' ? CREATURES.broodwarden.claw : CONFIG.knife;
+  if (unit.ap < blade.apCost) return NOT_ENOUGH_AP;
 
-  unit.ap -= CONFIG.knife.apCost;
+  unit.ap -= blade.apCost;
   const hit = nextRandom(s) < stabChance(unit);
-  const damage = hit ? damageTaken(target, CONFIG.knife.damage) : 0;
+  const damage = hit ? damageTaken(target, blade.damage) : 0;
   if (hit) target.hp = Math.max(0, target.hp - damage);
   events.push({
     type: 'stab',

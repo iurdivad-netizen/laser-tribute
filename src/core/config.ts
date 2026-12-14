@@ -24,6 +24,23 @@ export const CONFIG = {
   maxClips: 4,
 } as const;
 
+/**
+ * The elite hybrids, one per mission from `from` on: a portal (odd levels) or an egg (even) appears near the squad at the
+ * start of the enemy turn `turn`, can be destroyed for one player turn, then becomes its creature.
+ */
+export const CREATURES = {
+  from: 7,
+  turn: 2,
+  /** How near the closest soldier the portal or egg appears, in tiles. */
+  near: 5,
+  far: 9,
+  hp: { portal: 60, egg: 40 },
+  /** Cloaked: shots from farther than `cloakRange` tiles have their chance multiplied by `cloak`. */
+  riftstalker: { hp: 120, ap: 60, accuracy: 0.15, weapon: 'rifle', cloakRange: 3, cloak: 0.6 },
+  /** Claws instead of a gun; `acid` damages every soldier next to it when it dies. */
+  broodwarden: { hp: 150, ap: 64, claw: { damage: 35, apCost: 30 }, acid: 15 },
+} as const;
+
 export const GADGET_IDS: readonly GadgetId[] = ['medkit', 'armour', 'scanner'];
 
 export const GADGETS = {

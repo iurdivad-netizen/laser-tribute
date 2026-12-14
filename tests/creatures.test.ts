@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { creatureFigure } from '../src/art/creatures';
+import { applyCommand } from '../src/core/apply';
+import { runEnemyTurn } from '../src/core/ai';
+import { CREATURES } from '../src/core/config';
+import { hitChance } from '../src/core/combat';
+import { lootFrom } from '../src/core/loot';
+import { createMission, MISSIONS } from '../src/core/missions';
+import type { GameState, SpawnerRole, Unit } from '../src/core/types';
+import { corridorRows, makeState } from './helpers';
+
+const start = (role: SpawnerRole): GameState => {
+  const s = makeState(corridorRows('P...........E'));
+  s.ambush = { role, turn: 1 };
+  return s;
+};
+const endBoth = (s: GameState): GameState => {
+  const r = applyCommand(s, { type: 'EndTurn' });
+  if (!r.ok) throw new Error(r.reason);
+  return runEnemyTurn(r.state).state;
+};
+const spawn = (s: GameState): Unit => s.units.find((u) => u.id === 'h1')!;
+
+describe('hybrid creatures', () => {
+  it.each([['portal', 'riftstalker'], ['egg', 'broodwarden']] as const)('a %s waits one player turn, then is a %s', (from, to) => {
+    let s = endBoth(start(from));
+    expect(spawn(s)).toMatchObject({ role: from, alive: true, hp: CREATURES.hp[from] });
+    expect(s.ambush).toBeUndefined();
+    s = endBoth(s);
+    expect(spawn(s).role).toBe(to);
+    expect(spawn(s).maxHp).toBe(CREATURES[to].hp);
+  });
+
+  it('never hatches from a destroyed egg', () => {
+    let s = endBoth(start('egg'));
+    spawn(s).alive = false;
+    s = endBoth(s);
+    expect(spawn(s).role).toBe('egg');
+    expect(lootFrom(s)).toEqual(lootFrom({ ...s, units: s.units.filter((u) => u.id !== 'h1') }));
+  });
+
+  it('cloaks the Riftstalker from far shots', () => {
+    const s = start('portal');
+    const [p, e] = s.units;
+    const plain = hitChance(s, p, e, 'aimed');
+    expect(hitChance(s, p, { ...e, role: 'riftstalker' }, 'aimed')).toBeCloseTo(plain * CREATURES.riftstalker.cloak);
+  });
+
+  it('sprays acid beside a dying Broodwarden', () => {
+    const s = makeState(corridorRows('PE'));
+    const [p, e] = s.units;
+    Object.assign(e, { role: 'broodwarden', hp: 1 });
+    p.accuracy = 1;
+    let r = applyCommand(s, { type: 'Stab', unitId: p.id, targetId: e.id });
+    for (let seed = 1; r.ok && r.state.units[1].alive; seed++) r = applyCommand({ ...s, rngState: seed }, { type: 'Stab', unitId: p.id, targetId: e.id });
+    expect(r.ok && r.state.units[0].hp).toBe(p.hp - CREATURES.broodwarden.acid);
+  });
+
+  it('are set up from mission 7 of the campaign, portal and egg by turns', () => {
+    const at = (level: number) => createMission(MISSIONS[0], 1, undefined, undefined, 999, undefined, level).ambush?.role;
+    expect([6, 7, 8].map(at)).toEqual([undefined, 'portal', 'egg']);
+  });
+
+  it('draws all four at figure size', () => {
+    for (const role of ['riftstalker', 'broodwarden', 'portal', 'egg'] as const) {
+      const f = creatureFigure(role)!;
+      expect(f.pixels).toHaveLength(16 * 32);
+      expect(f.pixels.every((p) => p === null || /^#[0-9a-f]{6}$/.test(p)), role).toBe(true);
+    }
+  });
+});

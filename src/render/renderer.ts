@@ -34,7 +34,7 @@ const COLORS = {
 };
 
 /** The pip over an enemy that has a role: an officer is gold, a sniper cyan, a rusher orange, a flanker purple. */
-const ROLE_COLORS = { officer: '#ffd24d', sniper: '#4dd2ff', rusher: '#ff8a2e', flanker: '#c46bff' } as const;
+const ROLE_COLORS = { officer: '#ffd24d', sniper: '#4dd2ff', rusher: '#ff8a2e', flanker: '#c46bff', riftstalker: '#3aa6a0', broodwarden: '#c97d1e', portal: '#9a4dff', egg: '#d99a2b' } as const;
 
 /** How strongly a soldier in smoke is drawn again over it. */
 const SMOKE_GHOST = 0.45;

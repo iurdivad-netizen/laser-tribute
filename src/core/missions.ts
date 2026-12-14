@@ -1,7 +1,8 @@
 import type { RosterSoldier } from './campaign';
 import { TUTORIAL_LEVEL } from './config';
 import type { GearArg } from './gear';
-import { assignEnemyRoles, assignEnemyWeapons } from './enemyArms';
+import { assignEnemyRoles, assignEnemyWeapons, roleSwitch } from './enemyArms';
+import { CREATURES } from './config';
 import { themeOfMap } from './themes';
 import { LOADOUT, applyLoadout, type Loadout } from './loadout';
 import type { Stash } from './stash';
@@ -153,6 +154,7 @@ export function createMission(
   if (enemyLevel > TUTORIAL_LEVEL) {
     assignEnemyWeapons(s, enemyLevel);
     assignEnemyRoles(s, enemyLevel);
+    if (roleSwitch.enabled && enemyLevel >= CREATURES.from) s.ambush = { role: enemyLevel % 2 ? 'portal' : 'egg', turn: CREATURES.turn };
   }
   if (loadout) s = applyLoadout(s, loadout, budget, stash, level);
   if (roster) {
