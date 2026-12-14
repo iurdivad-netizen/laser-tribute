@@ -76,6 +76,25 @@ describe('hybrid creatures', () => {
     expect(r.ok).toBe(true);
   });
 
+  it.each([['broodwarden', 'egg'], ['riftstalker', 'portal']] as const)('a %s kill leaves a %s, up to the limit', (role, left) => {
+    const s = makeState(corridorRows('P.....EE'));
+    Object.assign(s.units[2], { role, weapon: 'rifle', facing: 6, ap: 60, maxAp: 60, accuracy: 1 });
+    s.units[1].hp = 1;
+    s.turn = 'enemy';
+    const cmd = role === 'broodwarden' ? 'Stab' : 'SnapShot';
+    const kill = (from: GameState, seed: number) =>
+      applyCommand({ ...from, rngState: seed }, { type: cmd, unitId: from.units[2].id, targetId: from.units[1].id });
+    let r = kill(s, 0);
+    for (let seed = 1; r.ok && r.state.units[1].alive; seed++) r = kill(s, seed);
+    expect(r.ok && r.state.units.at(-1)).toMatchObject({ role: left, alive: true, pos: s.units[1].pos });
+
+    const full = structuredClone(s);
+    for (let i = 1; i <= CREATURES.most; i++) full.units.push({ ...full.units[2], id: `h${i}`, alive: false });
+    let q = kill(full, 0);
+    for (let seed = 1; q.ok && q.state.units[1].alive; seed++) q = kill(full, seed);
+    expect(q.ok && q.state.units).toHaveLength(full.units.length);
+  });
+
   it('are set up from mission 7 of the campaign, portal and egg by turns', () => {
     const at = (level: number) => createMission(MISSIONS[0], 1, undefined, undefined, 999, undefined, level).ambush?.role;
     expect([6, 7, 8].map(at)).toEqual([undefined, 'portal', 'egg']);
