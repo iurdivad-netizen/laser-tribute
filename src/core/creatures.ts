@@ -2,7 +2,7 @@ import { hostile } from './factions';
 import { CONFIG, CREATURES, WEAPONS } from './config';
 import { damageTaken } from './combat';
 import { chebyshev, unitAt } from './geometry';
-import type { GameEvent, GameState, Pos, Unit } from './types';
+import type { GameEvent, GameState, Pos, SpawnerRole, Unit } from './types';
 import { visibleGrid } from './vision';
 
 export const isSpawner = (u: Unit): boolean => u.role === 'portal' || u.role === 'egg';
@@ -44,12 +44,28 @@ export function creatureTurn(s: GameState): void {
   const pos = appearAt(s);
   if (!pos) return; // nowhere in view: next turn
   delete s.ambush;
-  const hp = CREATURES.hp[due.role];
+  addSpawner(s, due.role, pos);
+}
+
+function addSpawner(s: GameState, role: SpawnerRole, pos: Pos): void {
+  const n = s.units.filter((u) => u.id.startsWith('h')).length;
+  if (n >= CREATURES.most) return;
+  const hp = CREATURES.hp[role];
   s.units.push({
-    id: 'h1', name: due.role === 'portal' ? 'Portal' : 'Egg', side: 'enemy', role: due.role, pos, facing: 4,
+    id: `h${n + 1}`, name: role === 'portal' ? 'Portal' : 'Egg', side: 'enemy', role, pos: { ...pos }, facing: 4,
     hp, maxHp: hp, ap: 0, maxAp: 0, weapon: 'pistol', ammo: 0, clips: 0, grenades: 0, throwable: 'frag', apPenalty: 0,
     alive: true, alert: false, accuracy: 0, rank: '', kills: 0, gadget: null, attachment: null, patrol: [], patrolIndex: 0,
   });
+}
+
+/** Whoever `killer` kills, of either side, leaves an egg (Broodwarden) or a portal (Riftstalker) where they fell. */
+export function breed(s: GameState, events: GameEvent[], killer: Unit): void {
+  const role = killer.role === 'broodwarden' ? 'egg' : killer.role === 'riftstalker' ? 'portal' : null;
+  if (!role) return;
+  for (const e of events) {
+    const dead = e.type === 'died' ? s.units.find((u) => u.id === e.unitId) : undefined;
+    if (e.type === 'died' && dead && hostile(killer, dead) && !isSpawner(dead)) addSpawner(s, role, e.at);
+  }
 }
 
 /** A dying Broodwarden sprays acid on every soldier next to it, of either side. */
@@ -65,6 +81,7 @@ export function acidBurst(s: GameState, events: GameEvent[]): void {
       if (u.hp <= 0) {
         u.alive = false;
         events.push({ type: 'died', unitId: u.id, at: { ...u.pos } });
+        if (!isSpawner(u)) addSpawner(s, 'egg', u.pos);
       }
     }
   }

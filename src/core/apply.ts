@@ -11,7 +11,7 @@ import { handleStab } from './actions/stab';
 import { handleThrow } from './actions/throw';
 import type { Command, GameEvent, GameState, Result, Unit } from './types';
 import { updateEnemyMemory, updateExplored } from './vision';
-import { acidBurst } from './creatures';
+import { acidBurst, breed } from './creatures';
 
 type UnitCommand = Exclude<Command, { type: 'EndTurn' }>;
 
@@ -44,6 +44,7 @@ export function applyCommand(state: GameState, cmd: Command): Result {
     error = dispatch(s, cmd, unit, events);
     // Spending AP on anything but going on alert ends the soldier's own alert.
     if (!error && cmd.type !== 'Alert') unit.alert = false;
+    if (!error) breed(s, events, unit);
   }
 
   if (error) return fail(error);
