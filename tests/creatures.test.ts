@@ -123,11 +123,23 @@ describe('hybrid creatures', () => {
     expect([1, 2, 3, 10].map(at)).toEqual([undefined, 'egg', 'portal', 'egg']);
   });
 
-  it('draws all four at figure size', () => {
+  it('draws all four at figure size, the hybrids in every view and pose', () => {
     for (const role of ['riftstalker', 'broodwarden', 'portal', 'egg'] as const) {
-      const f = creatureFigure(role)!;
-      expect(f.pixels).toHaveLength(16 * 32);
-      expect(f.pixels.every((p) => p === null || /^#[0-9a-f]{6}$/.test(p)), role).toBe(true);
+      for (const view of ['n', 'ne', 'e', 'se', 's'] as const) {
+        for (const pose of ['stand', 'step0', 'step1', 'fire', 'throw'] as const) {
+          const f = creatureFigure(role, view, pose)!;
+          expect(f.pixels).toHaveLength(16 * 32);
+          expect(f.pixels.every((p) => p === null || /^#[0-9a-f]{6}$/.test(p)), f.name).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('turns and walks', () => {
+    for (const role of ['riftstalker', 'broodwarden'] as const) {
+      const look = (view: 'n' | 'e' | 's', pose: 'stand' | 'step0' | 'step1') => creatureFigure(role, view, pose)!.pixels.join();
+      expect(new Set([look('n', 'stand'), look('e', 'stand'), look('s', 'stand')]).size).toBe(3);
+      expect(new Set([look('s', 'stand'), look('s', 'step0'), look('s', 'step1')]).size).toBe(3);
     }
   });
 });

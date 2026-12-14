@@ -240,9 +240,9 @@ export function figureSide(side: Side, role?: EnemyRole, name?: string): FigureS
 export function unitFigure(
   side: Side, facing: Facing, weapon: WeaponId, role?: EnemyRole, name?: string, pose: Pose = 'stand',
 ): { figure: Figure; flip: boolean } {
-  const own = creatureFigure(role);
-  if (own) return { figure: own, flip: false };
   const flip = facing > 4;
   const base = flip ? 8 - facing : facing;
+  const own = creatureFigure(role, FACING_VIEW[base], pose);
+  if (own) return { figure: own, flip };
   return { figure: armedFigure(figureSide(side, role, name), FACING_VIEW[base], weapon, pose), flip };
 }
