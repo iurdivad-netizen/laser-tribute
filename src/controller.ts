@@ -1,3 +1,4 @@
+import { creatureRemark, type Remarked } from './core/creaturetalk';
 import { soundsFor } from './audio/mapping';
 import type { SoundPlayer } from './audio/sound';
 import { aiNextStep } from './core/ai';
@@ -59,6 +60,10 @@ export class Controller {
 
   /** Shots and damage of this mission, for the talk afterwards. */
   tally: Tally = {};
+
+  /** What the squad has already said about the creatures, and what the last command drew from it. */
+  private remarked: Remarked = new Set();
+  private remark: string | null = null;
 
   private say(text: string, ms = 2000): void {
     this.ui.message = text;
@@ -132,6 +137,10 @@ export class Controller {
       });
     }
     for (const ev of r.events) this.onEvent(ev);
+    // the arrival and the mission's end keep their own message; the creature gets remarked on with the next command
+    const quiet = r.events.some((ev) => ev.type === 'arrived' || ev.type === 'gameOver');
+    this.remark = quiet ? null : creatureRemark(r.state, r.events, this.remarked);
+    if (this.remark) this.say(this.remark, 3500);
     if (!this.selected()) this.selectFirstAlive();
     this.updatePreview();
     return true;
@@ -327,7 +336,7 @@ export class Controller {
       }
       if ([...this.enemiesInView()].some((id) => !seenBefore.has(id))) {
         this.ui.busy = false;
-        this.say('Enemy spotted');
+        if (!this.remark) this.say('Enemy spotted');
         return;
       }
       setTimeout(() => step(i + 1), STEP_MS);
