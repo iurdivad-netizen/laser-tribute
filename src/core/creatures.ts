@@ -1,3 +1,4 @@
+import { hostile } from './factions';
 import { CONFIG, CREATURES, WEAPONS } from './config';
 import { damageTaken } from './combat';
 import { chebyshev, unitAt } from './geometry';
@@ -33,9 +34,6 @@ function hatch(s: GameState, u: Unit): void {
     u.clips = CONFIG.maxClips;
     u.accuracy = CREATURES.riftstalker.accuracy;
   }
-  // it knows where the nearest soldier is, so it comes even from out of sight
-  const near = soldiers(s).sort((a, b) => chebyshev(a.pos, u.pos) - chebyshev(b.pos, u.pos))[0];
-  if (near) s.enemyMemory = { ...near.pos };
 }
 
 /** Run as the enemy turn starts: portals and eggs that lasted the player's turn open, then a due one appears. */
@@ -54,12 +52,13 @@ export function creatureTurn(s: GameState): void {
   });
 }
 
-/** A dying Broodwarden sprays acid on every soldier next to it. */
+/** A dying Broodwarden sprays acid on every soldier next to it, of either side. */
 export function acidBurst(s: GameState, events: GameEvent[]): void {
   for (const e of events.slice()) {
-    if (e.type !== 'died' || s.units.find((u) => u.id === e.unitId)?.role !== 'broodwarden') continue;
-    for (const u of soldiers(s)) {
-      if (chebyshev(u.pos, e.at) !== 1) continue;
+    const dead = e.type === 'died' ? s.units.find((u) => u.id === e.unitId) : undefined;
+    if (e.type !== 'died' || dead?.role !== 'broodwarden') continue;
+    for (const u of s.units) {
+      if (!u.alive || !hostile(dead, u) || chebyshev(u.pos, e.at) !== 1) continue;
       const damage = damageTaken(u, CREATURES.broodwarden.acid);
       u.hp = Math.max(0, u.hp - damage);
       events.push({ type: 'burned', unitId: u.id, damage, at: { ...u.pos } });

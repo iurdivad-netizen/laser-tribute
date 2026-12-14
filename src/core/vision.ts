@@ -1,3 +1,4 @@
+import { isAlien } from './factions';
 import { CONFIG, WEAPONS } from './config';
 import {
   FACING_VECTORS, chebyshev, distance, inBounds, isBlocking, posEq, tileAt,
@@ -115,15 +116,15 @@ export function updateExplored(s: GameState): void {
 }
 
 export function updateEnemyMemory(s: GameState): void {
-  const seen = s.units.find(
-    (u) => u.alive && u.side === 'player' && visibleToSide(s, 'enemy', u.pos),
-  );
+  // only the enemy soldiers remember; what a hybrid sees it does not tell them
+  const men = s.units.filter((u) => u.alive && u.side === 'enemy' && !isAlien(u));
+  const seen = s.units.find((u) => u.alive && u.side === 'player' && men.some((m) => canSee(s, m, u.pos)));
   if (seen) {
     s.enemyMemory = { ...seen.pos };
     return;
   }
   const memory = s.enemyMemory;
-  if (memory && s.units.some((u) => u.alive && u.side === 'enemy' && posEq(u.pos, memory))) {
+  if (memory && men.some((u) => posEq(u.pos, memory))) {
     s.enemyMemory = null;
   }
 }

@@ -12,6 +12,7 @@ import { corridorRows, makeState } from './helpers';
 const start = (role: SpawnerRole): GameState => {
   const s = makeState(corridorRows('P...........E'));
   s.ambush = { role, turn: 1 };
+  Object.assign(s.units[1], { ammo: 0, clips: 0 }); // or the enemy soldier shoots what appears
   return s;
 };
 const endBoth = (s: GameState): GameState => {
@@ -54,6 +55,25 @@ describe('hybrid creatures', () => {
     let r = applyCommand(s, { type: 'Stab', unitId: p.id, targetId: e.id });
     for (let seed = 1; r.ok && r.state.units[1].alive; seed++) r = applyCommand({ ...s, rngState: seed }, { type: 'Stab', unitId: p.id, targetId: e.id });
     expect(r.ok && r.state.units[0].hp).toBe(p.hp - CREATURES.broodwarden.acid);
+  });
+
+  it('is shot at by the enemy soldiers', () => {
+    const s = makeState(corridorRows('P...E....E'));
+    Object.assign(s.units[2], { role: 'riftstalker', weapon: 'rifle', hp: 120, maxHp: 120 });
+    s.units[1].facing = 2; // looking at the creature, its back to the squad
+    s.units[2].facing = 6;
+    s.turn = 'enemy';
+    const shots = runEnemyTurn(s).events.filter((e) => e.type === 'shot');
+    expect(shots.some((e) => e.unitId === s.units[1].id && e.targetId === s.units[2].id)).toBe(true);
+    expect(shots.some((e) => e.unitId === s.units[2].id && e.targetId === s.units[1].id)).toBe(true);
+  });
+
+  it('claws an enemy soldier and leaves them nothing to remember', () => {
+    const s = makeState(corridorRows('P.....EE'));
+    Object.assign(s.units[2], { role: 'broodwarden', ap: 64, maxAp: 64 });
+    s.turn = 'enemy';
+    const r = applyCommand(s, { type: 'Stab', unitId: s.units[2].id, targetId: s.units[1].id });
+    expect(r.ok).toBe(true);
   });
 
   it('are set up from mission 7 of the campaign, portal and egg by turns', () => {

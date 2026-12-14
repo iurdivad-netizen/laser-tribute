@@ -1,3 +1,4 @@
+import { hostile } from '../core/factions';
 import { hitChance } from '../core/combat';
 import { THROWABLES, WEAPONS } from '../core/config';
 import { chebyshev, distance, inBounds, posEq, tileAt } from '../core/geometry';
@@ -63,7 +64,7 @@ export function blastVictims(s: GameState, thrower: Unit, at: Pos): { unit: Unit
   return s.units
     .filter((u) => u.alive && chebyshev(u.pos, at) <= t.radius && hasLineOfSight(s, at, u.pos, true))
     .filter((u) => u.side === 'player' || visibleToSide(s, 'player', u.pos))
-    .map((u) => ({ unit: u, friend: u.side === thrower.side }));
+    .map((u) => ({ unit: u, friend: !hostile(thrower, u) }));
 }
 
 /** The chance (0 to 100) that the soldier's next shot in `mode` hits each enemy he could shoot at now. */

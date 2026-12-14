@@ -1,3 +1,4 @@
+import { hostile } from '../core/factions';
 import { CONFIG, GADGETS, THROWABLES, WEAPONS } from '../core/config';
 import { rankShort } from '../core/ranks';
 import { shotLine, shotPreview, weaponLine } from '../core/stats';
@@ -133,7 +134,7 @@ export function drawPanel(
   const u = state.units.find((x) => x.id === ui.selectedId && x.alive);
   // the enemy under the pointer while aiming a shot: the status line then shows the real odds against him
   const foe = u && (ui.mode === 'snap' || ui.mode === 'aimed') && ui.hover
-    ? state.units.find((x) => x.alive && x.side !== u.side && x.pos.x === ui.hover!.x && x.pos.y === ui.hover!.y && canSee(state, u, x.pos))
+    ? state.units.find((x) => x.alive && hostile(u, x) && x.pos.x === ui.hover!.x && x.pos.y === ui.hover!.y && canSee(state, u, x.pos))
     : undefined;
   const aimed = !!ui.pendingTile && !!ui.hover && ui.pendingTile.x === ui.hover.x && ui.pendingTile.y === ui.hover.y;
   const odds = u && foe ? (aimed ? 'TAP AGAIN  ' : '') + shotLine(shotPreview(state, u, foe, ui.mode as 'snap' | 'aimed')) : '';

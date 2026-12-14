@@ -1,3 +1,4 @@
+import { hostile } from '../factions';
 import { THROWABLES, NOT_ENOUGH_AP } from '../config';
 import { damageTaken } from '../combat';
 import { chebyshev, distance, faceToward, inBounds, tileAt } from '../geometry';
@@ -38,7 +39,7 @@ export function handleThrow(s: GameState, cmd: Extract<Command, { type: 'Throw' 
       if (u.hp <= 0) {
         u.alive = false;
         died.push(u);
-        if (u.side !== unit.side) unit.kills += 1;
+        if (hostile(unit, u)) unit.kills += 1;
       }
     }
     if (t.apPenalty !== undefined) {

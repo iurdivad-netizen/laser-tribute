@@ -1,3 +1,4 @@
+import { hostile } from '../factions';
 import { GADGETS, NOT_ENOUGH_AP } from '../config';
 import { chebyshev } from '../geometry';
 import type { Command, GameEvent, GameState, Unit } from '../types';
@@ -15,7 +16,7 @@ export function handleScan(
   unit.ap -= GADGETS.scanner.apCost;
   unit.gadget = null;
   const found = s.units
-    .filter((u) => u.alive && u.side !== unit.side && chebyshev(unit.pos, u.pos) <= GADGETS.scanner.radius)
+    .filter((u) => u.alive && hostile(unit, u) && chebyshev(unit.pos, u.pos) <= GADGETS.scanner.radius)
     .map((u) => ({ ...u.pos }));
   s.scanned = found;
   events.push({ type: 'scanned', unitId: unit.id, found: found.map((p) => ({ ...p })) });

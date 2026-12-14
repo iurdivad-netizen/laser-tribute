@@ -1,3 +1,4 @@
+import { hostile } from '../factions';
 import { CONFIG, CREATURES, NOT_ENOUGH_AP } from '../config';
 import { damageTaken } from '../combat';
 import { chebyshev } from '../geometry';
@@ -17,7 +18,7 @@ export function handleStab(
 ): string | null {
   const target = s.units.find((u) => u.id === cmd.targetId);
   if (!target || !target.alive) return 'No such target';
-  if (target.side === unit.side) return 'Cannot stab your own side';
+  if (!hostile(unit, target)) return 'Cannot stab your own side';
   if (chebyshev(unit.pos, target.pos) !== 1) return 'Stab needs an adjacent enemy';
   const blade = unit.role === 'broodwarden' ? CREATURES.broodwarden.claw : CONFIG.knife;
   if (unit.ap < blade.apCost) return NOT_ENOUGH_AP;

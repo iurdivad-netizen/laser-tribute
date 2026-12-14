@@ -1,3 +1,4 @@
+import { hostile } from '../factions';
 import { NOT_ENOUGH_AP, WEAPONS } from '../config';
 import { fireBurst } from '../combat';
 import { distance } from '../geometry';
@@ -13,7 +14,7 @@ export function handleShot(
   const mode: ShotMode = cmd.type === 'SnapShot' ? 'snap' : 'aimed';
   const target = s.units.find((u) => u.id === cmd.targetId);
   if (!target || !target.alive) return 'No such target';
-  if (target.side === unit.side) return 'Cannot shoot your own side';
+  if (!hostile(unit, target)) return 'Cannot shoot your own side';
   if (unit.ammo < 1) return 'Out of ammo';
   const w = WEAPONS[unit.weapon];
   const cost = mode === 'snap' ? w.snapAp : w.aimedAp;
