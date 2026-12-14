@@ -26,11 +26,11 @@ export const CONFIG = {
 
 /**
  * The elite hybrids, one per mission from `from` on: a portal (odd levels) or an egg (even) appears near the squad at the
- * start of the enemy turn `turn`, can be destroyed for one player turn, then becomes its creature.
+ * end of the player's turn `turn`, can be destroyed for one player turn, then becomes its creature.
  */
 export const CREATURES = {
   from: 7,
-  turn: 2,
+  turn: 1,
   /** The most hybrids one mission can have: the first, and those that come from the ones they kill. */
   most: 3,
   /** How near the closest soldier the portal or egg appears, in tiles. */

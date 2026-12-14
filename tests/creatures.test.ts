@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { soundsFor } from '../src/audio/mapping';
+import { Effects } from '../src/render/effects';
 import { creatureFigure } from '../src/art/creatures';
 import { applyCommand } from '../src/core/apply';
 import { runEnemyTurn } from '../src/core/ai';
@@ -30,6 +32,18 @@ describe('hybrid creatures', () => {
     s = endBoth(s);
     expect(spawn(s).role).toBe(to);
     expect(spawn(s).maxHp).toBe(CREATURES[to].hp);
+  });
+
+  it('announces the first arrival only, with a shake and its own sound', () => {
+    const first = applyCommand(start('portal'), { type: 'EndTurn' });
+    if (!first.ok) throw new Error(first.reason);
+    const arrived = first.events.filter((e) => e.type === 'arrived');
+    expect(arrived).toHaveLength(1);
+    expect(soundsFor(arrived[0], first.state, false)).toEqual([{ name: 'arrival', volume: 1 }]);
+    const effects = new Effects();
+    effects.add(arrived, 1000);
+    expect(effects.shakeOffset(1010)).not.toEqual({ x: 0, y: 0 });
+    expect(endBoth(runEnemyTurn(first.state).state).units.filter((u) => u.id.startsWith('h'))).toHaveLength(1);
   });
 
   it('never hatches from a destroyed egg', () => {

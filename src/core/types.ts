@@ -173,6 +173,8 @@ export type GameEvent =
   | { type: 'healed'; unitId: string; targetId: string; amount: number; at: Pos }
   | { type: 'scanned'; unitId: string; found: Pos[] }
   | { type: 'turnEnded'; side: Side }
+  /** The mission's first portal or egg has appeared. */
+  | { type: 'arrived'; at: Pos }
   | { type: 'gameOver'; winner: Side };
 
 export type Result =

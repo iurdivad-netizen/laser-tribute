@@ -17,7 +17,7 @@ export function handleEndTurn(s: GameState, events: GameEvent[]): string | null 
       u.alert = false;
     }
   }
-  if (next === 'enemy') creatureTurn(s);
+  if (next === 'enemy') creatureTurn(s, events);
   // fire burns whoever stands in it at the start of their own side's turn, then the player turn ticks every hazard down
   for (const u of s.units) {
     if (!u.alive || u.side !== next) continue;
