@@ -79,22 +79,126 @@ function frame(name, view) {
   return out;
 }
 
-/** Walking lifts one half (or, seen from the side, strides the feet); attacking lunges the body over the legs. */
+// Walk and attack frames are made from the standing one: each pixel is told how far to move.
+
+/** Each pixel looks `by(x, y)` back for its colour, so a move never tears the shape apart. */
+function warp(src, by) {
+  return src.map((row, y) => row.map((_, x) => {
+    const [dx, dy] = by(x, y);
+    return src[y - Math.round(dy)]?.[x - Math.round(dx)] ?? null;
+  }));
+}
+
+/** 0 up to `from`, 1 from `to` on, sliding between: moves fade in across a joint. */
+const fade = (v, from, to) => Math.max(0, Math.min(1, (v - from) / (to - from)));
+
+/** Draws `over` on top of `under`. */
+const layer = (under, over) => under.map((row, y) => row.map((p, x) => over[y][x] ?? p));
+/** Only the pixels `keep` picks. */
+const only = (g, keep) => g.map((row, y) => row.map((p, x) => (keep(x, y) ? p : null)));
+const darker = (g) => g.map((row) => row.map((p) => p && '#' + [1, 3, 5].map((i) => Math.round(parseInt(p.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, '0')).join('')));
+function put(g, colour, ...at) {
+  for (const [x, y] of at) if (g[y]?.[x] !== undefined) g[y][x] = colour;
+  return g;
+}
+
+/** The caster's flash: a white core in a violet star. */
+function flash(g, x, y) {
+  put(g, '#8e00f2', [x - 2, y], [x + 2, y], [x, y - 2], [x, y + 2], [x - 1, y - 1], [x + 1, y + 1], [x + 1, y - 1], [x - 1, y + 1]);
+  put(g, '#be58f4', [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
+  return put(g, '#f8f7f4', [x, y]);
+}
+
+const STALKER = {
+  // front and back: a knee comes up and the arm on the other side swings
+  face(src, pose) {
+    if (pose === 'fire') {
+      const raised = warp(src, (x, y) => (x >= 14 && y >= 13 && y <= 23 ? [0, -4] : [0, 0]));
+      return flash(raised, 14, 6);
+    }
+    const left = pose === 'step0';
+    return warp(src, (x, y) => {
+      const mine = (x < 9) === left;
+      if (y >= 23) return [mine ? (left ? -1 : 1) : 0, mine ? -2 : 0];
+      if ((x < 4 || x > 14) && y >= 14) return [0, mine ? 1 : -1];
+      return [0, 1];
+    });
+  },
+  // side: the one leg of the sheet becomes two, the far one darker, striding apart from the hip
+  side(src, pose) {
+    const HIP = 21;
+    const body = only(src, (x, y) => y <= HIP);
+    const leg = only(src, (x, y) => y > HIP);
+    const stride = (g, way, lift) => warp(g, (x, y) => [way * fade(y, HIP, 30) * 5, lift * fade(y, 24, 29) * -1]);
+    if (pose === 'fire') {
+      const g = layer(layer(darker(stride(leg, -1, 0)), stride(leg, 1, 0)), warp(body, () => [1, 0]));
+      // the wrist blade thrust out in front
+      put(g, '#000000', [12, 13], [13, 13], [14, 13], [15, 13], [12, 16], [13, 16], [14, 16], [15, 16], [16, 16], [17, 15], [18, 14]);
+      put(g, '#0d8e75', [11, 14], [12, 14], [11, 15], [12, 15]);
+      put(g, '#d3cdac', [13, 14], [14, 14], [15, 14], [16, 14], [17, 14]);
+      put(g, '#9b997b', [13, 15], [14, 15], [15, 15], [16, 15]);
+      return flash(g, 14, 6);
+    }
+    const way = pose === 'step0' ? 1 : -1;
+    return layer(layer(darker(stride(leg, -way, way < 0 ? 0 : 2)), stride(leg, way, way < 0 ? 2 : 0)), warp(body, () => [0, way < 0 ? 0 : 1]));
+  },
+};
+
+const WARDEN = {
+  // front: the claw limbs step in turn under a bobbing head; to attack they rear up and spread, fangs bared
+  s(src, pose) {
+    if (pose === 'fire') {
+      const g = warp(src, (x, y) => {
+        const out = x < 16 ? -1 : 1;
+        const limb = fade(Math.abs(x - 15.5), 3, 7);
+        return [out * 3 * limb, -1 - 4 * limb * fade(y, 18, 24)];
+      });
+      put(g, '#000000', [13, 22], [14, 21], [15, 21], [16, 21], [17, 21], [18, 22], [13, 25], [14, 26], [15, 26], [16, 26], [17, 26], [18, 25], [12, 23], [12, 24], [19, 23], [19, 24]);
+      put(g, '#48130c', [13, 23], [14, 22], [15, 22], [16, 22], [17, 22], [18, 23], [13, 24], [14, 23], [15, 23], [16, 23], [17, 23], [18, 24], [14, 24], [15, 24], [16, 24], [17, 24], [14, 25], [15, 25], [16, 25], [17, 25]);
+      return put(g, '#f9f1d6', [14, 22], [17, 22], [13, 23], [18, 23], [15, 25], [16, 25], [13, 24], [18, 24]);
+    }
+    const left = pose === 'step0';
+    return warp(src, (x, y) => {
+      const mine = (x < 16) === left;
+      const leg = fade(y, 19, 25);
+      return [mine ? (left ? -2 : 2) * leg : 0, mine ? -3 * leg : 1 - leg];
+    });
+  },
+  // side, facing right: hind leg and claw reach and gather in turn, the tail swings; to attack it rears and lunges
+  e(src, pose) {
+    if (pose === 'fire') {
+      // the front of the body rears and thrusts forward, the claws highest; the hind feet stay planted
+      return warp(src, (x, y) => {
+        const front = fade(x, 6, 24);
+        return [3 * front, -4 * front * (1 - fade(y, 27, 31) * (1 - fade(x, 17, 21)))];
+      });
+    }
+    const way = pose === 'step0' ? 1 : -1;
+    return warp(src, (x, y) => {
+      const leg = fade(y, 19, 26);
+      const side = 1 - 2 * fade(x, 13, 19);
+      const tail = (1 - fade(x, 6, 10)) * (1 - fade(y, 12, 20));
+      return [way * (2.5 * leg * side + 2 * tail), -2 * leg * (way * side > 0 ? 1 : 0) + (way > 0 ? 1 - leg : 0)];
+    });
+  },
+  // back: legs on alternate sides lift and the tail swings; to attack the spine heaves up
+  n(src, pose) {
+    if (pose === 'fire') return warp(src, (x, y) => [(x < 16 ? -2 : 2) * fade(Math.abs(x - 15.5), 3, 8), -4 * (1 - fade(y, 18, 28))]);
+    const way = pose === 'step0' ? 1 : -1;
+    return warp(src, (x, y) => {
+      const limb = fade(Math.abs(x - 15.5), 3, 7) * (1 - fade(y, 23, 26));
+      const mine = (x < 16) === (way > 0);
+      return [way * 3 * fade(y, 22, 29), mine ? -2 * limb : limb];
+    });
+  },
+};
+
+/** One view and pose of a hybrid, as a flat row-major list of colours. */
 function hybrid(name, view, pose) {
   const src = frame(name, view);
-  const w = src[0].length;
-  const side = FRAME[view] === 1;
-  const at = (x, y) => src[y]?.[x] ?? null;
-  const out = src.map((row, y) => row.map((here, x) => {
-    if (pose === 'step0' || pose === 'step1') {
-      const step = pose === 'step0' ? 0 : 1;
-      if (side) return y >= H - 4 ? at(x - (step ? -1 : 1), y) : here;
-      return y >= H - 6 && (x < w / 2) === (step === 0) ? at(x, y + 1) : here;
-    }
-    if (pose === 'fire' && y < H - 6) return side ? at(x - 2, y) : at(x, y + (view === 'n' ? 1 : -1));
-    return here;
-  }));
-  return out.flat();
+  if (pose === 'stand') return src.flat();
+  if (name === 'riftstalker') return (FRAME[view] === 1 ? STALKER.side(src, pose) : STALKER.face(src, pose)).flat();
+  return WARDEN[FRAME[view] === 1 ? 'e' : view](src, pose).flat();
 }
 
 // --- the portal and the egg ---
