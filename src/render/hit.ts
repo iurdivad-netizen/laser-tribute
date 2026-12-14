@@ -1,4 +1,4 @@
-import { FIGURE_H, FIGURE_W, RISE, figureMask, unitFigure } from '../art/figure';
+import { FIGURE_H, RISE, figureMask, overhang, unitFigure } from '../art/figure';
 import { CONFIG } from '../core/config';
 import type { GameState, Unit } from '../core/types';
 import { visibleToSide } from '../core/vision';
@@ -27,11 +27,11 @@ export function unitAtScreen(
     .filter((u) => u.alive && accept(u) && (u.side === 'player' || visibleToSide(state, 'player', u.pos)))
     .sort((a, b) => b.pos.y - a.pos.y || a.pos.x - b.pos.x);
   for (const u of front) {
-    const lx = Math.floor(wx - u.pos.x * T);
-    const ly = Math.floor(wy - (u.pos.y * T - RISE));
-    if (lx < 0 || ly < 0 || lx >= FIGURE_W || ly >= FIGURE_H) continue;
     const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name);
-    if (figureMask(figure, flip)[ly * FIGURE_W + lx] === 1) return u;
+    const lx = Math.floor(wx - u.pos.x * T + overhang(figure));
+    const ly = Math.floor(wy - (u.pos.y * T - RISE));
+    if (lx < 0 || ly < 0 || lx >= figure.width || ly >= FIGURE_H) continue;
+    if (figureMask(figure, flip)[ly * figure.width + lx] === 1) return u;
   }
   return null;
 }

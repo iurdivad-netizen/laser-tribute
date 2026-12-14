@@ -7,6 +7,8 @@ export const FIGURE_W = FIGURE_WIDTH;
 export const FIGURE_H = FIGURE_HEIGHT;
 /** How many pixel rows of a figure stand above the tile its feet are on. */
 export const RISE = FIGURE_H - 16;
+/** How far a figure wider than a soldier sticks out past its tile on the left; it stands centred. */
+export const overhang = (f: { width: number }): number => (f.width - FIGURE_W) >> 1;
 
 export type FigureView = 'n' | 'ne' | 'e' | 'se' | 's';
 export type OriginalFigure = Lowercase<(typeof ORIGINALS)[number]>;

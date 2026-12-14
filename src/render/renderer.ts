@@ -1,7 +1,7 @@
 import { drawFireFx, fireFxFrame, fireFxReady } from './firefx';
 import type { SpriteName } from '../art/sprites';
 import { Atlas } from '../art/atlas';
-import { RISE, unitFigure, type Figure } from '../art/figure';
+import { RISE, unitFigure, type Figure, overhang } from '../art/figure';
 import { ARMOUR_PIP, pipPositions, rankPips } from '../art/sprite';
 import { corpseHalves, corpseLook } from '../art/corpse';
 import { cellHash, decalFor, itemImage, propFor, themeFor, tileImage, wallImage } from '../art/theme';
@@ -230,7 +230,7 @@ export function drawGame(
     const x0 = Math.round(u.pos.x * T + off.x); // the top-left of the tile the feet stand on
     const y0 = Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now));
     const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now));
-    art.drawImage(ctx, figure, x0, y0 - RISE, { flip });
+    art.drawImage(ctx, figure, x0 - overhang(figure), y0 - RISE, { flip });
     const cx = x0 + T / 2;
 
     const alpha = ctx.globalAlpha;
@@ -286,7 +286,7 @@ export function drawGame(
     if (!inFire && !smoke.some((h) => chebyshev(h.pos, u.pos) <= 1)) continue;
     const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now));
     const off = effects.unitOffset(u.id, now);
-    art.drawImage(ctx, figure, Math.round(u.pos.x * T + off.x), Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now)) - RISE, { flip });
+    art.drawImage(ctx, figure, Math.round(u.pos.x * T + off.x) - overhang(figure), Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now)) - RISE, { flip });
   }
   ctx.globalAlpha = 1;
   if (selectedAt) {
