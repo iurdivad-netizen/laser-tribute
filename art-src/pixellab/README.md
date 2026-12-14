@@ -113,4 +113,5 @@ skeleton-v3 at 3 generations per view. Animation groups: officer `33b053f7-e6f7-
 ## Walking legs for the flanker (2026-12-14)
 
 Same template and use, `mode: "template"`, 1 generation per view (5). Animation group
-`01c58027-aefd-45ae-8464-869f1efd0fae`. The sniper still has the code-made step.
+`01c58027-aefd-45ae-8464-869f1efd0fae`. In the south view
+`frame_001` and `frame_003` show one thin leg, so it uses `frame_000` and `frame_002`. The sniper still has the code-made step.
