@@ -37,7 +37,7 @@ function hatch(s: GameState, u: Unit): void {
 }
 
 /** Run as the enemy turn starts: portals and eggs that lasted the player's turn open, then a due one appears. */
-export function creatureTurn(s: GameState): void {
+export function creatureTurn(s: GameState, events: GameEvent[]): void {
   for (const u of s.units) if (u.alive && isSpawner(u)) hatch(s, u);
   const due = s.ambush;
   if (!due || s.turnNumber < due.turn) return;
@@ -45,6 +45,7 @@ export function creatureTurn(s: GameState): void {
   if (!pos) return; // nowhere in view: next turn
   delete s.ambush;
   addSpawner(s, due.role, pos);
+  events.push({ type: 'arrived', at: pos });
 }
 
 function addSpawner(s: GameState, role: SpawnerRole, pos: Pos): void {

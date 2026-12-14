@@ -53,6 +53,7 @@ export const FEEL = {
   stab: { trauma: 0.25, freeze: 40 },
   frag: { trauma: 0.9, freeze: 90 },
   flash: { trauma: 0.3, freeze: 0 },
+  arrival: { trauma: 1, freeze: 120 },
 } as const;
 const TRAUMA_DECAY_PER_S = 1.8;
 const MAX_SHAKE_PX = 8;
@@ -217,6 +218,11 @@ export class Effects {
         const muzzle = { x: from.x + ((to.x - from.x) / reach) * MUZZLE_OUT, y: from.y + ((to.y - from.y) / reach) * MUZZLE_OUT };
         this.fx('muzzle', muzzle, from, to, now);
         this.fx(!e.hit ? 'miss' : e.crit ? 'crit' : 'hit', to, from, to, now + LANDS_MS);
+      } else if (e.type === 'arrived') {
+        // felt even out of sight: the whole view quakes, with a blast where it stands
+        this.impact(FEEL.arrival, rawNow);
+        const floor = { x: e.at.x * T + T / 2, y: e.at.y * T + T / 2 };
+        this.fx('frag', floor, floor, floor, now);
       } else if (e.type === 'stab') {
         if (seen) {
           if (e.hit) this.impact(FEEL.stab, rawNow);

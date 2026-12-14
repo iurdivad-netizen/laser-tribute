@@ -1,7 +1,7 @@
 export const SOUND_NAMES = [
   'pistol', 'rifle', 'hit', 'ricochet', 'stab', 'explosion', 'deathSoldier', 'deathEnemy',
   'reload', 'empty', 'door', 'step', 'pickup', 'alert', 'click', 'error', 'win', 'lose', 'heal', 'scan', 'crit',
-  'smg', 'shotgun', 'sniper', 'throw', 'smokepop', 'flashbang', 'incendiary', 'burn', 'fire', 'helicopter',
+  'smg', 'shotgun', 'sniper', 'throw', 'smokepop', 'flashbang', 'incendiary', 'burn', 'fire', 'helicopter', 'arrival',
 ] as const;
 
 export type SoundName = (typeof SOUND_NAMES)[number];
@@ -29,6 +29,15 @@ const repeat = (n: number, step: number, make: (i: number, at: number) => Segmen
 
 /** All the sound design lives here, so it can be tuned by ear in one place. */
 export const EFFECTS: Record<SoundName, Segment[]> = {
+  // the hybrids' arrival: a deep blast, then a falling laugh
+  arrival: [
+    noise(0, 0.5, 0.9), tone('sawtooth', 90, 28, 0, 0.7, 0.6),
+    tone('sawtooth', 330, 250, 0.55, 0.14, 0.4), tone('square', 165, 125, 0.55, 0.14, 0.2),
+    tone('sawtooth', 300, 225, 0.75, 0.14, 0.4), tone('square', 150, 112, 0.75, 0.14, 0.2),
+    tone('sawtooth', 270, 200, 0.95, 0.14, 0.4), tone('square', 135, 100, 0.95, 0.14, 0.2),
+    tone('sawtooth', 235, 175, 1.15, 0.14, 0.4), tone('square', 117, 87, 1.15, 0.14, 0.2),
+    tone('sawtooth', 200, 90, 1.35, 0.14, 0.4), tone('square', 100, 45, 1.35, 0.14, 0.2),
+  ],
   pistol: [noise(0, 0.08, 0.5), tone('square', 900, 200, 0, 0.09, 0.3)],
   rifle: [noise(0, 0.14, 0.7), tone('sawtooth', 600, 90, 0, 0.16, 0.35)],
   hit: [tone('triangle', 220, 80, 0, 0.09, 0.6)],
@@ -88,6 +97,7 @@ export const EFFECTS: Record<SoundName, Segment[]> = {
 export type Bus = 'sfx' | 'ui';
 export const BUSES: readonly Bus[] = ['sfx', 'ui'];
 export const BUS_OF: Record<SoundName, Bus> = {
+  arrival: 'sfx',
   pistol: 'sfx', rifle: 'sfx', hit: 'sfx', ricochet: 'sfx', stab: 'sfx', explosion: 'sfx', deathSoldier: 'sfx',
   deathEnemy: 'sfx', reload: 'sfx', empty: 'sfx', door: 'sfx', step: 'sfx', crit: 'sfx',
   smg: 'sfx', shotgun: 'sfx', sniper: 'sfx', throw: 'sfx', smokepop: 'sfx', flashbang: 'sfx', incendiary: 'sfx', burn: 'sfx',

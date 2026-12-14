@@ -36,6 +36,8 @@ export function soundsFor(ev: GameEvent, state: GameState, audible: boolean): So
       return ev.from ? [{ ...hit('throw', loud), launch: true }, hit(BLAST[ev.kind], loud)] : [hit(BLAST[ev.kind], loud)];
     case 'burned':
       return audible ? [hit('burn', VOLUME.full)] : [];
+    case 'arrived':
+      return [hit('arrival', VOLUME.full)];
     case 'turnEnded':
       // the crackle of whatever the player knows is still burning, once a round
       return ev.side === 'player' && state.hazards.some((h) => h.kind === 'fire' && state.explored[h.pos.y][h.pos.x]) ? [hit('fire', VOLUME.impact)] : [];

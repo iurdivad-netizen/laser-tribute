@@ -22,6 +22,7 @@ const ENEMY_BATCH_MS = 10;
 function eventPos(ev: GameEvent): Pos | null {
   switch (ev.type) {
     case 'moved': return ev.to;
+    case 'arrived': return ev.at;
     case 'shot': return ev.from;
     case 'stab': return ev.at;
     case 'reloaded':
@@ -143,7 +144,9 @@ export class Controller {
   }
 
   private onEvent(ev: GameEvent): void {
-    if (ev.type === 'gameOver') {
+    if (ev.type === 'arrived') {
+      this.say('SOMETHING HAS ARRIVED', 3000);
+    } else if (ev.type === 'gameOver') {
       this.say(ev.winner === 'player' ? 'MISSION COMPLETE' : 'MISSION FAILED', Infinity);
     } else if (ev.type === 'shot' && ev.hit && ev.crit) {
       const shooterIsPlayer = this.state.units.find((u) => u.id === ev.unitId)?.side === 'player';
@@ -454,6 +457,7 @@ export class Controller {
       case 'shot': return seen(ev.from) || seen(ev.impact);
       case 'stab': return seen(ev.from) || seen(ev.at);
       case 'reloaded': return seen(ev.at);
+      case 'arrived': return seen(ev.at);
       case 'healed': return seen(ev.at);
       case 'died':
       case 'doorChanged':
