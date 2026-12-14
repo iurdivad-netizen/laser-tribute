@@ -415,7 +415,7 @@ export function drawEquipment(
       buttonState(grenadeBlockReason(l, i, 1, view.budget, view.stash, level) === null, hot('plus')));
 
     const cy = y + EQ.clipDy;
-    drawText(ctx, 'Spare clips', labelX, cy + 8, UI.dim);
+    drawText(ctx, view.infoButtons ? 'Clips' : 'Spare clips', labelX, cy + 8, UI.dim);
     drawButton(ctx, { x: EQ.minus.x, y: cy, w: EQ.minus.w, h: EQ.btnH }, '-',
       buttonState(clipBlockReason(l, i, -1, view.budget, view.stash, level) === null, hot('clipMinus')));
     drawText(ctx, `${s.clips}`, 304, cy + 8, UI.text, 'center');

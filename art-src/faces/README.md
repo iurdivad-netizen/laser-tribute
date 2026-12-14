@@ -138,3 +138,8 @@ is faint. Still weak: 28 and 46 look much alike, 06 has a round collar.
 `fac9aca5-a5ff-410d-8c18-6e1441c525b7`) from the old file: a chin-length black bob with a straight fringe, a scar on one
 cheek and a rounder face, same collar and framing. Edge-connected background set to exactly `#141213`. This replaces the
 "28 and 46 look much alike" notes above.
+
+## Face 06 collar (2026-12-14)
+
+06 had a round collar. The high collar of 08 was copied onto it from row 46 down (cloth and outline, not skin), by code.
+No image generator was used.

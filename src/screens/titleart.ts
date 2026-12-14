@@ -44,6 +44,10 @@ export function scenePainting(sceneId: string): TitleArtId {
 /** The fade into those colours: this many steps, each this tall. */
 const STEPS = 4;
 const STEP = 6;
+/** The dimming of the side mirrors: this many strips of this width, up to this much dark. */
+const SIDE_STEPS = 8;
+const SIDE_STEP = 8;
+const SIDE_DARK = 0.85;
 
 /**
  * A painting behind a menu screen, reaching every edge of the window: mirror images continue it to the sides, and above
@@ -68,6 +72,13 @@ export function drawBackdrop(
     ctx.restore();
   }
   ctx.drawImage(image, x, y, w, h);
+  // the mirror images repeat the fortress and the tent, so they sink into the dark in steps
+  for (let i = 0; i < SIDE_STEPS; i++) {
+    ctx.fillStyle = `rgba(8,9,16,${((i + 1) / SIDE_STEPS) * SIDE_DARK})`;
+    const to = i === SIDE_STEPS - 1 ? FAR : SIDE_STEP;
+    ctx.fillRect(x + w + i * SIDE_STEP, y - FAR, to, h + 2 * FAR);
+    ctx.fillRect(x - i * SIDE_STEP - to, y - FAR, to, h + 2 * FAR);
+  }
   const fill = (rgb: string, alpha: number, top: number, height: number): void => {
     ctx.fillStyle = `rgba(${rgb},${alpha})`;
     ctx.fillRect(x - FAR, top, w + 2 * FAR, height);

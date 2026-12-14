@@ -66,6 +66,8 @@ export const LOB_MS = 300;
 const DUST_ALPHA = 0.45;
 /** How long the thrower keeps his arm up. */
 const THROW_MS = 220;
+/** How far below the tile's middle the smoke pop's baked point goes, so its cloud is centred on the tile. */
+const SMOKEPOP_DROP = 20;
 const FLOAT_MS = 700;
 const FLOAT_RISE = 14;
 export const easeOutQuad = (p: number): number => 1 - (1 - p) * (1 - p);
@@ -244,7 +246,9 @@ export class Effects {
           this.fx('flashbang', floor, floor, floor, blow);
           this.list.push({ kind: 'flash', at: e.at, color: '255,255,255', start: blow, dur: 250 });
         } else if (e.kind === 'smoke') {
-          this.fx('smokepop', floor, floor, floor, blow);
+          // the baked point is the flash at the foot of the cloud; lower it so the cloud itself sits on the tile
+          const foot = { x: floor.x, y: floor.y + SMOKEPOP_DROP };
+          this.fx('smokepop', foot, foot, foot, blow);
         } else {
           this.fx(e.kind === 'incendiary' ? 'incendiary' : 'frag', floor, floor, floor, blow);
         }
