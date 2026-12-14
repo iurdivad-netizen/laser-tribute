@@ -1,4 +1,4 @@
-import { bandage, BANDAGES, mixFace, shrinkFace, type Pixels } from '../art/facemix';
+import { bandage, BANDAGES, bandageSmall, mixFace, shrinkFace, type Pixels } from '../art/facemix';
 import { hireFace, originalPick } from '../art/facepick';
 import { HIRES, PORTRAITS } from '../art/portraits';
 
@@ -32,8 +32,9 @@ export function faceImage(name: string, small: boolean, make: Make = canvasMake,
   if (!cache.has(key)) {
     const own = originalPick(name);
     const whole = own ? mixFace(PORTRAITS, own) : HIRES[hireFace(name, HIRES.length)];
-    const face = hurt ? bandage(whole, dressing(name)) : whole;
-    cache.set(key, make(small ? shrinkFace(face) : face));
+    const face = small ? shrinkFace(whole) : whole;
+    const dress = small ? bandageSmall : bandage;
+    cache.set(key, make(hurt ? dress(face, dressing(name)) : face));
   }
   return cache.get(key) ?? null;
 }

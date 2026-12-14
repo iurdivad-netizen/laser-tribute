@@ -48,6 +48,8 @@ const STEP = 6;
 const SIDE_STEPS = 8;
 const SIDE_STEP = 8;
 const SIDE_DARK = 0.85;
+/** The title's right mirror shows a second tower, so that side is solid dark before the tower starts. */
+const TOWER_STEPS = 6;
 
 /**
  * A painting behind a menu screen, reaching every edge of the window: mirror images continue it to the sides, and above
@@ -74,9 +76,12 @@ export function drawBackdrop(
   ctx.drawImage(image, x, y, w, h);
   // the mirror images repeat the fortress and the tent, so they sink into the dark in steps
   for (let i = 0; i < SIDE_STEPS; i++) {
-    ctx.fillStyle = `rgba(8,9,16,${((i + 1) / SIDE_STEPS) * SIDE_DARK})`;
+    const left = ((i + 1) / SIDE_STEPS) * SIDE_DARK;
+    const right = id === 'title_backdrop' ? Math.min(1, (i + 1) / TOWER_STEPS) : left;
     const to = i === SIDE_STEPS - 1 ? FAR : SIDE_STEP;
+    ctx.fillStyle = `rgba(8,9,16,${right})`;
     ctx.fillRect(x + w + i * SIDE_STEP, y - FAR, to, h + 2 * FAR);
+    ctx.fillStyle = `rgba(8,9,16,${left})`;
     ctx.fillRect(x - i * SIDE_STEP - to, y - FAR, to, h + 2 * FAR);
   }
   const fill = (rgb: string, alpha: number, top: number, height: number): void => {

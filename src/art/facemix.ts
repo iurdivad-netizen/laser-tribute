@@ -139,6 +139,24 @@ const BLOOD = [142, 40, 34] as const;
 /** How many ways a face can be dressed: four dressings, each also mirrored. */
 export const BANDAGES = 8;
 
+/**
+ * The dressing of a 16 x 16 face. Shrinking a dressed face averages the cloth away, so the small one gets its own: a
+ * two-row wrap over the hair with a red spot, and on some a plaster on the cheek.
+ */
+export function bandageSmall(p: Pixels, variant = 0): Pixels {
+  const out = { w: p.w, h: p.h, rgba: new Uint8ClampedArray(p.rgba) };
+  const column = (x: number): number => (variant % BANDAGES < 4 ? x : 15 - x);
+  const top = 2 + (variant % 2);
+  for (let x = 0; x < 16; x++) {
+    for (const [y, c] of [[top, CLOTH], [top + 1, FOLD]] as const) {
+      if (!get(p, x, y).every((v, i) => v === BACKGROUND[i])) set(out, x, y, c, 16);
+    }
+  }
+  for (const y of [top, top + 1]) for (const x of [9, 10]) set(out, column(x), y, BLOOD, 16);
+  if (variant % 4 >= 2) for (const x of [4, 5]) set(out, column(x), 10, CLOTH, 16);
+  return out;
+}
+
 /** A copy of a 64 x 64 face with a hurt soldier's dressings. */
 export function bandage(p: Pixels, variant = 0): Pixels {
   const out = { w: p.w, h: p.h, rgba: new Uint8ClampedArray(p.rgba) };
