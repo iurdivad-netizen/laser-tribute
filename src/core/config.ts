@@ -1,4 +1,4 @@
-import type { AttachmentId, GadgetId, ThrowableId, WeaponId } from './types';
+import type { AttachmentId, GadgetId, StockWeaponId, ThrowableId, WeaponId } from './types';
 
 export const NOT_ENOUGH_AP = 'Not enough action points';
 
@@ -38,6 +38,8 @@ export const CREATURES = {
   hp: { portal: 60, egg: 40 },
   /** Cloaked: shots from farther than `cloakRange` tiles have their chance multiplied by `cloak`. */
   riftstalker: { hp: 120, ap: 60, accuracy: 0.15, weapon: 'rifle', cloakRange: 3, cloak: 0.6 },
+  /** What each hybrid leaves where it falls, for the one mission. */
+  drop: { riftstalker: 'lance', broodwarden: 'spitter' },
   /** Claws instead of a gun; `acid` damages every soldier next to it when it dies. */
   broodwarden: { hp: 150, ap: 64, claw: { damage: 35, apCost: 30 }, acid: 15 },
 } as const;
@@ -81,7 +83,7 @@ export interface WeaponDef {
   sight?: number;
 }
 
-export const WEAPON_IDS: readonly WeaponId[] = ['pistol', 'rifle', 'shotgun', 'smg', 'sniper'];
+export const WEAPON_IDS: readonly StockWeaponId[] = ['pistol', 'rifle', 'shotgun', 'smg', 'sniper'];
 
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
   pistol: {
@@ -104,6 +106,15 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     name: 'Sniper', damage: 55, range: 16,
     snapAp: 25, aimedAp: 35, snapAccuracy: 0.4, aimedAccuracy: 0.9, magazine: 3, price: 40, unlockAt: 6,
     falloff: 0.2, closePenalty: { within: 3, multiplier: 0.5 }, sight: 14,
+  },
+  // the two drops: never sold (unlockAt past any level), so the shop and the stash never see them
+  lance: {
+    name: 'Rift Lance', damage: 50, range: 15,
+    snapAp: 16, aimedAp: 30, snapAccuracy: 0.55, aimedAccuracy: 0.9, magazine: 4, price: 0, unlockAt: 99, falloff: 0.3,
+  },
+  spitter: {
+    name: 'Brood Spitter', damage: 18, range: 8,
+    snapAp: 18, aimedAp: 28, snapAccuracy: 0.5, aimedAccuracy: 0.7, magazine: 8, price: 0, unlockAt: 99, burst: 3, falloff: 0.7,
   },
 };
 
@@ -144,5 +155,6 @@ export const ROLES = { officerRadius: 6, officerBonus: 0.1, officerFrom: 3, rush
 /** The tutorial offers only the level 1 kit. */
 export const TUTORIAL_LEVEL = 1;
 
-export const unlockedWeapons = (level: number): WeaponId[] => WEAPON_IDS.filter((id) => WEAPONS[id].unlockAt <= level);
+export const isStockWeapon = (id: WeaponId): id is StockWeaponId => (WEAPON_IDS as readonly string[]).includes(id);
+export const unlockedWeapons = (level: number): StockWeaponId[] => WEAPON_IDS.filter((id) => WEAPONS[id].unlockAt <= level);
 export const unlockedThrowables = (level: number): ThrowableId[] => THROWABLE_IDS.filter((id) => THROWABLES[id].unlockAt <= level);

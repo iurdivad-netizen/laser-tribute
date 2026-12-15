@@ -67,6 +67,39 @@ export function breed(s: GameState, events: GameEvent[], killer: Unit): void {
   }
 }
 
+/**
+ * A killed Riftstalker leaves its lance and a killed Broodwarden its spitter where it fell (the nearest free floor
+ * tile when something already lies there). The weapon exists in this mission only: it is not in the shop, the stash or
+ * the armory, and a soldier who carries it home leaves it behind. Portals and eggs drop nothing.
+ */
+export function dropWeapon(s: GameState, events: GameEvent[]): void {
+  for (const e of events.slice()) {
+    const dead = e.type === 'died' ? s.units.find((u) => u.id === e.unitId) : undefined;
+    if (e.type !== 'died' || (dead?.role !== 'riftstalker' && dead?.role !== 'broodwarden')) continue;
+    const id = `drop-${dead.id}`;
+    if (s.items.some((i) => i.id === id)) continue;
+    const at = freeSpot(s, e.at);
+    if (!at) continue;
+    const kind = CREATURES.drop[dead.role];
+    s.items.push({ id, pos: at, kind, ammo: WEAPONS[kind].magazine });
+    events.push({ type: 'dropped', at: { ...at }, kind });
+  }
+}
+
+/** `from` itself, or else the nearest tile around it, that is floor with no item on it. */
+function freeSpot(s: GameState, from: Pos): Pos | null {
+  for (const r of [0, 1, 2]) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const p = { x: from.x + dx, y: from.y + dy };
+        if (s.tiles[p.y]?.[p.x]?.kind === 'floor' && !s.items.some((i) => i.pos.x === p.x && i.pos.y === p.y)) return p;
+      }
+    }
+  }
+  return null;
+}
+
 /** A dying Broodwarden sprays acid on every soldier next to it, of either side. */
 export function acidBurst(s: GameState, events: GameEvent[]): void {
   for (const e of events.slice()) {

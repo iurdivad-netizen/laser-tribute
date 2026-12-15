@@ -11,7 +11,7 @@ import { handleStab } from './actions/stab';
 import { handleThrow } from './actions/throw';
 import type { Command, GameEvent, GameState, Result, Unit } from './types';
 import { updateEnemyMemory, updateExplored } from './vision';
-import { acidBurst, breed } from './creatures';
+import { acidBurst, breed, dropWeapon } from './creatures';
 
 type UnitCommand = Exclude<Command, { type: 'EndTurn' }>;
 
@@ -49,6 +49,7 @@ export function applyCommand(state: GameState, cmd: Command): Result {
 
   if (error) return fail(error);
   acidBurst(s, events);
+  dropWeapon(s, events);
   checkGameOver(s, events);
   if (!(state.turn === 'enemy' && NO_NEW_SIGHT.has(cmd.type))) {
     applyStats.explored += 1;

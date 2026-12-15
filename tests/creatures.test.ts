@@ -4,7 +4,9 @@ import { Effects } from '../src/render/effects';
 import { creatureFigure } from '../src/art/creatures';
 import { applyCommand } from '../src/core/apply';
 import { runEnemyTurn } from '../src/core/ai';
-import { CREATURES } from '../src/core/config';
+import { CREATURES, WEAPONS, WEAPON_IDS, unlockedWeapons } from '../src/core/config';
+import { defaultLoadout } from '../src/core/loadout';
+import { STASH_KEYS, emptyStash, nextStash } from '../src/core/stash';
 import { hitChance } from '../src/core/combat';
 import { lootFrom } from '../src/core/loot';
 import { createMission, MISSIONS } from '../src/core/missions';
@@ -63,6 +65,60 @@ describe('hybrid creatures', () => {
     s = endBoth(s);
     expect(spawn(s).role).toBe('egg');
     expect(lootFrom(s)).toEqual(lootFrom({ ...s, units: s.units.filter((u) => u.id !== 'h1') }));
+  });
+
+  describe('the drop', () => {
+    /** A soldier stabs a one-hp creature (or portal or egg) beside them until it dies. */
+    const kill = (role: Unit['role'], prepare?: (s: GameState) => void): { state: GameState; id: string } => {
+      const base = makeState(corridorRows('PE'));
+      prepare?.(base);
+      Object.assign(base.units[1], { role, hp: 1 });
+      base.units[0].accuracy = 1;
+      for (let seed = 1; seed < 60; seed++) {
+        const r = applyCommand({ ...base, rngState: seed }, { type: 'Stab', unitId: base.units[0].id, targetId: base.units[1].id });
+        if (r.ok && !r.state.units[1].alive) return { state: r.state, id: base.units[1].id };
+      }
+      throw new Error('never killed');
+    };
+
+    it.each([['riftstalker', 'lance'], ['broodwarden', 'spitter']] as const)('a killed %s leaves a %s where it fell', (role, kind) => {
+      const { state, id } = kill(role);
+      expect(state.items.find((i) => i.id === `drop-${id}`)).toMatchObject({ kind, pos: state.units[1].pos, ammo: WEAPONS[kind].magazine });
+    });
+
+    it.each(['portal', 'egg'] as const)('a destroyed %s leaves nothing', (role) => {
+      expect(kill(role).state.items).toEqual([]);
+    });
+
+    it('goes to the nearest free tile when something already lies on the creature tile', () => {
+      const { state, id } = kill('riftstalker', (b) => b.items.push({ id: 'old', pos: { ...b.units[1].pos }, kind: 'pistol' }));
+      const drop = state.items.find((it) => it.id === `drop-${id}`)!;
+      expect(drop.pos).not.toEqual(state.units[1].pos);
+      expect(Math.max(Math.abs(drop.pos.x - state.units[1].pos.x), Math.abs(drop.pos.y - state.units[1].pos.y))).toBe(1);
+    });
+
+    it('is swapped in by picking it up, and the old gun stays behind', () => {
+      const { state, id } = kill('riftstalker');
+      const p = state.units[0];
+      state.status = 'playing'; // the lone enemy died, which ended the mission
+      p.pos = { ...state.items[0].pos };
+      p.ap = 60;
+      const r = applyCommand(state, { type: 'PickUp', unitId: p.id, itemId: `drop-${id}` });
+      if (!r.ok) throw new Error(r.reason);
+      expect(r.state.units[0]).toMatchObject({ weapon: 'lance', ammo: WEAPONS.lance.magazine });
+      expect(r.state.items[0].kind).toBe(p.weapon);
+    });
+
+    it('is never kept: not in the stash after the mission, not in the shop', () => {
+      const { state } = kill('broodwarden');
+      state.units[0].weapon = 'spitter';
+      const stash = nextStash(emptyStash(), defaultLoadout(), state);
+      expect(Object.keys(stash).sort()).toEqual([...STASH_KEYS].sort());
+      expect(stash).toEqual(emptyStash());
+      expect(WEAPON_IDS).not.toContain('lance');
+      expect(WEAPON_IDS).not.toContain('spitter');
+      expect(unlockedWeapons(99)).not.toContain('lance');
+    });
   });
 
   it('cloaks the Riftstalker from far shots', () => {

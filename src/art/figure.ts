@@ -1,4 +1,4 @@
-import type { CreatureRole, EnemyRole, Facing, Side, SpawnerRole, WeaponId } from '../core/types';
+import type { CreatureRole, EnemyRole, Facing, Side, SpawnerRole, StockWeaponId, WeaponId } from '../core/types';
 import { creatureFigure } from './creatures';
 import { ORIGINALS } from '../core/world/story';
 import { FIGURE_DATA, FIGURE_HEIGHT, FIGURE_WIDTH } from './figures.generated';
@@ -67,7 +67,7 @@ export interface WeaponStamp {
  * hanging magazine and a stub stock, a shotgun a thick barrel with a pump, a rifle a magazine and a wooden stock, a
  * sniper rifle a scope and a long stock. West facings are mirrors.
  */
-export const WEAPON_STAMPS: Record<WeaponId, Record<FigureView, WeaponStamp>> = {
+export const WEAPON_STAMPS: Record<StockWeaponId, Record<FigureView, WeaponStamp>> = {
   pistol: {
     n: { rows: ['*.', 'm.', 'dd'], hand: [0, 2] },
     ne: { rows: ['..*', '.m.', 'dd.'], hand: [0, 2] },
@@ -177,6 +177,9 @@ function raiseArm(pixels: (string | null)[], view: FigureView): void {
   }
 }
 
+/** The two drops are held like the stock gun they look most like: the lance like a sniper rifle, the spitter like a shotgun. */
+const STAMP_OF: Record<WeaponId, StockWeaponId> = { pistol: 'pistol', rifle: 'rifle', shotgun: 'shotgun', smg: 'smg', sniper: 'sniper', lance: 'sniper', spitter: 'shotgun' };
+
 /** The body with its weapon stamp painted in, the muzzle white (yellow, with a flash past it, when firing). */
 export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId, pose: Pose = 'stand'): Figure {
   const key = pose === 'stand' ? `${side}_${weapon}_${view}` : `${side}_${weapon}_${view}_${pose}`;
@@ -188,7 +191,7 @@ export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId
     const pixels = step === null ? [...body.pixels] : walkedPixels(body, side, view, step) ?? steppedPixels(body, view, step);
     const at = WEAPON_AT[view];
     const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < FIGURE_W && y < FIGURE_H;
-    const stamp = WEAPON_STAMPS[weapon][view];
+    const stamp = WEAPON_STAMPS[STAMP_OF[weapon]][view];
     let tip: [number, number] | null = null;
     stamp.rows.forEach((row, r) => [...row].forEach((ch, c) => {
       if (ch === '.') return;

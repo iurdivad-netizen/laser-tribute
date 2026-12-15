@@ -29,6 +29,7 @@ function eventPos(ev: GameEvent): Pos | null {
     case 'died':
     case 'doorChanged':
     case 'grenade':
+    case 'dropped':
     case 'healed': return ev.at;
     default: return null;
   }
@@ -139,7 +140,10 @@ export class Controller {
     // the arrival and the mission's end keep their own message; the creature gets remarked on with the next command
     const quiet = r.events.some((ev) => ev.type === 'arrived' || ev.type === 'gameOver');
     this.remark = quiet ? null : creatureRemark(r.state, r.events, this.remarked);
-    if (this.remark) this.say(this.remark, 3500);
+    const drop = r.events.find((ev, i) => ev.type === 'dropped' && flags[i]);
+    const note = drop?.type === 'dropped' ? `${WEAPONS[drop.kind].name.toUpperCase()} DROPPED` : null;
+    const text = [this.remark, note].filter(Boolean).join(' - ');
+    if (text) this.say(text, 3500);
     if (!this.selected()) this.selectFirstAlive();
     this.updatePreview();
     return true;
@@ -467,6 +471,7 @@ export class Controller {
       case 'reloaded': return seen(ev.at);
       case 'arrived': return true; // felt wherever it lands
       case 'healed': return seen(ev.at);
+      case 'dropped': return seen(ev.at);
       case 'died':
       case 'doorChanged':
       case 'grenade': return seen(ev.at);

@@ -1,3 +1,4 @@
+import { isStockWeapon } from './config';
 import { STASH_KEYS, emptyStash, type Stash } from './stash';
 import type { GameState, Unit } from './types';
 
@@ -18,7 +19,7 @@ export function lootFrom(finished: GameState): Stash {
   const loot: Stash = emptyStash();
   for (const u of finished.units) {
     if (u.side !== 'enemy' || u.alive || isCreature(u)) continue;
-    loot[u.weapon] += 1;
+    if (isStockWeapon(u.weapon)) loot[u.weapon] += 1;
     loot.clip += u.clips;
   }
   return loot;
