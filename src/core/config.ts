@@ -33,9 +33,8 @@ export const CREATURES = {
   turn: 1,
   /** The most hybrids one mission can have: the first, and those that come from the ones they kill. */
   most: 3,
-  /** How near the closest soldier the portal or egg appears, in tiles. */
-  near: 5,
-  far: 9,
+  /** The first portal or egg appears at least this many tiles from every human, of either side. */
+  clear: 6,
   hp: { portal: 60, egg: 40 },
   /** Cloaked: shots from farther than `cloakRange` tiles have their chance multiplied by `cloak`. */
   riftstalker: { hp: 120, ap: 60, accuracy: 0.15, weapon: 'rifle', cloakRange: 3, cloak: 0.6 },
