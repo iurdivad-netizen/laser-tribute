@@ -268,7 +268,7 @@ export class App {
       now - this.lastDrawn >= IDLE_BEAT_MS ||
       this.clock() < this.noticeUntil ||
       this.clock() < this.newArmedUntil ||
-      (this.screen === 'title' && !this.reducedMotion && arrivalActive(now)) ||
+      (this.screen === 'title' && arrivalActive(now)) ||
       (this.screen === 'mission' && !!this.controller?.animating(now));
     if (yes) this.lastDrawn = now; // the caller draws now, which restarts the beat
     return yes;
@@ -1531,7 +1531,7 @@ export class App {
 
   private drawScreen(ctx: CanvasRenderingContext2D, now: number): void {
     if (this.screen === 'title') {
-      this.inMenuSpace(ctx, () => drawTitle(ctx, this.titleView(), this.titleArt, this.reducedMotion ? 0 : now));
+      this.inMenuSpace(ctx, () => drawTitle(ctx, this.titleView(), this.titleArt, now, !this.reducedMotion));
       return;
     }
     if (this.screen === 'equipment') {
