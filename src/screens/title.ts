@@ -2,7 +2,7 @@ import { NO_ART, type Art } from '../art/planetimages';
 import type { Mode } from '../core/campaign';
 import { UI, drawButton, drawFrame } from '../ui/frame';
 import { defaultFont, drawText } from '../ui/text';
-import { drawBackdrop, drawFaces, type TitleArtId } from './titleart';
+import { drawArrival, drawBackdrop, drawFaces, type TitleArtId } from './titleart';
 
 export interface TitleView {
   /** The game the left continue button would resume, or null when there is no save. */
@@ -53,7 +53,7 @@ export function storyLines(s: NonNullable<TitleView['story']>): string[] {
   return ['CONTINUE STORY', `DAY ${s.day}`, `${count(s.held, 'REGION', 'REGIONS')} HELD`];
 }
 
-export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<TitleArtId> = NO_ART): void {
+export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<TitleArtId> = NO_ART, now = 0): void {
   drawBackdrop(ctx, art);
 
   const c = TITLE.card;
@@ -71,6 +71,7 @@ export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<
   defaultFont.draw(ctx, 'TURN-BASED SQUAD TACTICS', mid + 1, 79, UI.dark, 'center');
   drawText(ctx, 'TURN-BASED SQUAD TACTICS', mid, 78, UI.text, 'center');
 
+  drawArrival(ctx, now); // over the logo: the meteor crosses it on its way down
   const resume = (b: { x: number; y: number; w: number; h: number }, lines: string[]): void => {
     drawFrame(ctx, b.x, b.y, b.w, b.h, 'raised');
     lines.forEach((line, i) => drawText(ctx, line, b.x + b.w / 2, b.y + 8 + i * 12, i === 0 ? UI.text : UI.dim, 'center'));
