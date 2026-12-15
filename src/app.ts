@@ -47,7 +47,7 @@ import { NO_ART, createArt, createPlanetArt, type Art, type PlanetArt } from './
 import { CAMP_ART_DATA } from './art/camp.generated';
 import type { CampArtId } from './screens/campart';
 import { TITLE_ART_DATA } from './art/title.generated';
-import { scenePainting, type TitleArtId } from './screens/titleart';
+import { arrivalActive, scenePainting, type TitleArtId } from './screens/titleart';
 import { PLANET_ART_DATA } from './art/planet.generated';
 import { STORY_EQUIPMENT_BACK, drawPlanet, planetHit, storyEquipmentBackHit } from './screens/planet';
 import { baseHit, drawBase } from './screens/base';
@@ -268,6 +268,7 @@ export class App {
       now - this.lastDrawn >= IDLE_BEAT_MS ||
       this.clock() < this.noticeUntil ||
       this.clock() < this.newArmedUntil ||
+      (this.screen === 'title' && !this.reducedMotion && arrivalActive(now)) ||
       (this.screen === 'mission' && !!this.controller?.animating(now));
     if (yes) this.lastDrawn = now; // the caller draws now, which restarts the beat
     return yes;
@@ -1530,7 +1531,7 @@ export class App {
 
   private drawScreen(ctx: CanvasRenderingContext2D, now: number): void {
     if (this.screen === 'title') {
-      this.inMenuSpace(ctx, () => drawTitle(ctx, this.titleView(), this.titleArt));
+      this.inMenuSpace(ctx, () => drawTitle(ctx, this.titleView(), this.titleArt, this.reducedMotion ? 0 : now));
       return;
     }
     if (this.screen === 'equipment') {
