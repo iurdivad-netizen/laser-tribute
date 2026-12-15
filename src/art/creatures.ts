@@ -3,7 +3,7 @@ import type { Figure, FigureView, Pose } from './figure';
 import type { EnemyRole } from '../core/types';
 
 // The hybrid creatures and what they come from: original art built by scripts/build-creatures.mjs.
-const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-/:;<=>?@[]^_{|}~';
 const REMAINS = {
   palette: ['#14120f', '#3c5a1e', '#6fbf3a'],
   rows: [
