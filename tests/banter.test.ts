@@ -236,6 +236,10 @@ describe('talkOf', () => {
     }
     players[0].kills = 2;
     const after = { ...w, streak: 4, soldiers: w.soldiers.filter((x) => x.name !== 'Chen') };
+    s.units.push(
+      { ...players[0], id: 'h1', side: 'enemy', role: 'egg', alive: false },
+      { ...players[0], id: 'h2', side: 'enemy', role: 'riftstalker', alive: true },
+    );
     const t = talkOf(w, after, s, { [players[0].id]: { shots: 5, hits: 4, damageTaken: 3, hurt: [players[1].id] } });
     expect(t).toMatchObject({ won: true, turns: 9, streak: 4, barracks: ['Dubois'] });
     expect(t.squad.map((x) => [x.name, x.loan, x.fate])).toEqual([
@@ -243,6 +247,7 @@ describe('talkOf', () => {
     ]);
     expect(t.squad[0]).toMatchObject({ kills: 2, shots: 5, hits: 4, damageTaken: 3, hurt: [players[1].id] });
     expect(t.squad[1]).toMatchObject({ shots: 0, hits: 0, damageTaken: 0, hurt: [] });
+    expect(t.creatures).toEqual({ down: 1, loose: 1 });
   });
 });
 
@@ -276,6 +281,30 @@ describe('every exchange', () => {
     for (const trigger of ['defeat', 'fallen', 'any']) {
       expect(EXCHANGES.some((e) => e.trigger === trigger && !e.s && e.lines.every((l) => l[0] === 'S')), trigger).toBe(true);
     }
-    expect(new Set(EXCHANGES.map((e) => e.trigger)).size).toBe(13);
+    expect(new Set(EXCHANGES.map((e) => e.trigger)).size).toBe(15);
+  });
+});
+
+describe('creature talk', () => {
+  it('holds creature-down after a close call and before a whiff, and creature-loose with it', () => {
+    const t = talk({ creatures: { down: 2, loose: 1 } }, { Chen: { hp: 5 }, Brandt: { shots: 8, hits: 1 } });
+    expect(triggers(t)).toEqual(['close-call', 'creature-down', 'creature-loose', 'whiff', 'any']);
+  });
+
+  it('holds nothing about creatures when there were none, or none are left to talk about', () => {
+    expect(triggers(talk({ creatures: { down: 0, loose: 0 } }))).toEqual(['any']);
+    expect(triggers(talk({ creatures: { down: 0, loose: 1 } }))).toEqual(['creature-loose', 'any']);
+  });
+
+  it('a lost mission with a creature still standing talks about it after the defeat', () => {
+    expect(triggers(defeat({ creatures: { down: 0, loose: 1 } }))).toEqual(['defeat', 'creature-loose']);
+    const picked = pickBanter(defeat({ creatures: { down: 0, loose: 1 } }), [], 1)!;
+    expect(picked.ids[0]).toMatch(/^defeat-/);
+    expect(picked.ids[1]).toMatch(/^creature-loose-/);
+  });
+
+  it('a win over a creature picks a creature exchange', () => {
+    const picked = pickBanter(talk({ creatures: { down: 1, loose: 0 } }), [], 1)!;
+    expect(picked.ids[0]).toMatch(/^creature-down-/);
   });
 });

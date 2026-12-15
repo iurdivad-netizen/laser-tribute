@@ -1,3 +1,4 @@
+import { isAlien } from '../factions';
 import type { Tally } from '../tally';
 import type { GameState } from '../types';
 import { deployed } from './barracks';
@@ -14,7 +15,11 @@ export interface TalkSoldier {
 }
 
 /** What happened in a mission, as far as the soldiers talk about it. */
-export interface MissionTalk { won: boolean; turns: number; streak: number; squad: TalkSoldier[]; barracks: string[] }
+export interface MissionTalk {
+  won: boolean; turns: number; streak: number; squad: TalkSoldier[]; barracks: string[];
+  /** The hybrids of the mission: how many portals, eggs and creatures were destroyed, and how many creatures still stood at its end. */
+  creatures?: { down: number; loose: number };
+}
 
 /** A trigger that holds, with the names of the soldiers it is about. */
 export interface Held { trigger: BanterTrigger; subject?: string; other?: string }
@@ -44,6 +49,10 @@ export function talkOf(before: World, after: World, finished: GameState, tally: 
     streak: after.streak,
     squad,
     barracks: after.soldiers.map((s) => s.name).filter((n) => !away.has(n)),
+    creatures: {
+      down: finished.units.filter((u) => isAlien(u) && !u.alive).length,
+      loose: finished.units.filter((u) => u.alive && (u.role === 'riftstalker' || u.role === 'broodwarden')).length,
+    },
   };
 }
 
@@ -57,7 +66,8 @@ const best = (list: TalkSoldier[], score: (s: TalkSoldier) => number): TalkSoldi
 
 /** The triggers this mission allows, most important first. Loaned mercenaries are never the subject. */
 export function heldTriggers(t: MissionTalk): Held[] {
-  if (!t.won) return [{ trigger: 'defeat' }, ...(t.streak <= -2 ? [{ trigger: 'losing' } as const] : [])];
+  const loose: Held[] = (t.creatures?.loose ?? 0) > 0 ? [{ trigger: 'creature-loose' }] : [];
+  if (!t.won) return [{ trigger: 'defeat' }, ...loose, ...(t.streak <= -2 ? [{ trigger: 'losing' } as const] : [])];
   const own = t.squad.filter((s) => !s.loan);
   const fallen = own.filter((s) => s.fate === 'fallen');
   // An original's death belongs to the memorial scene alone.
@@ -76,6 +86,8 @@ export function heldTriggers(t: MissionTalk): Held[] {
     break;
   }
   about('close-call', best(own.filter((s) => s.fate === 'ok' && share(s) <= 0.25), (s) => -share(s)));
+  if ((t.creatures?.down ?? 0) > 0) held.push({ trigger: 'creature-down' });
+  held.push(...loose);
   about('whiff', best(own.filter((s) => s.shots >= 4 && rate(s) <= 0.25), (s) => s.shots));
   const kills = t.squad.reduce((n, s) => n + s.kills, 0);
   about('hog', own.find((s) => s.kills >= 3 && s.kills * 2 > kills));

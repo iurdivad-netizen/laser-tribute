@@ -1,7 +1,7 @@
 import type { ORIGINALS } from './story';
 
 export type BanterTrigger = 'defeat' | 'fallen' | 'recovered' | 'friendly-fire' | 'close-call' | 'whiff' | 'hog'
-  | 'untouched' | 'sharp' | 'long' | 'losing' | 'winning' | 'any';
+  | 'creature-down' | 'creature-loose' | 'untouched' | 'sharp' | 'long' | 'losing' | 'winning' | 'any';
 export type Original = (typeof ORIGINALS)[number];
 
 /** A short talk after a mission. `S` is the subject (or the first speaker), `O` the other one. */
@@ -37,6 +37,18 @@ export const EXCHANGES: readonly Exchange[] = [
   { id: 'close-call-2', trigger: 'close-call', lines: [['S', 'My whole life flashed by. Mostly this war.'], ['O', 'Short film.']] },
   { id: 'close-call-3', trigger: 'close-call', lines: [['S', 'Commander, was nearly dying part of the plan?'], ['O', 'Everything is part of the plan. Afterwards.']] },
   { id: 'close-call-4', trigger: 'close-call', s: 'Dubois', o: 'Chen', lines: [['S', 'I thought that was it. Was that it?'], ['O', 'Not yet. Hold still.']] },
+
+  { id: 'creature-down-1', trigger: 'creature-down', lines: [['S', 'What was that thing, Commander?'], ['O', 'Something that bleeds. That is enough for me.']] },
+  { id: 'creature-down-2', trigger: 'creature-down', lines: [['S', 'I will see that claw in my sleep.'], ['O', 'You sleep? Good for you.']] },
+  { id: 'creature-down-3', trigger: 'creature-down', lines: [['S', 'It stopped shimmering when it died.'], ['O', 'Then it was not as clever as it thought.']] },
+  { id: 'creature-down-4', trigger: 'creature-down', s: 'Chen', o: 'Brandt', lines: [['O', 'You looked at it up close, Chen. Well?'], ['S', 'It had no business being alive. Now it has none.']] },
+  { id: 'creature-down-5', trigger: 'creature-down', lines: [['S', 'Egg, portal, I will not go near one again.'], ['O', 'You will, when the Commander says so.']] },
+  { id: 'creature-down-6', trigger: 'creature-down', lines: [['S', 'We should write a report on it.'], ['O', 'Nobody would believe us.']] },
+
+  { id: 'creature-loose-1', trigger: 'creature-loose', lines: [['S', 'Something is out there that is neither us nor them.'], ['O', 'Then keep the gate locked tonight.']] },
+  { id: 'creature-loose-2', trigger: 'creature-loose', lines: [['S', 'Did anybody count the claws on that thing?'], ['O', 'Do not. It will only come back.']] },
+  { id: 'creature-loose-3', trigger: 'creature-loose', lines: [['S', 'Two armies and a monster. Who pays for this?'], ['O', 'Nobody. That is the beauty of it.']] },
+  { id: 'creature-loose-4', trigger: 'creature-loose', lines: [['S', 'It is still out there. I can feel it looking.']] },
 
   { id: 'whiff-1', trigger: 'whiff', lines: [['S', 'Shots fired: {shots}. On target: {hits}.'], ['O', 'The rest were warnings, I assume.']] },
   { id: 'whiff-2', trigger: 'whiff', lines: [['O', '{S}, the enemy sends thanks for your aim.'], ['S', 'The sights are off. Obviously.']] },
