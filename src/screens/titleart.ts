@@ -100,37 +100,40 @@ export function drawBackdrop(
 
 /** Where a portal opens on the mountain at the left of the title painting, in the 480x400 menu space: each on a ledge. */
 const PORTAL_SPOTS = [{ x: 3, y: 140 }, { x: 60, y: 192 }, { x: 37, y: 173 }] as const;
-/** One round: a meteor falls, the portal opens where it lands, stays, and closes; the next round is somewhere else. */
+/** One round: a portal opens on a ledge, stays, and vanishes; then a meteor crashes on the next ledge; then quiet. */
 const ROUND = 18000;
+const OPEN_FADE = 600;
+const CLOSE_AT = 6000;
+const CLOSE_FADE = 1200;
+const METEOR_AT = 9000;
 const METEOR_FLIGHT = 1400;
 const IMPACT_FLASH = 900;
-const OPEN_FADE = 600;
-const CLOSE_AT = 12000;
-const CLOSE_FADE = 1200;
-/** The first meteor comes a few seconds after the screen opens. */
-const PHASE = 14000;
+/** The first portal opens a few seconds after the screen opens. */
+const PHASE = 15000;
 
-/** True while a meteor flies, a flash fades or the portal opens or closes: the title then needs a frame every tick. */
+/** True while the portal opens or closes, a meteor flies or its flash fades: the title then needs a frame every tick. */
 export function arrivalActive(now: number): boolean {
   const t = (now + PHASE) % ROUND;
-  return t < METEOR_FLIGHT + IMPACT_FLASH || (t >= CLOSE_AT && t < CLOSE_AT + CLOSE_FADE);
+  return t < OPEN_FADE || (t >= CLOSE_AT && t < CLOSE_AT + CLOSE_FADE) || (t >= METEOR_AT && t < METEOR_AT + METEOR_FLIGHT + IMPACT_FLASH);
 }
 
 /**
- * A hint of what the missions hold: a meteor streaks in from the top right and lands on the mountain, a violet portal
- * opens there with a flash, glimmers, and closes; the next one opens at another ledge. Without `motion` (reduced
- * motion) there is no meteor and no flash: the portal only fades in and out.
+ * A hint of what the missions hold: a violet portal opens on the mountain at the left of the painting, glimmers and
+ * vanishes; then a meteor streaks in from the top right and crashes on another ledge with a flash. The next round
+ * starts elsewhere. Without `motion` (reduced motion) there is no meteor and no flash: the portal only fades in and out.
  */
 export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion = true): void {
   const t = (now + PHASE) % ROUND;
-  const { x, y } = PORTAL_SPOTS[Math.floor((now + PHASE) / ROUND) % PORTAL_SPOTS.length];
-  const opens = motion ? METEOR_FLIGHT : 0;
-  const alpha = Math.min(1, Math.max(0, (t - opens) / OPEN_FADE)) * Math.min(1, Math.max(0, (CLOSE_AT + CLOSE_FADE - t) / CLOSE_FADE));
-  const flash = motion && t >= METEOR_FLIGHT && t < METEOR_FLIGHT + IMPACT_FLASH ? 1 - (t - METEOR_FLIGHT) / IMPACT_FLASH : 0;
-  if (motion && t < METEOR_FLIGHT) { // the meteor: a bright head and a trail that fades
-    const p = t / METEOR_FLIGHT;
+  const round = Math.floor((now + PHASE) / ROUND);
+  const { x, y } = PORTAL_SPOTS[round % PORTAL_SPOTS.length];
+  const alpha = Math.min(1, Math.max(0, t / OPEN_FADE)) * Math.min(1, Math.max(0, (CLOSE_AT + CLOSE_FADE - t) / CLOSE_FADE));
+  const hit = PORTAL_SPOTS[(round + 1) % PORTAL_SPOTS.length]; // the meteor crashes on the next ledge
+  const since = t - METEOR_AT;
+  const flash = motion && since >= METEOR_FLIGHT && since < METEOR_FLIGHT + IMPACT_FLASH ? 1 - (since - METEOR_FLIGHT) / IMPACT_FLASH : 0;
+  if (motion && since >= 0 && since < METEOR_FLIGHT) { // the meteor: a bright head and a trail that fades
+    const p = since / METEOR_FLIGHT;
     const from = { x: 430, y: -6 };
-    const to = { x: x + 10, y: y + 6 };
+    const to = { x: hit.x + 10, y: hit.y + 6 };
     for (let i = 0; i < 26; i++) {
       const q = Math.max(0, p - i * 0.007);
       ctx.fillStyle = i < 2 ? '#ffffff' : `rgba(255,${200 - i * 6},90,${1 - i / 26})`;
@@ -141,10 +144,10 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
   if (flash > 0) { // light on the ground where it landed
     const r = Math.round(6 + 24 * (1 - flash));
     ctx.fillStyle = `rgba(255,200,140,${0.35 * flash})`;
-    ctx.fillRect(x + 10 - r, y + 5, 2 * r, 3);
-    ctx.fillRect(x + 10 - r + 3, y + 3, 2 * r - 6, 7);
+    ctx.fillRect(hit.x + 10 - r, hit.y + 5, 2 * r, 3);
+    ctx.fillRect(hit.x + 10 - r + 3, hit.y + 3, 2 * r - 6, 7);
     ctx.fillStyle = `rgba(255,245,225,${0.7 * flash})`;
-    ctx.fillRect(x + 10 - 4, y + 3, 8, 7);
+    ctx.fillRect(hit.x + 10 - 4, hit.y + 3, 8, 7);
   }
   if (alpha <= 0) return;
   ctx.save();
@@ -152,15 +155,15 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
   const pulse = 0.5 + 0.5 * Math.sin(now / 420);
   const half = (dy: number): number => Math.round(4.5 * Math.sqrt(Math.max(0, 1 - (dy / 7.5) ** 2)));
   for (let dy = -9; dy <= 9; dy++) { // the glow
-    const w = 4 + 3 * Math.sqrt(Math.max(0, 1 - (dy / 9.5) ** 2)) + 3 * flash;
-    ctx.fillStyle = `rgba(150,80,255,${0.1 + 0.08 * pulse + 0.25 * flash})`;
+    const w = 4 + 3 * Math.sqrt(Math.max(0, 1 - (dy / 9.5) ** 2));
+    ctx.fillStyle = `rgba(150,80,255,${0.1 + 0.08 * pulse})`;
     ctx.fillRect(Math.round(x - w), y + dy, Math.round(2 * w), 1);
   }
   for (let dy = -7; dy <= 7; dy++) { // the ring around a dark core
     const w = half(dy);
     ctx.fillStyle = '#2a0f4d';
     ctx.fillRect(x - w, y + dy, 2 * w + 1, 1);
-    ctx.fillStyle = flash > 0.3 || pulse > 0.6 ? '#e2c4ff' : '#b46cff';
+    ctx.fillStyle = pulse > 0.6 ? '#e2c4ff' : '#b46cff';
     ctx.fillRect(x - w, y + dy, 1, 1);
     ctx.fillRect(x + w, y + dy, 1, 1);
   }
