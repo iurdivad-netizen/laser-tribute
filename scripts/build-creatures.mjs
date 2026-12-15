@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const W = 16;
 const H = 32;
-const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-/:;<=>?@[]^_{|}~';
 const OUTLINE = '#0b0c10';
 
 /** A canvas of [material, part] cells; a part's edge against another part is what gets lit and shaded. */
@@ -113,8 +113,8 @@ const STALKER = {
   // front and back: a knee comes up and the arm on the other side swings
   face(src, pose) {
     if (pose === 'fire') {
-      const raised = warp(src, (x, y) => (x >= 14 && y >= 13 && y <= 23 ? [0, -4] : [0, 0]));
-      return flash(raised, 14, 6);
+      const raised = warp(src, (x, y) => (x >= 15 && y >= 12 && y <= 24 ? [0, -4] : [0, 0]));
+      return flash(raised, 17, 5);
     }
     const left = pose === 'step0';
     return warp(src, (x, y) => {
@@ -126,18 +126,18 @@ const STALKER = {
   },
   // side: the one leg of the sheet becomes two, the far one darker, striding apart from the hip
   side(src, pose) {
-    const HIP = 21;
+    const HIP = 22;
     const body = only(src, (x, y) => y <= HIP);
     const leg = only(src, (x, y) => y > HIP);
     const stride = (g, way, lift) => warp(g, (x, y) => [way * fade(y, HIP, 30) * 5, lift * fade(y, 24, 29) * -1]);
     if (pose === 'fire') {
       const g = layer(layer(darker(stride(leg, -1, 0)), stride(leg, 1, 0)), warp(body, () => [1, 0]));
       // the wrist blade thrust out in front
-      put(g, '#000000', [12, 13], [13, 13], [14, 13], [15, 13], [12, 16], [13, 16], [14, 16], [15, 16], [16, 16], [17, 15], [18, 14]);
-      put(g, '#0d8e75', [11, 14], [12, 14], [11, 15], [12, 15]);
-      put(g, '#d3cdac', [13, 14], [14, 14], [15, 14], [16, 14], [17, 14]);
-      put(g, '#9b997b', [13, 15], [14, 15], [15, 15], [16, 15]);
-      return flash(g, 14, 6);
+      const run = (y) => [10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map((x) => [x, y]);
+      put(g, '#000000', ...run(15), ...run(18));
+      put(g, '#d3cdac', ...run(16));
+      put(g, '#9b997b', ...run(17));
+      return flash(g, 15, 7);
     }
     const way = pose === 'step0' ? 1 : -1;
     return layer(layer(darker(stride(leg, -way, way < 0 ? 0 : 2)), stride(leg, way, way < 0 ? 2 : 0)), warp(body, () => [0, way < 0 ? 0 : 1]));
@@ -145,17 +145,14 @@ const STALKER = {
 };
 
 const WARDEN = {
-  // front: the claw limbs step in turn under a bobbing head; to attack they rear up and spread, fangs bared
+  // front: the claw limbs step in turn under a bobbing head; to attack they rear up and spread
   s(src, pose) {
     if (pose === 'fire') {
-      const g = warp(src, (x, y) => {
+      return warp(src, (x, y) => {
         const out = x < 16 ? -1 : 1;
-        const limb = fade(Math.abs(x - 15.5), 3, 7);
-        return [out * 3 * limb, -1 - 4 * limb * fade(y, 18, 24)];
+        const limb = fade(Math.abs(x - 15.5), 5, 10);
+        return [out * 3 * limb, 1 - 5 * limb * fade(y, 16, 24)];
       });
-      put(g, '#000000', [13, 22], [14, 21], [15, 21], [16, 21], [17, 21], [18, 22], [13, 25], [14, 26], [15, 26], [16, 26], [17, 26], [18, 25], [12, 23], [12, 24], [19, 23], [19, 24]);
-      put(g, '#48130c', [13, 23], [14, 22], [15, 22], [16, 22], [17, 22], [18, 23], [13, 24], [14, 23], [15, 23], [16, 23], [17, 23], [18, 24], [14, 24], [15, 24], [16, 24], [17, 24], [14, 25], [15, 25], [16, 25], [17, 25]);
-      return put(g, '#f9f1d6', [14, 22], [17, 22], [13, 23], [18, 23], [15, 25], [16, 25], [13, 24], [18, 24]);
     }
     const left = pose === 'step0';
     return warp(src, (x, y) => {
@@ -164,7 +161,7 @@ const WARDEN = {
       return [mine ? (left ? -2 : 2) * leg : 0, mine ? -3 * leg : 1 - leg];
     });
   },
-  // side, facing right: hind leg and claw reach and gather in turn, the tail swings; to attack it rears and lunges
+  // side, facing right: hind leg and claw reach and gather in turn; to attack it rears and lunges
   e(src, pose) {
     if (pose === 'fire') {
       // the front of the body rears and thrusts forward, the claws highest; the hind feet stay planted
@@ -177,8 +174,7 @@ const WARDEN = {
     return warp(src, (x, y) => {
       const leg = fade(y, 19, 26);
       const side = 1 - 2 * fade(x, 13, 19);
-      const tail = (1 - fade(x, 6, 10)) * (1 - fade(y, 12, 20));
-      return [way * (2.5 * leg * side + 2 * tail), -2 * leg * (way * side > 0 ? 1 : 0) + (way > 0 ? 1 - leg : 0)];
+      return [way * 2.5 * leg * side, -2 * leg * (way * side > 0 ? 1 : 0) + (way > 0 ? 1 - leg : 0)];
     });
   },
   // back: legs on alternate sides lift and the tail swings; to attack the spine heaves up
@@ -244,6 +240,7 @@ function egg() {
 
 function encode(pixels, w = W) {
   const palette = [...new Set(pixels.filter(Boolean))];
+  if (palette.length > CHARS.length) throw new Error(`${palette.length} colours, ${CHARS.length} symbols`);
   const rows = [];
   for (let y = 0; y < H; y++) rows.push(pixels.slice(y * w, (y + 1) * w).map((p) => (p ? CHARS[palette.indexOf(p)] : '.')).join(''));
   return { palette, rows };
