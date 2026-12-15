@@ -23,7 +23,6 @@ const ENEMY_BATCH_MS = 10;
 function eventPos(ev: GameEvent): Pos | null {
   switch (ev.type) {
     case 'moved': return ev.to;
-    case 'arrived': return ev.at;
     case 'shot': return ev.from;
     case 'stab': return ev.at;
     case 'reloaded':
@@ -466,7 +465,7 @@ export class Controller {
       case 'shot': return seen(ev.from) || seen(ev.impact);
       case 'stab': return seen(ev.from) || seen(ev.at);
       case 'reloaded': return seen(ev.at);
-      case 'arrived': return seen(ev.at);
+      case 'arrived': return true; // felt wherever it lands
       case 'healed': return seen(ev.at);
       case 'died':
       case 'doorChanged':

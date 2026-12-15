@@ -1,24 +1,22 @@
-import { hostile } from './factions';
+import { hostile, isAlien } from './factions';
 import { CONFIG, CREATURES, WEAPONS } from './config';
 import { damageTaken } from './combat';
 import { chebyshev, unitAt } from './geometry';
 import type { GameEvent, GameState, Pos, SpawnerRole, Unit } from './types';
-import { visibleGrid } from './vision';
 
 export const isSpawner = (u: Unit): boolean => u.role === 'portal' || u.role === 'egg';
 
-const soldiers = (s: GameState): Unit[] => s.units.filter((u) => u.side === 'player' && u.alive);
-
-/** A free floor tile the squad can see, `near` to `far` tiles from the closest soldier; the mission seed picks it. */
+/** A free floor tile at least `clear` tiles from every living human, squad or enemy; the mission seed picks it. On a cramped map, one of the tiles farthest from them. */
 function appearAt(s: GameState): Pos | null {
-  const seen = visibleGrid(s, 'player');
-  const spots: Pos[] = [];
+  const humans = s.units.filter((u) => u.alive && !isAlien(u));
+  const spots: { at: Pos; d: number }[] = [];
   s.tiles.forEach((row, y) => row.forEach((tile, x) => {
-    if (tile.kind !== 'floor' || !seen[y][x] || unitAt(s, { x, y })) return;
-    const d = Math.min(...soldiers(s).map((u) => chebyshev(u.pos, { x, y })));
-    if (d >= CREATURES.near && d <= CREATURES.far) spots.push({ x, y });
+    if (tile.kind !== 'floor' || unitAt(s, { x, y })) return;
+    spots.push({ at: { x, y }, d: Math.min(...humans.map((u) => chebyshev(u.pos, { x, y }))) });
   }));
-  return spots.length ? spots[(s.rngState >>> 0) % spots.length] : null;
+  const best = Math.min(CREATURES.clear, Math.max(...spots.map((p) => p.d)));
+  const far = spots.filter((p) => p.d >= best);
+  return far.length ? far[(s.rngState >>> 0) % far.length].at : null;
 }
 
 function hatch(s: GameState, u: Unit): void {

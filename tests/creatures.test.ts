@@ -48,6 +48,15 @@ describe('hybrid creatures', () => {
     expect(endBoth(runEnemyTurn(first.state).state).units.filter((u) => u.id.startsWith('h'))).toHaveLength(1);
   });
 
+  it('first appears at least CREATURES.clear tiles from every human, seen or not', () => {
+    const s = makeState(corridorRows('P......................E'));
+    s.ambush = { role: 'egg', turn: 1 };
+    Object.assign(s.units[1], { ammo: 0, clips: 0 });
+    const after = endBoth(s);
+    const spot = spawn(after).pos;
+    for (const u of after.units.filter((x) => x.id !== 'h1')) expect(Math.abs(u.pos.x - spot.x)).toBeGreaterThanOrEqual(CREATURES.clear);
+  });
+
   it('never hatches from a destroyed egg', () => {
     let s = endBoth(start('egg'));
     spawn(s).alive = false;
