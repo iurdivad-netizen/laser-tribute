@@ -21,7 +21,11 @@ export interface Tile {
   prop?: 0 | 1;
 }
 
-export type WeaponId = 'pistol' | 'rifle' | 'shotgun' | 'smg' | 'sniper';
+/** What the shop sells, and what the squad can keep. */
+export type StockWeaponId = 'pistol' | 'rifle' | 'shotgun' | 'smg' | 'sniper';
+/** What a killed hybrid drops: it can be picked up for the one mission only, and is never stocked, sold or kept. */
+export type DropWeaponId = 'lance' | 'spitter';
+export type WeaponId = StockWeaponId | DropWeaponId;
 export type ThrowableId = 'frag' | 'smoke' | 'flash' | 'incendiary';
 export type GadgetId = 'medkit' | 'armour' | 'scanner';
 export type AttachmentId = 'scope';
@@ -152,6 +156,8 @@ export type GameEvent =
   | { type: 'stab'; unitId: string; targetId: string; hit: boolean; damage: number; from: Pos; at: Pos }
   | { type: 'reloaded'; unitId: string; ammo: number; at: Pos }
   | { type: 'died'; unitId: string; at: Pos }
+  /** A killed hybrid left a weapon lying where it fell. */
+  | { type: 'dropped'; at: Pos; kind: DropWeaponId }
   | { type: 'doorChanged'; at: Pos; open: boolean }
   | { type: 'pickedUp'; unitId: string; itemId: string; kind: ItemKind }
   | {

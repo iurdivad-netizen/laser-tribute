@@ -1,7 +1,7 @@
 export const SOUND_NAMES = [
   'pistol', 'rifle', 'hit', 'ricochet', 'stab', 'explosion', 'deathSoldier', 'deathEnemy',
   'reload', 'empty', 'door', 'step', 'pickup', 'alert', 'click', 'error', 'win', 'lose', 'heal', 'scan', 'crit',
-  'smg', 'shotgun', 'sniper', 'throw', 'smokepop', 'flashbang', 'incendiary', 'burn', 'fire', 'helicopter', 'arrival',
+  'smg', 'shotgun', 'sniper', 'lance', 'spitter', 'throw', 'smokepop', 'flashbang', 'incendiary', 'burn', 'fire', 'helicopter', 'arrival',
 ] as const;
 
 export type SoundName = (typeof SOUND_NAMES)[number];
@@ -50,6 +50,10 @@ export const EFFECTS: Record<SoundName, Segment[]> = {
   shotgun: [noise(0, 0.28, 0.75), tone('triangle', 180, 40, 0, 0.3, 0.6), tone('square', 420, 380, 0.36, 0.03, 0.2), tone('square', 560, 520, 0.45, 0.03, 0.2)],
   // a hard crack and an echo rolling off
   sniper: [noise(0, 0.05, 0.8), tone('square', 2200, 120, 0, 0.12, 0.35), tone('sawtooth', 200, 50, 0.03, 0.45, 0.35), noise(0.18, 0.5, 0.2)],
+  // the Riftstalker's lance: a rising whine, then a bright crack that drops away
+  lance: [tone('sawtooth', 300, 1500, 0, 0.1, 0.3), noise(0.1, 0.06, 0.7), tone('square', 1900, 140, 0.1, 0.22, 0.35), tone('triangle', 130, 50, 0.12, 0.4, 0.4)],
+  // the Broodwarden's spitter: three wet, low pops
+  spitter: repeat(3, 0.07, (_, at) => [noise(at, 0.05, 0.35), tone('sawtooth', 260, 70, at, 0.08, 0.35), tone('triangle', 90, 50, at, 0.08, 0.4)]),
   // the pin, then the arm swinging
   throw: [tone('square', 1700, 1700, 0, 0.02, 0.35), tone('triangle', 250, 600, 0.05, 0.16, 0.5)],
   smokepop: [tone('triangle', 160, 70, 0, 0.14, 0.6), noise(0.02, 0.9, 0.35), noise(0.2, 0.9, 0.2)],
@@ -100,7 +104,7 @@ export const BUS_OF: Record<SoundName, Bus> = {
   arrival: 'sfx',
   pistol: 'sfx', rifle: 'sfx', hit: 'sfx', ricochet: 'sfx', stab: 'sfx', explosion: 'sfx', deathSoldier: 'sfx',
   deathEnemy: 'sfx', reload: 'sfx', empty: 'sfx', door: 'sfx', step: 'sfx', crit: 'sfx',
-  smg: 'sfx', shotgun: 'sfx', sniper: 'sfx', throw: 'sfx', smokepop: 'sfx', flashbang: 'sfx', incendiary: 'sfx', burn: 'sfx',
+  smg: 'sfx', shotgun: 'sfx', sniper: 'sfx', lance: 'sfx', spitter: 'sfx', throw: 'sfx', smokepop: 'sfx', flashbang: 'sfx', incendiary: 'sfx', burn: 'sfx',
   fire: 'sfx', helicopter: 'sfx',
   pickup: 'ui', alert: 'ui', click: 'ui', error: 'ui', heal: 'ui', scan: 'ui', win: 'ui', lose: 'ui',
 };
@@ -112,7 +116,7 @@ export const BUS_GAIN: Record<Bus, number> = { sfx: 1, ui: 0.8 };
  */
 export const PITCH_SPREAD_CENTS: Partial<Record<SoundName, number>> = {
   pistol: 60, rifle: 60, hit: 100, ricochet: 150, stab: 80, explosion: 80, deathSoldier: 100, deathEnemy: 100,
-  door: 60, step: 150, smg: 60, shotgun: 60, sniper: 60, smokepop: 80, incendiary: 80, burn: 100,
+  door: 60, step: 150, smg: 60, shotgun: 60, sniper: 60, lance: 60, spitter: 60, smokepop: 80, incendiary: 80, burn: 100,
 };
 
 export function effectDuration(name: SoundName): number {

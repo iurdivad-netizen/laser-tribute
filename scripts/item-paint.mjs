@@ -86,6 +86,32 @@ const GRENADE = (() => {
   return p.outline().rows();
 })();
 
+/** The Riftstalker's lance: a dark violet stock, a lit violet body and a cyan glow along the barrel. */
+const LANCE = (() => {
+  const p = paint(16);
+  p.rect(1, 4, 4, 4, 'D').rect(1, 7, 4, 1, 'k').px(1, 4, 'A');
+  p.rect(5, 4, 7, 3, 'A').rect(5, 4, 7, 1, 'a').rect(5, 6, 7, 1, 'D');
+  p.rect(12, 5, 3, 1, 'c').px(15, 5, 'w');
+  p.px(7, 5, 'c').px(9, 5, 'c');
+  p.px(6, 7, 'D').px(8, 7, 'D');
+  return p.outline().rows();
+})();
+
+/** The Broodwarden's spitter: a green sac behind a short ridged barrel with a yellow tip. */
+const SPITTER = (() => {
+  const p = paint(16);
+  p.ell(4, 5, 3, 3, 'G');
+  p.rect(2, 4, 3, 1, 'g').px(3, 3, 'g').px(2, 5, 'g');
+  p.rect(7, 4, 6, 3, 'G').rect(7, 4, 6, 1, 'g');
+  p.px(8, 7, 'D').px(10, 7, 'D').px(12, 7, 'D');
+  p.rect(13, 5, 2, 1, 'y');
+  p.px(4, 6, 'D').px(5, 7, 'D');
+  return p.outline().rows();
+})();
+
+const VIOLET = { k: OUTLINE, a: '#d8b8ff', A: '#9a63e8', D: '#4a2a8a', c: '#7fe0ff', w: '#ecece8' };
+const ACID = { k: OUTLINE, g: '#a6e85a', G: '#4f9a2e', D: '#2e5a1a', y: '#f2f27a' };
+
 const GREY = { k: OUTLINE, e: '#3cb371', E: '#26734a', L: '#8ff0b0', m: '#9a9aa8', y: '#ffe14d' };
 
 export const ITEM_PAINTED = {
@@ -95,4 +121,6 @@ export const ITEM_PAINTED = {
   item_smg: { palette: METAL, rows: SMG },
   item_sniper: { palette: METAL, rows: SNIPER },
   item_grenade: { palette: GREY, rows: GRENADE },
+  item_lance: { palette: VIOLET, rows: LANCE },
+  item_spitter: { palette: ACID, rows: SPITTER },
 };

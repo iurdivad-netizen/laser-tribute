@@ -3,11 +3,11 @@ import {
   FIGURE_H, FIGURE_W, FIRE_TIP, GUNMETAL, METAL, RISE, STOCK, TIP, WEAPON_AT, WEAPON_STAMPS, armedFigure, bodyFigure, figureMask, flipFigure, unitFigure,
   type FigureSide, type FigureView,
 } from '../src/art/figure';
-import type { Facing, WeaponId } from '../src/core/types';
+import type { Facing, StockWeaponId, WeaponId } from '../src/core/types';
 
 const VIEWS: FigureView[] = ['n', 'ne', 'e', 'se', 's'];
 const SIDES: FigureSide[] = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper', 'alvarez', 'brandt', 'chen', 'dubois'];
-const WEAPONS: WeaponId[] = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper'];
+const WEAPONS: StockWeaponId[] = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper'];
 const WEAPON_COLOURS = [GUNMETAL, METAL, STOCK, TIP];
 const DIR: Record<FigureView, [number, number]> = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1] };
 

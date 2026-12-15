@@ -12,7 +12,7 @@ import { THEME_IDS } from '../core/themes';
 const SCALE = 3;
 const IMAGE_LIST: ImageName[] = [
   'floor_a', 'floor_b', 'floor_c', 'wall', 'door_closed', 'door_open',
-  'item_rifle', 'item_pistol', 'item_grenade', 'item_shotgun', 'item_smg', 'item_sniper', 'corpse_player', 'corpse_enemy',
+  'item_rifle', 'item_pistol', 'item_grenade', 'item_shotgun', 'item_smg', 'item_sniper', 'item_lance', 'item_spitter', 'corpse_player', 'corpse_enemy',
 ];
 const CELL_W = 58;
 const CELL_H = 56;
@@ -31,14 +31,14 @@ export function drawGallery(ctx: CanvasRenderingContext2D, art: Atlas): void {
     const label = name.replace('door_', 'd_');
     drawText(ctx, label.slice(0, 9), x, y + 16 * SCALE + 2, '#8a8fa8');
   });
-  // the fourteen tile, door, item and corpse images at 2x on one row
+  // the sixteen tile, door, item and corpse images on one row, enlarged 1.75 times so they fit
   IMAGE_LIST.forEach((name, i) => {
-    const x = 4 + i * 34;
+    const x = 4 + i * 29;
     ctx.fillStyle = '#2a2f45';
-    ctx.fillRect(x, 120, 32, 32);
+    ctx.fillRect(x, 120, 28, 28);
     ctx.save();
     ctx.translate(x, 120);
-    ctx.scale(2, 2);
+    ctx.scale(1.75, 1.75);
     art.drawImage(ctx, imageOf(name), 0, 0);
     ctx.restore();
   });

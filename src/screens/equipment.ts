@@ -8,7 +8,7 @@ import {
 } from '../core/loadout';
 import { wrapText } from './scene';
 import { coverage, describeStash, emptyStash, throwableKey, type Stash } from '../core/stash';
-import type { GadgetId, ThrowableId, WeaponId } from '../core/types';
+import type { GadgetId, StockWeaponId, ThrowableId } from '../core/types';
 import type { ItemRef } from '../core/world/iteminfo';
 import type { Art } from '../art/planetimages';
 import { VIEW } from '../render/layout';
@@ -116,7 +116,7 @@ const inRect = (px: number, py: number, x: number, y: number, w: number, h: numb
   px >= x && px < x + w && py >= y && py < y + h;
 
 /** The next weapon in the list that is unlocked at the level or lying in the stash, wrapping around. */
-export function nextWeapon(l: Loadout, i: number, level: GearArg, stash: Stash): WeaponId {
+export function nextWeapon(l: Loadout, i: number, level: GearArg, stash: Stash): StockWeaponId {
   const rules = gearRulesOf(level);
   const options = WEAPON_IDS.filter((w) => weaponAllowed(rules, stash, w) || w === l[i].weapon);
   return options[(options.indexOf(l[i].weapon) + 1) % options.length];
@@ -136,7 +136,7 @@ export function nextThrowable(l: Loadout, i: number, level: GearArg, stash: Stas
  * The weapon a tap moves to. Under story rules (a premium exists) the cycle skips weapons the budget cannot pay for, so
  * a soldier is never stuck on a dear weapon with the cheap ones out of reach; level numbers keep the plain cycle.
  */
-export function nextAffordableWeapon(l: Loadout, i: number, budget: number, stash: Stash, level: GearArg): WeaponId {
+export function nextAffordableWeapon(l: Loadout, i: number, budget: number, stash: Stash, level: GearArg): StockWeaponId {
   const rules = gearRulesOf(level);
   const plain = nextWeapon(l, i, level, stash);
   if (rules.premium === null) return plain;

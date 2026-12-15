@@ -5,7 +5,7 @@ import {
 } from '../loadout';
 import { addStash, lootFrom } from '../loot';
 import { STASH_KEYS, coverage, emptyStash, throwableKey, type Stash, type StashKey } from '../stash';
-import type { GameState, WeaponId } from '../types';
+import type { GameState, StockWeaponId, WeaponId } from '../types';
 import { BASE_RULES, levelsOf, storyGearRules, unlocksOf } from './base';
 import type { World } from './world';
 
@@ -59,7 +59,7 @@ export function alliedDiscount(w: World): number {
 export const storyRulesOf = (w: World): GearRules => storyGearRules(w.research.done, alliedDiscount(w));
 
 /** Weapons carried in the armory; pistols are standard issue and are never stored. */
-const STORED_WEAPONS: readonly WeaponId[] = WEAPON_IDS.filter((id) => id !== 'pistol');
+const STORED_WEAPONS: readonly StockWeaponId[] = WEAPON_IDS.filter((id) => id !== 'pistol');
 const isStoredWeapon = (key: StashKey): boolean => (STORED_WEAPONS as readonly string[]).includes(key);
 
 /** The armory's space: every stored item takes one, whatever it is. */

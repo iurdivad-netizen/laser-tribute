@@ -161,7 +161,7 @@ export function wallImage(theme: string, mask: number): Figure {
   return fig;
 }
 
-const ITEM_IMAGES: Record<ItemKind, ImageName> = { rifle: 'item_rifle', pistol: 'item_pistol', grenade: 'item_grenade', shotgun: 'item_shotgun', smg: 'item_smg', sniper: 'item_sniper' };
+const ITEM_IMAGES: Record<ItemKind, ImageName> = { rifle: 'item_rifle', pistol: 'item_pistol', grenade: 'item_grenade', shotgun: 'item_shotgun', smg: 'item_smg', sniper: 'item_sniper', lance: 'item_lance', spitter: 'item_spitter' };
 
 export function itemImage(kind: ItemKind): Figure {
   return imageOf(ITEM_IMAGES[kind]);

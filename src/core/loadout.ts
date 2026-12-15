@@ -1,7 +1,7 @@
 import { ATTACHMENTS, ATTACHMENT_IDS, CONFIG, GADGETS, GADGET_IDS, THROWABLES, THROWABLE_IDS, TUTORIAL_LEVEL, WEAPONS, WEAPON_IDS } from './config';
 import { gearRulesOf, priceFactor, unlocked, type GearArg, type GearRules } from './gear';
 import { coverage, emptyStash, throwableKey, type Stash } from './stash';
-import type { AttachmentId, GadgetId, GameState, ThrowableId, WeaponId } from './types';
+import type { AttachmentId, GadgetId, GameState, ThrowableId, StockWeaponId } from './types';
 
 export const LOADOUT = {
   budget: 120,
@@ -13,7 +13,7 @@ export const LOADOUT = {
 const priced = (base: number, factor: number): number =>
   factor === 1 ? base : factor === 0 ? 0 : Math.max(1, Math.round(base * factor));
 
-export const weaponPrice = (id: WeaponId, rules?: GearRules): number =>
+export const weaponPrice = (id: StockWeaponId, rules?: GearRules): number =>
   priced(WEAPONS[id].price, rules ? priceFactor(rules, 'weapon', id) : 1);
 export const throwablePrice = (s: { throwable?: ThrowableId }, rules?: GearRules): number => {
   const kind = s.throwable ?? 'frag';
@@ -28,13 +28,13 @@ export const clipPrice = (rules?: GearRules): number =>
   priced(LOADOUT.prices.clip, rules?.market ? rules.market.consumable[0] * (1 - rules.market.discount) : 1);
 
 /** Whether a weapon may be carried: unlocked, covered by the stash, or buyable at a premium. */
-export const weaponAllowed = (rules: GearRules, stash: Stash, id: WeaponId): boolean =>
+export const weaponAllowed = (rules: GearRules, stash: Stash, id: StockWeaponId): boolean =>
   unlocked(rules, 'weapon', id) || stash[id] > 0 || rules.premium !== null;
 
 export const SQUAD_SIZE = 4;
 
 export interface SoldierLoadout {
-  weapon: WeaponId;
+  weapon: StockWeaponId;
   grenades: number;
   /** The kind of grenade carried; absent means frag. */
   throwable?: ThrowableId;

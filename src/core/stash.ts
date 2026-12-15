@@ -1,3 +1,4 @@
+import { isStockWeapon } from './config';
 import type { Loadout } from './loadout';
 import type { GameState, ThrowableId } from './types';
 
@@ -74,6 +75,7 @@ export function nextStash(stash: Stash, used: Loadout, finished: GameState): Sta
   for (const [i, s] of used.entries()) {
     const u = soldiers[i];
     if (!u || !u.alive) continue;
+    if (!isStockWeapon(u.weapon)) continue; // a creature's drop lasts the one mission
     if (u.weapon !== s.weapon) next[u.weapon] += 1; // found
     else if (cover[i].weapon) next[u.weapon] += 1; // lent, returned
     next[throwableKey(u.throwable)] += Math.max(0, u.grenades - (s.grenades - cover[i].grenades));

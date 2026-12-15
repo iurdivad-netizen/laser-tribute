@@ -188,7 +188,7 @@ export function renderModule(data) {
 
 export const IMAGE_NAMES = [
   'floor_a', 'floor_b', 'floor_c', 'wall', 'door_closed', 'door_open',
-  'item_rifle', 'item_pistol', 'item_grenade', 'item_shotgun', 'item_smg', 'item_sniper', 'corpse_player', 'corpse_enemy',
+  'item_rifle', 'item_pistol', 'item_grenade', 'item_shotgun', 'item_smg', 'item_sniper', 'item_lance', 'item_spitter', 'corpse_player', 'corpse_enemy',
   'prop_supply_crate', 'prop_oil_drum', 'prop_wood_crate', 'prop_barrel', 'prop_machine', 'prop_tank', 'prop_boulder', 'prop_rocks', 'prop_pillar', 'prop_urn',
   'prop_sandbags', 'prop_crate_stack', 'prop_barrier', 'prop_tyres',
   'prop_plank_stack', 'prop_hay_bale', 'prop_workbench', 'prop_cask',
