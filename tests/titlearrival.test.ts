@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { IMPACTS, PORTAL_SPOTS, arrivalActive, drawArrival } from '../src/screens/titleart';
 
-/** Records the fill styles of the rectangles and whether anything was clipped. */
-function draw(now: number, motion = true, visit = 0): { styles: string[]; clipped: boolean } {
-  const out = { styles: [] as string[], clipped: false };
+/** Records the fill styles of the rectangles and how many times it was clipped. */
+function draw(now: number, motion = true, visit = 0): { styles: string[]; clipped: number } {
+  const out = { styles: [] as string[], clipped: 0 };
   const ctx = new Proxy({ fillStyle: '' } as Record<string, unknown>, {
     get: (target, key: string) => {
       if (key in target) return target[key];
       if (key === 'fillRect') return () => out.styles.push(target.fillStyle as string);
-      return () => { if (key === 'clip') out.clipped = true; };
+      return () => { if (key === 'clip') out.clipped++; };
     },
   });
   drawArrival(ctx as never, now, motion, visit);
@@ -34,7 +34,7 @@ describe('the arrival on the title screen', () => {
 
   it('comes down behind the mountain on some rounds and in front of it on others', () => {
     const clipped = new Set(Array.from({ length: 30 }, (_, v) => draw(SMOKING, true, v).clipped));
-    expect([...clipped].sort()).toEqual([false, true]);
+    expect([...clipped].sort()).toEqual([1, 2]); // the base always, the mountain's ridge when behind it
   });
 
   it('keeps every place on the screen', () => {
