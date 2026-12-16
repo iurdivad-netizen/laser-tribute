@@ -232,9 +232,9 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
   ctx.save();
   ctx.globalAlpha = alpha;
   // the battlefield portal, weathered to sit in the painting: its splashes trimmed off, its colours pulled toward the
-  // dusk, a soft rim and a faint light on the rock around it
+  // dusk, a soft rim, the rock showing through, and a faint light around it
   const glow = ctx.createRadialGradient(x, y, 3, x, y, 22);
-  glow.addColorStop(0, 'rgba(200,100,170,0.4)');
+  glow.addColorStop(0, 'rgba(200,100,170,0.28)');
   glow.addColorStop(1, 'rgba(200,100,170,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(x - 22, y - 22, 44, 44);
@@ -245,7 +245,7 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
     const dy = Math.floor(k / art.width) - EYE.y;
     const out = Math.hypot(dx, dy);
     if (out > 11.5) return;
-    ctx.globalAlpha = alpha * (out > 9 ? 0.55 : 0.95);
+    ctx.globalAlpha = alpha * (out > 9 ? 0.3 : 0.62);
     ctx.fillStyle = dusk(colour);
     ctx.fillRect(x + dx, y + dy, 1, 1);
   });
