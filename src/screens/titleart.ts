@@ -98,9 +98,27 @@ export function drawBackdrop(
   }
 }
 
-/** Where a portal opens on the mountain at the left of the title painting, in the 480x400 menu space: each on a ledge. */
-const PORTAL_SPOTS = [{ x: 3, y: 140 }, { x: 60, y: 192 }, { x: 37, y: 173 }] as const;
-/** One round: a portal opens on a ledge, stays, and vanishes; then a meteor crashes on the next ledge; then quiet. */
+/** Where a portal may open on the mountain at the left of the title painting, in the 480x400 menu space: the top
+ *  and the ledges, clear of the buttons and the faces. */
+export const PORTAL_SPOTS = [
+  { x: 3, y: 141 }, { x: 22, y: 150 }, { x: 36, y: 173 }, { x: 46, y: 192 }, { x: 64, y: 194 }, { x: 6, y: 214 },
+  { x: 48, y: 234 }, { x: 18, y: 262 }, { x: 72, y: 264 }, { x: 122, y: 262 }, { x: 156, y: 268 },
+] as const;
+/**
+ * Where a meteor may come down. `behind` the mountain: it drops out of sight past the ridge, and the flash and the
+ * smoke rise over the top. Otherwise it hits the open ground in front.
+ */
+export const IMPACTS = [
+  { x: -4, y: 170, behind: true }, { x: 14, y: 176, behind: true }, { x: 58, y: 214, behind: true },
+  { x: 126, y: 246, behind: true }, { x: 204, y: 270, behind: true }, { x: 284, y: 286, behind: true },
+  { x: 108, y: 282, behind: false }, { x: 176, y: 278, behind: false }, { x: 250, y: 284, behind: false }, { x: 318, y: 280, behind: false },
+] as const;
+/** The top edge of the mountain and the mesas behind it, left to right, traced from the painting. */
+const RIDGE = [
+  [-80, 143], [-55, 150], [-42, 147], [-10, 153], [15, 158], [23, 194], [45, 198], [63, 196], [100, 202], [110, 230],
+  [152, 232], [168, 255], [190, 252], [230, 250], [250, 267], [285, 272], [330, 262], [480, 262],
+] as const;
+/** One round: a portal opens, stays, and vanishes; then a meteor comes down and its smoke drifts off; then quiet. */
 const ROUND = 18000;
 const OPEN_FADE = 600;
 const CLOSE_AT = 6000;
@@ -108,47 +126,98 @@ const CLOSE_FADE = 1200;
 const METEOR_AT = 9000;
 const METEOR_FLIGHT = 1400;
 const IMPACT_FLASH = 900;
+const SMOKE_MS = 5500;
+const PUFFS = 12;
 /** The first portal opens a few seconds after the screen opens. */
 const PHASE = 15000;
+/** Differs from one visit to the next, so the places do too. */
+const VISIT = Math.floor(Math.random() * 10000);
 
-/** True while the portal opens or closes, a meteor flies or its flash fades: the title then needs a frame every tick. */
+/** A number from 0 up to 1 that looks random and is always the same for the same pair. */
+const roll = (n: number, salt: number): number => {
+  const v = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** True while the portal opens or closes, a meteor flies or its smoke drifts: the title then needs a frame every tick. */
 export function arrivalActive(now: number): boolean {
   const t = (now + PHASE) % ROUND;
-  return t < OPEN_FADE || (t >= CLOSE_AT && t < CLOSE_AT + CLOSE_FADE) || (t >= METEOR_AT && t < METEOR_AT + METEOR_FLIGHT + IMPACT_FLASH);
+  return t < OPEN_FADE || (t >= CLOSE_AT && t < CLOSE_AT + CLOSE_FADE) || (t >= METEOR_AT && t < METEOR_AT + METEOR_FLIGHT + SMOKE_MS);
+}
+
+/** Keeps what follows above the ridge, so it passes behind the mountain. */
+function clipToSky(ctx: CanvasRenderingContext2D): void {
+  ctx.beginPath();
+  ctx.moveTo(-FAR, -FAR);
+  ctx.lineTo(FAR, -FAR);
+  ctx.lineTo(FAR, RIDGE[RIDGE.length - 1][1]);
+  for (let i = RIDGE.length - 1; i >= 0; i--) ctx.lineTo(RIDGE[i][0], RIDGE[i][1]);
+  ctx.lineTo(-FAR, RIDGE[0][1]);
+  ctx.closePath();
+  ctx.clip();
+}
+
+/** A round puff made of two crossed rectangles. */
+function puff(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  const inner = Math.max(1, Math.round(r * 0.6));
+  ctx.fillRect(x - r, y - inner, 2 * r, 2 * inner);
+  ctx.fillRect(x - inner, y - r, 2 * inner, 2 * r);
 }
 
 /**
- * A hint of what the missions hold: a violet portal opens on the mountain at the left of the painting, glimmers and
- * vanishes; then a meteor streaks in from the top right and crashes on another ledge with a flash. The next round
- * starts elsewhere. Without `motion` (reduced motion) there is no meteor and no flash: the portal only fades in and out.
+ * The meteor, its flash and the smoke after it. Without `motion` there is only a still column of smoke that fades
+ * in and out.
  */
-export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion = true): void {
-  const t = (now + PHASE) % ROUND;
-  const round = Math.floor((now + PHASE) / ROUND);
-  const { x, y } = PORTAL_SPOTS[round % PORTAL_SPOTS.length];
-  const alpha = Math.min(1, Math.max(0, t / OPEN_FADE)) * Math.min(1, Math.max(0, (CLOSE_AT + CLOSE_FADE - t) / CLOSE_FADE));
-  const hit = PORTAL_SPOTS[(round + 1) % PORTAL_SPOTS.length]; // the meteor crashes on the next ledge
-  const since = t - METEOR_AT;
-  const flash = motion && since >= METEOR_FLIGHT && since < METEOR_FLIGHT + IMPACT_FLASH ? 1 - (since - METEOR_FLIGHT) / IMPACT_FLASH : 0;
-  if (motion && since >= 0 && since < METEOR_FLIGHT) { // the meteor: a bright head and a trail that fades
+function drawImpact(ctx: CanvasRenderingContext2D, since: number, round: number, visit: number, motion: boolean): void {
+  if (since < 0 || since >= METEOR_FLIGHT + SMOKE_MS) return;
+  const hit = IMPACTS[Math.floor(roll(round + visit, 2) * IMPACTS.length)];
+  const after = since - METEOR_FLIGHT;
+  ctx.save();
+  if (hit.behind) clipToSky(ctx);
+  if (motion && after < 0) { // a bright head and a trail that fades
     const p = since / METEOR_FLIGHT;
-    const from = { x: 430, y: -6 };
-    const to = { x: hit.x + 10, y: hit.y + 6 };
+    const from = { x: 180 + Math.round(roll(round + visit, 3) * 290), y: -6 };
     for (let i = 0; i < 26; i++) {
       const q = Math.max(0, p - i * 0.007);
       ctx.fillStyle = i < 2 ? '#ffffff' : `rgba(255,${200 - i * 6},90,${1 - i / 26})`;
       const size = i < 3 ? 4 : i < 12 ? 3 : 2;
-      ctx.fillRect(Math.round(from.x + (to.x - from.x) * q), Math.round(from.y + (to.y - from.y) * q), size, size);
+      ctx.fillRect(Math.round(from.x + (hit.x - from.x) * q), Math.round(from.y + (hit.y - from.y) * q), size, size);
     }
   }
-  if (flash > 0) { // light on the ground where it landed
-    const r = Math.round(6 + 24 * (1 - flash));
+  if (motion && after >= 0 && after < IMPACT_FLASH) { // the light of the blow; from behind it glows higher, over the ridge
+    const flash = 1 - after / IMPACT_FLASH;
+    const r = Math.round(8 + 26 * (1 - flash));
+    const up = hit.behind ? 3 : 1;
     ctx.fillStyle = `rgba(255,200,140,${0.35 * flash})`;
-    ctx.fillRect(hit.x + 10 - r, hit.y + 5, 2 * r, 3);
-    ctx.fillRect(hit.x + 10 - r + 3, hit.y + 3, 2 * r - 6, 7);
+    puff(ctx, hit.x, hit.y - (hit.behind ? 14 : 0), r);
     ctx.fillStyle = `rgba(255,245,225,${0.7 * flash})`;
-    ctx.fillRect(hit.x + 10 - 4, hit.y + 3, 8, 7);
+    ctx.fillRect(hit.x - 4, hit.y - 3 * up, 8, 4 * up);
   }
+  if (after >= 0) {
+    for (let i = 0; i < PUFFS; i++) {
+      // each puff leaves a little after the last, climbs, drifts on the wind, swells and thins out
+      const age = motion ? (after - i * 180) / (SMOKE_MS - PUFFS * 180) : i / PUFFS;
+      if (age < 0 || age >= 1) continue;
+      const fadeAll = motion ? 1 : Math.min(1, after / 800, (SMOKE_MS - after) / 1500);
+      const grey = 120 + Math.round(60 * age); // pale enough to read against the dusk
+      ctx.fillStyle = `rgba(${grey},${grey - 8},${grey - 12},${0.85 * (1 - age) ** 0.6 * fadeAll})`;
+      puff(ctx, Math.round(hit.x + 26 * age * age + 4 * Math.sin(i * 2.4)), Math.round(hit.y - (hit.behind ? 95 : 75) * age), Math.round(3 + 7 * age));
+    }
+  }
+  ctx.restore();
+}
+
+/**
+ * A hint of what the missions hold: a violet portal opens somewhere on the mountain, glimmers and vanishes; then a
+ * meteor streaks in and comes down behind the mountain or out on the plain, and smoke rises where it fell. The places
+ * change every round. Without `motion` (reduced motion) there is no meteor and no flash: portal and smoke fade.
+ */
+export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion = true, visit = VISIT): void {
+  const t = (now + PHASE) % ROUND;
+  const round = Math.floor((now + PHASE) / ROUND);
+  const { x, y } = PORTAL_SPOTS[Math.floor(roll(round + visit, 1) * PORTAL_SPOTS.length)];
+  const alpha = Math.min(1, Math.max(0, t / OPEN_FADE)) * Math.min(1, Math.max(0, (CLOSE_AT + CLOSE_FADE - t) / CLOSE_FADE));
+  drawImpact(ctx, t - METEOR_AT, round, visit, motion);
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
