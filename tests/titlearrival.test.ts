@@ -34,7 +34,7 @@ describe('the arrival on the title screen', () => {
 
   it('comes down behind the mountain on some rounds and in front of it on others', () => {
     const clipped = new Set(Array.from({ length: 30 }, (_, v) => draw(SMOKING, true, v).clipped));
-    expect([...clipped].sort()).toEqual([1, 2]); // the base always, the mountain's ridge when behind it
+    expect([...clipped].sort()).toEqual([2, 3]); // the base for lights and fall, the mountain's ridge when behind it
   });
 
   it('keeps every place on the screen', () => {
