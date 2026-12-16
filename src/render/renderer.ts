@@ -2,6 +2,7 @@ import { drawFireFx, fireFxFrame, fireFxReady } from './firefx';
 import type { SpriteName } from '../art/sprites';
 import { Atlas } from '../art/atlas';
 import { RISE, unitFigure, type Figure, overhang } from '../art/figure';
+import { SPAWNER_FRAME_MS } from '../art/creatures';
 import { ARMOUR_PIP, pipPositions, rankPips } from '../art/sprite';
 import { corpseHalves, corpseLook } from '../art/corpse';
 import { cellHash, decalFor, itemImage, propFor, themeFor, tileImage, wallImage } from '../art/theme';
@@ -216,6 +217,7 @@ export function drawGame(
 
   // Living units in order of tile row, the lowest row last, so a figure in front covers the one behind it (and the wall
   // its head overlaps). The sort is stable: units on one row keep their list order.
+  const spawnerFrame = Math.floor(now / SPAWNER_FRAME_MS); // the screen is redrawn at least this often
   const living = state.units
     .filter((u) => (u.alive || effects.standing(u.id, now)) && !(u.side === 'enemy' && !visible[u.pos.y][u.pos.x]))
     .sort((p, q) => p.pos.y - q.pos.y);
@@ -229,7 +231,7 @@ export function drawGame(
     const off = effects.unitOffset(u.id, now);
     const x0 = Math.round(u.pos.x * T + off.x); // the top-left of the tile the feet stand on
     const y0 = Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now));
-    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now));
+    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now), spawnerFrame);
     art.drawImage(ctx, figure, x0 - overhang(figure), y0 - RISE, { flip });
     const cx = x0 + T / 2;
 
@@ -284,7 +286,7 @@ export function drawGame(
     if (fadeOthers && u.side === 'player' && u.id !== selected!.id) continue; // already see-through; a second layer would undo it
     const inFire = fires.some((h) => h.pos.x === u.pos.x && (h.pos.y === u.pos.y || h.pos.y === u.pos.y + 1));
     if (!inFire && !smoke.some((h) => chebyshev(h.pos, u.pos) <= 1)) continue;
-    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now));
+    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now), spawnerFrame);
     const off = effects.unitOffset(u.id, now);
     art.drawImage(ctx, figure, Math.round(u.pos.x * T + off.x) - overhang(figure), Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now)) - RISE, { flip });
   }
