@@ -268,7 +268,7 @@ export class App {
       now - this.lastDrawn >= IDLE_BEAT_MS ||
       this.clock() < this.noticeUntil ||
       this.clock() < this.newArmedUntil ||
-      (this.screen === 'title' && arrivalActive(now)) ||
+      (this.screen === 'title' && (!this.reducedMotion || arrivalActive(now))) || // the searchlights sweep
       (this.screen === 'mission' && !!this.controller?.animating(now));
     if (yes) this.lastDrawn = now; // the caller draws now, which restarts the beat
     return yes;

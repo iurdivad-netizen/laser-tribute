@@ -234,6 +234,54 @@ function drawImpact(ctx: CanvasRenderingContext2D, since: number, round: number,
   ctx.restore();
 }
 
+/** The two lamps on the mast, and the way the painted beam of each points (radians, 0 is right, down is positive). */
+const LAMPS = [{ x: 467, y: 177, aim: 2.45 }, { x: 481, y: 177, aim: 0.55 }] as const;
+const BEAM = 130;
+
+/**
+ * Searchlights from the mast, sweeping slowly about the painted beams. Without `motion` they hold still and only
+ * brighten and dim.
+ */
+function drawFloodlights(ctx: CanvasRenderingContext2D, now: number, motion: boolean): void {
+  ctx.save();
+  clipOffBase(ctx); // the dome stands in front of a beam that swings low
+  LAMPS.forEach((lamp, i) => {
+    const aim = lamp.aim + (motion ? 0.6 * Math.sin(now / (1900 + 500 * i) + 2 * i) : 0);
+    const bright = motion ? 1 : 0.6 + 0.6 * Math.sin(now / 1300 + 2 * i);
+    ctx.fillStyle = `rgba(255,215,150,${0.12 * bright})`;
+    for (const [length, spread] of [[BEAM, 0.11], [0.7 * BEAM, 0.08], [0.4 * BEAM, 0.05]]) { // brighter near the lamp
+      ctx.beginPath();
+      ctx.moveTo(lamp.x, lamp.y);
+      ctx.lineTo(lamp.x + length * Math.cos(aim - spread), lamp.y + length * Math.sin(aim - spread));
+      ctx.lineTo(lamp.x + length * Math.cos(aim + spread), lamp.y + length * Math.sin(aim + spread));
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+  ctx.restore();
+}
+
+/** The painted warning lights on the mast: two red pairs, and the amber one at the tip. */
+const BEACONS = [
+  { x: 469, y: 144, rgb: '255,60,50' }, { x: 478, y: 144, rgb: '255,60,50' },
+  { x: 469, y: 164, rgb: '255,60,50' }, { x: 478, y: 164, rgb: '255,60,50' },
+  { x: 473, y: 123, rgb: '255,160,80' },
+] as const;
+const BLINK = 400;
+
+/** Each mast light blinks on its own, at random: lit it flares, unlit its painted glow is shaded out. */
+function drawBeacons(ctx: CanvasRenderingContext2D, now: number): void {
+  for (const [i, light] of BEACONS.entries()) {
+    const lit = roll(Math.floor(now / BLINK), 10 + i) < 0.5;
+    for (const [radius, alpha] of lit ? [[5, 0.25], [2, 0.9]] : [[4, 0.8]]) {
+      ctx.fillStyle = `rgba(${lit ? light.rgb : '60,30,34'},${alpha})`;
+      ctx.beginPath();
+      ctx.arc(light.x, light.y, radius, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+}
+
 /**
  * A hint of what the missions hold: the portal opens somewhere on the mountain, turns and vanishes; then a
  * meteor streaks in and comes down behind the mountain or out on the plain, and smoke rises where it fell. The places
@@ -244,6 +292,8 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
   const round = Math.floor((now + PHASE) / ROUND);
   const { x, y } = PORTAL_SPOTS[Math.floor(roll(round + visit, 1) * PORTAL_SPOTS.length)];
   const alpha = Math.min(1, Math.max(0, t / OPEN_FADE)) * Math.min(1, Math.max(0, (CLOSE_AT + CLOSE_FADE - t) / CLOSE_FADE));
+  drawFloodlights(ctx, now, motion);
+  drawBeacons(ctx, now);
   drawImpact(ctx, t - METEOR_AT, round, visit, motion);
   if (alpha <= 0) return;
   ctx.save();
