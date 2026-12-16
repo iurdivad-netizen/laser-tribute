@@ -30,9 +30,16 @@ function figure(name: string, art: { palette: string[]; rows: string[] }): Figur
   return f;
 }
 
-/** The figure of a hybrid, portal or egg; null for everyone else. A hybrid has no throwing pose: it stands. */
-export function creatureFigure(role?: EnemyRole, view: FigureView = 's', pose: Pose = 'stand'): Figure | null {
-  if (role === 'portal' || role === 'egg') return figure(role, CREATURE_ART[role]);
+/** How long each of the four frames of a portal's and an egg's idle loop shows. */
+export const SPAWNER_FRAME_MS = 250;
+
+/** The figure of a hybrid, portal or egg; null for everyone else. A hybrid has no throwing pose: it stands.
+ *  A portal and an egg take `frame`, which wraps round their loop. */
+export function creatureFigure(role?: EnemyRole, view: FigureView = 's', pose: Pose = 'stand', frame = 0): Figure | null {
+  if (role === 'portal' || role === 'egg') {
+    const still = `${role}_${frame % 4}`;
+    return figure(still, CREATURE_ART[still]);
+  }
   if (role !== 'riftstalker' && role !== 'broodwarden') return null;
   const name = `${role}_${view}_${pose === 'throw' ? 'stand' : pose}`;
   return figure(name, CREATURE_ART[name]);

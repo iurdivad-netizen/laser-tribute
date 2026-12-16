@@ -243,11 +243,11 @@ export function figureSide(side: Side, role?: EnemyRole, name?: string): FigureS
 
 /** Facings 0 to 4 have their own view; 5, 6, 7 are the horizontal mirror of 3, 2, 1. */
 export function unitFigure(
-  side: Side, facing: Facing, weapon: WeaponId, role?: EnemyRole, name?: string, pose: Pose = 'stand',
+  side: Side, facing: Facing, weapon: WeaponId, role?: EnemyRole, name?: string, pose: Pose = 'stand', frame = 0,
 ): { figure: Figure; flip: boolean } {
   const flip = facing > 4;
   const base = flip ? 8 - facing : facing;
-  const own = creatureFigure(role, FACING_VIEW[base], pose);
+  const own = creatureFigure(role, FACING_VIEW[base], pose, frame);
   if (own) return { figure: own, flip };
   return { figure: armedFigure(figureSide(side, role, name), FACING_VIEW[base], weapon, pose), flip };
 }

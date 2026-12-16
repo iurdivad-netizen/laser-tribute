@@ -155,6 +155,35 @@ function still(name) {
   return rows.flat();
 }
 
+// Their idle loop, four frames made from the still.
+
+const rgb = (p) => [1, 3, 5].map((i) => parseInt(p.slice(i, i + 2), 16));
+const scaled = (p, k) => '#' + rgb(p).map((v) => Math.min(255, Math.round(v * k)).toString(16).padStart(2, '0')).join('');
+const grid = (pixels) => Array.from({ length: H }, (_, y) => pixels.slice(y * 2 * W, (y + 1) * 2 * W));
+
+/** Two arms of light turning round the void, a quarter of the way to the next arm each frame. */
+function swirl(pixels, f) {
+  const hole = pixels.flatMap((p, i) => (p === '#000000' ? [[i % (2 * W), Math.floor(i / (2 * W))]] : [])).filter(([x, y]) => x > 8 && x < 22 && y > 10 && y < 24);
+  const [cx, cy] = [0, 1].map((k) => hole.reduce((sum, p) => sum + p[k], 0) / hole.length);
+  return pixels.map((p, i) => {
+    if (!p || Math.max(...rgb(p)) < 40) return p; // the outline and the void stay
+    const [dx, dy] = [(i % (2 * W)) - cx, Math.floor(i / (2 * W)) - cy];
+    const wave = Math.sin(2 * Math.atan2(dy, dx) + Math.hypot(dx, dy) * 0.6 - (f * Math.PI) / 2);
+    return wave > 0.5 ? scaled(p, 1.35) : wave < -0.5 ? scaled(p, 0.7) : p;
+  });
+}
+
+/** It swells and settles like something breathing inside, the green light brightest when fullest. */
+function throb(pixels, f) {
+  const full = [0, 1, 2, 1][f];
+  const g = warp(grid(pixels), (x, y) => [full === 0 ? 0 : (x < 16 ? -1 : 1) * fade(y, 6, 14) * (1 - fade(y, 24, 28)) * fade(Math.abs(x - 15.5), 2, 9) * full, 0]);
+  return g.flat().map((p) => {
+    if (!p) return p;
+    const [r, green, b] = rgb(p);
+    return green > 120 && green > r * 1.2 && green > b * 1.5 ? scaled(p, [0.75, 1, 1.3][full]) : p;
+  });
+}
+
 function encode(pixels, w = W) {
   const palette = [...new Set(pixels.filter(Boolean))];
   if (palette.length > CHARS.length) throw new Error(`${palette.length} colours, ${CHARS.length} symbols`);
@@ -167,7 +196,10 @@ const art = {};
 for (const name of ['riftstalker', 'broodwarden']) {
   for (const view of ['n', 'ne', 'e', 'se', 's']) for (const pose of ['stand', 'step0', 'step1', 'fire']) art[`${name}_${view}_${pose}`] = encode(hybrid(name, view, pose), SHEETS[name].w);
 }
-for (const name of ['portal', 'egg']) art[name] = encode(still(name), 2 * W);
+for (const [name, move] of [['portal', swirl], ['egg', throb]]) {
+  const pixels = still(name);
+  for (let f = 0; f < 4; f++) art[`${name}_${f}`] = encode(move(pixels, f), 2 * W);
+}
 
 const body = Object.entries(art)
   .map(([k, a]) => `  ${k}: { palette: ${JSON.stringify(a.palette)}, rows: ${JSON.stringify(a.rows)} },`)

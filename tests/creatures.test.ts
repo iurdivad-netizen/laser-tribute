@@ -201,6 +201,12 @@ describe('hybrid creatures', () => {
     }
   });
 
+  it.each(['portal', 'egg'] as const)('the %s idles in a four-frame loop', (role) => {
+    const at = (f: number) => creatureFigure(role, 's', 'stand', f)!.pixels;
+    expect(at(2)).not.toEqual(at(0));
+    expect(at(4)).toEqual(at(0));
+  });
+
   it('turns and walks', () => {
     for (const role of ['riftstalker', 'broodwarden'] as const) {
       const look = (view: 'n' | 'e' | 's', pose: 'stand' | 'step0' | 'step1') => creatureFigure(role, view, pose)!.pixels.join();
