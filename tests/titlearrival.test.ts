@@ -41,7 +41,7 @@ describe('the arrival on the title screen', () => {
     for (const p of [...PORTAL_SPOTS, ...IMPACTS]) {
       expect(p.x).toBeGreaterThanOrEqual(-10);
       expect(p.x).toBeLessThan(480);
-      expect(p.y).toBeLessThan(289); // above the row of faces
+      expect(p.y).toBeLessThan(289); // on the painting's ground or above
     }
   });
 });

@@ -2,7 +2,7 @@ import { NO_ART, type Art } from '../art/planetimages';
 import type { Mode } from '../core/campaign';
 import { UI, drawButton, drawFrame } from '../ui/frame';
 import { defaultFont, drawText } from '../ui/text';
-import { drawArrival, drawBackdrop, drawFaces, type TitleArtId } from './titleart';
+import { drawArrival, drawBackdrop, type TitleArtId } from './titleart';
 
 export interface TitleView {
   /** The game the left continue button would resume, or null when there is no save. */
@@ -95,5 +95,4 @@ export function drawTitle(ctx: CanvasRenderingContext2D, v: TitleView, art: Art<
   drawText(
     ctx, `${v.continue ? 'ENTER CONTINUE   ' : ''}N NEW CAMPAIGN   T TUTORIAL`, c.x + c.w / 2, c.y + 238, UI.hint, 'center',
   );
-  drawFaces(ctx);
 }
