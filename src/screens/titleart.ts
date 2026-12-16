@@ -134,6 +134,15 @@ const PHASE = 15000;
 /** Differs from one visit to the next, so the places do too. */
 const VISIT = Math.floor(Math.random() * 10000);
 
+/** The middle of the dark eye in the portal sprite. */
+const EYE = { x: 15, y: 17 };
+
+/** A '#rrggbb' colour a quarter of the way to the painting's dusk. */
+const dusk = (colour: string): string => {
+  const mix = [125, 70, 75].map((tone, i) => Math.round(parseInt(colour.slice(1 + 2 * i, 3 + 2 * i), 16) * 0.75 + tone * 0.25));
+  return `rgb(${mix.join(',')})`;
+};
+
 /** A number from 0 up to 1 that looks random and is always the same for the same pair. */
 const roll = (n: number, salt: number): number => {
   const v = Math.sin(n * 127.1 + salt * 311.7) * 43758.5453;
@@ -222,12 +231,23 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  // the same portal as on the battlefield, its loop and all, a pixel of it to a pixel of the painting
+  // the battlefield portal, weathered to sit in the painting: its splashes trimmed off, its colours pulled toward the
+  // dusk, a soft rim and a faint light on the rock around it
+  const glow = ctx.createRadialGradient(x, y, 3, x, y, 22);
+  glow.addColorStop(0, 'rgba(200,100,170,0.4)');
+  glow.addColorStop(1, 'rgba(200,100,170,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - 22, y - 22, 44, 44);
   const art = creatureFigure('portal', 's', 'stand', Math.floor(now / SPAWNER_FRAME_MS))!;
   art.pixels.forEach((colour, k) => {
     if (!colour) return;
-    ctx.fillStyle = colour;
-    ctx.fillRect(x - art.width / 2 + (k % art.width), y - art.height / 2 + Math.floor(k / art.width), 1, 1);
+    const dx = (k % art.width) - EYE.x;
+    const dy = Math.floor(k / art.width) - EYE.y;
+    const out = Math.hypot(dx, dy);
+    if (out > 11.5) return;
+    ctx.globalAlpha = alpha * (out > 9 ? 0.55 : 0.95);
+    ctx.fillStyle = dusk(colour);
+    ctx.fillRect(x + dx, y + dy, 1, 1);
   });
   ctx.restore();
 }
