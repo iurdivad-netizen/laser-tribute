@@ -112,13 +112,20 @@ export const PORTAL_SPOTS = [
 export const IMPACTS = [
   { x: -4, y: 170, behind: true }, { x: 14, y: 176, behind: true }, { x: 58, y: 214, behind: true },
   { x: 126, y: 246, behind: true }, { x: 204, y: 270, behind: true }, { x: 284, y: 286, behind: true },
-  { x: 108, y: 282, behind: false }, { x: 176, y: 278, behind: false }, { x: 250, y: 284, behind: false }, { x: 318, y: 280, behind: false },
+  { x: 108, y: 282, behind: false }, { x: 176, y: 278, behind: false }, { x: 250, y: 284, behind: false }, { x: 318, y: 280, behind: true },
 ] as const;
 /** The top edge of the mountain and the mesas behind it, left to right, traced from the painting. */
 const RIDGE = [
   [-80, 143], [-55, 150], [-42, 147], [-10, 153], [15, 158], [23, 194], [45, 198], [63, 196], [100, 202], [110, 230],
   [152, 232], [168, 255], [190, 252], [230, 250], [250, 267], [285, 272], [330, 262], [480, 262],
 ] as const;
+/** The outline of the base and its mast, traced from the painting. Nothing that falls passes in front of it. */
+const BASE = [
+  [282, 288], [297, 247], [328, 248], [329, 255], [364, 255], [375, 236], [411, 235], [416, 255], [420, 238], [429, 238],
+  [429, 220], [434, 208], [452, 202], [467, 202], [468, 124], [473, 124], [479, 202], [490, 202], [510, 208], [518, 220],
+  [518, 248], [534, 248], [540, 234], [FAR, 234], [FAR, 288],
+] as const;
+
 /** One round: a portal opens, stays, and vanishes; then a meteor comes down and its smoke drifts off; then quiet. */
 const ROUND = 18000;
 const OPEN_FADE = 600;
@@ -167,6 +174,15 @@ function clipToSky(ctx: CanvasRenderingContext2D): void {
   ctx.clip();
 }
 
+/** Keeps what follows off the base, so it passes behind the building. */
+function clipOffBase(ctx: CanvasRenderingContext2D): void {
+  ctx.beginPath();
+  ctx.rect(-FAR, -FAR, 3 * FAR, 3 * FAR);
+  BASE.forEach(([bx, by], i) => (i ? ctx.lineTo(bx, by) : ctx.moveTo(bx, by)));
+  ctx.closePath();
+  ctx.clip('evenodd');
+}
+
 /** A round puff made of two crossed rectangles. */
 function puff(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   const inner = Math.max(1, Math.round(r * 0.6));
@@ -183,6 +199,7 @@ function drawImpact(ctx: CanvasRenderingContext2D, since: number, round: number,
   const hit = IMPACTS[Math.floor(roll(round + visit, 2) * IMPACTS.length)];
   const after = since - METEOR_FLIGHT;
   ctx.save();
+  clipOffBase(ctx);
   if (hit.behind) clipToSky(ctx);
   if (motion && after < 0) { // a bright head and a trail that fades
     const p = since / METEOR_FLIGHT;
