@@ -193,7 +193,7 @@ describe('hybrid creatures', () => {
       for (const view of ['n', 'ne', 'e', 'se', 's'] as const) {
         for (const pose of ['stand', 'step0', 'step1', 'fire', 'throw'] as const) {
           const f = creatureFigure(role, view, pose)!;
-          expect(f.width, f.name).toBe(role === 'riftstalker' ? 20 : role === 'broodwarden' ? 32 : 16);
+          expect(f.width, f.name).toBe(role === 'riftstalker' ? 20 : 32);
           expect(f.pixels).toHaveLength(f.width * 32);
           expect(f.pixels.every((p) => p === null || /^#[0-9a-f]{6}$/.test(p)), f.name).toBe(true);
         }
