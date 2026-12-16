@@ -1,10 +1,6 @@
 import { SPAWNER_FRAME_MS, creatureFigure } from '../art/creatures';
 import type { Art } from '../art/planetimages';
-import { ORIGINALS } from '../core/world/story';
 import { VIEW } from '../render/layout';
-import { UI } from '../ui/frame';
-import { drawText } from '../ui/text';
-import { faceImage } from './faces';
 
 export type TitleArtId = 'title_backdrop' | 'story_camp' | 'story_memorial' | 'story_victory' | 'story_defeat' | 'equipment_backdrop'
   | 'base_lab' | 'base_barracks' | 'base_training' | 'base_hospital' | 'squad_barracks';
@@ -14,9 +10,6 @@ export const TITLE_ART_IDS: readonly TitleArtId[] = ['title_backdrop', 'story_ca
 
 /** Where the painted picture goes in the 480x400 menu space: wider than the menu, so wider windows still see painting. */
 export const BACKDROP = { x: -80, y: 0, w: 640, h: 400 } as const;
-/** The four faces under the buttons: the left one's corner, their size and the distance from one to the next. */
-export const FACE_ROW = { x: 94, y: 300, size: 64, step: 76 } as const;
-
 /** How far past the picture the fills reach: more than any window shows. */
 export const FAR = 3000;
 const BEHIND = '#141213';
@@ -100,7 +93,7 @@ export function drawBackdrop(
 }
 
 /** Where a portal may open on the mountain at the left of the title painting, in the 480x400 menu space: the top
- *  and the ledges, clear of the buttons and the faces. */
+ *  and the ledges, clear of the buttons. */
 export const PORTAL_SPOTS = [
   { x: 3, y: 141 }, { x: 22, y: 150 }, { x: 36, y: 173 }, { x: 46, y: 192 }, { x: 64, y: 194 }, { x: 6, y: 214 },
   { x: 48, y: 234 }, { x: 18, y: 262 }, { x: 72, y: 264 }, { x: 122, y: 262 }, { x: 156, y: 268 },
@@ -267,14 +260,18 @@ const BEACONS = [
   { x: 469, y: 164, rgb: '255,60,50' }, { x: 478, y: 164, rgb: '255,60,50' },
   { x: 473, y: 123, rgb: '255,160,80' },
 ] as const;
-const BLINK = 400;
+/** As on a real mast: all together, thirty flashes a minute, each swelling up and dying down. */
+const BLINK = 2000;
+const FLASH = 800;
+const SWELL = 250;
 
-/** Each mast light blinks on its own, at random: lit it flares, unlit its painted glow is shaded out. */
+/** The mast lights flash: lit they flare, between flashes their painted glow is shaded out. */
 function drawBeacons(ctx: CanvasRenderingContext2D, now: number): void {
-  for (const [i, light] of BEACONS.entries()) {
-    const lit = roll(Math.floor(now / BLINK), 10 + i) < 0.5;
-    for (const [radius, alpha] of lit ? [[5, 0.25], [2, 0.9]] : [[4, 0.8]]) {
-      ctx.fillStyle = `rgba(${lit ? light.rgb : '60,30,34'},${alpha})`;
+  const t = now % BLINK;
+  const lit = Math.max(0, Math.min(1, t / SWELL, (FLASH - t) / SWELL));
+  for (const light of BEACONS) {
+    for (const [radius, rgb, alpha] of [[4, '60,30,34', 0.8 * (1 - lit)], [5, light.rgb, 0.25 * lit], [2, light.rgb, 0.9 * lit]] as const) {
+      ctx.fillStyle = `rgba(${rgb},${alpha})`;
       ctx.beginPath();
       ctx.arc(light.x, light.y, radius, 0, 2 * Math.PI);
       ctx.fill();
@@ -327,21 +324,4 @@ export function drawShadedBackdrop(ctx: CanvasRenderingContext2D, art: Art<Title
   drawBackdrop(ctx, art, id);
   ctx.fillStyle = BACKDROP_DIM;
   ctx.fillRect(-FAR, -FAR, VIEW.width + 2 * FAR, VIEW.height + 2 * FAR);
-}
-
-/** The four mercenaries the story is about, framed, each with a name. */
-export function drawFaces(
-  ctx: CanvasRenderingContext2D, face: (name: string) => CanvasImageSource | null = (name) => faceImage(name, false),
-): void {
-  const { x, y, size, step } = FACE_ROW;
-  ORIGINALS.forEach((name, i) => {
-    const fx = x + i * step;
-    ctx.fillStyle = BEHIND;
-    ctx.fillRect(fx - 1, y - 1, size + 2, size + 2);
-    const image = face(name);
-    if (image) ctx.drawImage(image, fx, y, size, size);
-    ctx.fillStyle = 'rgba(8,9,16,0.8)';
-    ctx.fillRect(fx - 1, y + size + 2, size + 2, 11);
-    drawText(ctx, name.toUpperCase(), fx + size / 2, y + size + 5, UI.text, 'center');
-  });
 }

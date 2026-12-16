@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { TITLE, continueLines, drawTitle, titleHit, type TitleView } from '../src/screens/title';
-import { FACE_ROW } from '../src/screens/titleart';
 import { textWidth, unsupportedChars } from '../src/ui/font';
 import { onText, type TextRun } from '../src/ui/text';
 
@@ -103,22 +102,13 @@ describe('title screen', () => {
     }
   });
 
-  it('shows the four mercenaries below the menu', () => {
-    const runs = texts(view());
-    const t = runs.map((r) => r.text);
-    for (const name of ['ALVAREZ', 'BRANDT', 'CHEN', 'DUBOIS']) expect(t).toContain(name);
-    expect(FACE_ROW.y - 1).toBeGreaterThanOrEqual(TITLE.tutorial.y + TITLE.tutorial.h);
-    const hint = runs.find((r) => r.text.includes('N NEW CAMPAIGN'))!;
-    expect(hint.y + 7).toBeLessThanOrEqual(FACE_ROW.y - 1);
-  });
-
   it('backs only the hint with a dark strip', () => {
     const strips = (v: TitleView): number[][] => {
       const found: number[][] = [];
       let style = '';
       const ctx = new Proxy({}, {
         get: (_t, name: string) => (...args: number[]) => {
-          if (name === 'fillRect' && style === 'rgba(8,9,16,0.8)' && args[1] < FACE_ROW.y - 1) found.push(args);
+          if (name === 'fillRect' && style === 'rgba(8,9,16,0.8)') found.push(args);
         },
         set: (_t, name: string, value: string) => { if (name === 'fillStyle') style = value; return true; },
       }) as unknown as CanvasRenderingContext2D;

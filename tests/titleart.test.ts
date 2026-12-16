@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NO_ART, type Art } from '../src/art/planetimages';
-import { drawBackdrop, drawFaces, type TitleArtId } from '../src/screens/titleart';
+import { drawBackdrop, type TitleArtId } from '../src/screens/titleart';
 import { onText, type TextRun } from '../src/ui/text';
 
 interface Fill { style: string; x: number; y: number; w: number; h: number }
@@ -75,27 +75,5 @@ describe('the title backdrop', () => {
       expect(edge >= strongest.y && edge < strongest.y + strongest.h, rgb).toBe(true);
       for (const b of bands) expect(b.y >= 0 && b.y + b.h <= 400, JSON.stringify(b)).toBe(true);
     }
-  });
-});
-
-describe('the four faces on the title', () => {
-  const NAMES = ['ALVAREZ', 'BRANDT', 'CHEN', 'DUBOIS'];
-
-  it('draws them in a row with a name under each', () => {
-    const faceOf = (name: string) => ({ name }) as unknown as CanvasImageSource;
-    const { images, texts } = record((ctx) => drawFaces(ctx, faceOf));
-    expect(images.map((i) => i.args)).toEqual([
-      [{ name: 'Alvarez' }, 94, 300, 64, 64],
-      [{ name: 'Brandt' }, 170, 300, 64, 64],
-      [{ name: 'Chen' }, 246, 300, 64, 64],
-      [{ name: 'Dubois' }, 322, 300, 64, 64],
-    ]);
-    expect(texts.map((r) => [r.text, r.x, r.y])).toEqual(NAMES.map((n, i) => [n, 126 + i * 76, 369]));
-  });
-
-  it('names the mercenaries even without face images', () => {
-    const { images, texts } = record((ctx) => drawFaces(ctx, () => null));
-    expect(images).toEqual([]);
-    expect(texts.map((r) => r.text)).toEqual(NAMES);
   });
 });
