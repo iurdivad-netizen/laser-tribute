@@ -1,3 +1,4 @@
+import { SPAWNER_FRAME_MS, creatureFigure } from '../art/creatures';
 import type { Art } from '../art/planetimages';
 import { ORIGINALS } from '../core/world/story';
 import { VIEW } from '../render/layout';
@@ -208,7 +209,7 @@ function drawImpact(ctx: CanvasRenderingContext2D, since: number, round: number,
 }
 
 /**
- * A hint of what the missions hold: a violet portal opens somewhere on the mountain, glimmers and vanishes; then a
+ * A hint of what the missions hold: the portal opens somewhere on the mountain, turns and vanishes; then a
  * meteor streaks in and comes down behind the mountain or out on the plain, and smoke rises where it fell. The places
  * change every round. Without `motion` (reduced motion) there is no meteor and no flash: portal and smoke fade.
  */
@@ -221,29 +222,13 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
   if (alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
-  const pulse = 0.5 + 0.5 * Math.sin(now / 420);
-  const half = (dy: number): number => Math.round(4.5 * Math.sqrt(Math.max(0, 1 - (dy / 7.5) ** 2)));
-  for (let dy = -9; dy <= 9; dy++) { // the glow
-    const w = 4 + 3 * Math.sqrt(Math.max(0, 1 - (dy / 9.5) ** 2));
-    ctx.fillStyle = `rgba(150,80,255,${0.1 + 0.08 * pulse})`;
-    ctx.fillRect(Math.round(x - w), y + dy, Math.round(2 * w), 1);
-  }
-  for (let dy = -7; dy <= 7; dy++) { // the ring around a dark core
-    const w = half(dy);
-    ctx.fillStyle = '#2a0f4d';
-    ctx.fillRect(x - w, y + dy, 2 * w + 1, 1);
-    ctx.fillStyle = pulse > 0.6 ? '#e2c4ff' : '#b46cff';
-    ctx.fillRect(x - w, y + dy, 1, 1);
-    ctx.fillRect(x + w, y + dy, 1, 1);
-  }
-  ctx.fillStyle = '#e2c4ff';
-  ctx.fillRect(x - 2, y - 8, 5, 1);
-  ctx.fillRect(x - 2, y + 8, 5, 1);
-  for (let i = 0; i < 3; i++) { // sparks rising off it
-    const rise = (now / 900 + i / 3) % 1;
-    ctx.fillStyle = `rgba(226,196,255,${1 - rise})`;
-    ctx.fillRect(x - 3 + i * 3 + Math.round(Math.sin(now / 300 + i * 2)), Math.round(y - 8 - rise * 12), 1, 1);
-  }
+  // the same portal as on the battlefield, its loop and all, a pixel of it to a pixel of the painting
+  const art = creatureFigure('portal', 's', 'stand', Math.floor(now / SPAWNER_FRAME_MS))!;
+  art.pixels.forEach((colour, k) => {
+    if (!colour) return;
+    ctx.fillStyle = colour;
+    ctx.fillRect(x - art.width / 2 + (k % art.width), y - art.height / 2 + Math.floor(k / art.width), 1, 1);
+  });
   ctx.restore();
 }
 
