@@ -128,3 +128,12 @@ The pale glints on the boots and legs of `n_1`, `e_0` and `e_1` came out cyan in
 `spawners/portal.png` and `spawners/egg.png`, `create_image_pixen`, 32x32, transparent, single colour black outline,
 jobs `a07e1788-c023-4a62-b830-76b25a100895` and `60fab432-6846-46cb-8230-d3cc8bab2bc2`. A first egg came out looking like a
 plant and was dropped. `node scripts/build-creatures.mjs` reads them; they replace the shapes drawn by code.
+
+## Riftstalker (2026-12-17)
+
+`riftstalker/{n,ne,e,se,s}.png`: PixelLab `create_character`, mode v3, 40x40, high top-down, chibi proportions, 2
+generations, id `8d222132-e1ab-48a8-bc96-6ccb8c2b442f`. Prompt: tall alien stalker in teal-grey chitin armour plates, pale
+bony bald elongated skull head, hunched shoulders, long arms with claws, dark cracked armour with brown flesh showing, arms
+at the sides, no weapon. It replaces the SpriteLab sheet, which had only front, side and back, so the diagonals reused one
+thin side view. `scripts/build-creatures.mjs` shrinks each view to 32x32 (commonest colour per cell, edge pixels set back to
+the outline colour) and makes the step and fire frames in code. The figure is now 32 px wide, was 20.
