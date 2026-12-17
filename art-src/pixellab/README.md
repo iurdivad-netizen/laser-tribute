@@ -137,3 +137,14 @@ bony bald elongated skull head, hunched shoulders, long arms with claws, dark cr
 at the sides, no weapon. It replaces the SpriteLab sheet, which had only front, side and back, so the diagonals reused one
 thin side view. `scripts/build-creatures.mjs` shrinks each view to 32x32 (commonest colour per cell, edge pixels set back to
 the outline colour) and makes the step and fire frames in code. The figure is now 32 px wide, was 20.
+
+## Broodwarden (2026-12-17)
+
+`broodwarden-gemini.png`: one Gemini picture (Rui's account, 1344x756) of five views on flat green, front, front-right, side,
+back-right, back. Prompt, with the old front view (4x, 128x128) attached: redraw the pixel-art alien beast as a clean game
+sprite sheet, same creature, crisp chunky pixel art on a 32 pixel grid, solid 1 pixel black outline, at most 12 colours, flat
+bright green background, one row of five views. Tried first and not used: PixelLab `create_character` v3 from the old front
+view (1 generation, noisy, no outline) and SpriteLab Rotate, Epic and Mythic (the same look as before, and a rounded blob).
+`scripts/build-creatures.mjs` cuts the five views out by the green, shrinks them with one shared scale to 32x32 (commonest
+colour per cell, colours rounded to steps of 20, dark edge pixels set to the outline colour) and makes the step and attack
+frames in code. `scripts/creature-sheets.json`, the old SpriteLab sheet, is gone.
