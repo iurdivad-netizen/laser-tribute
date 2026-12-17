@@ -159,3 +159,11 @@ split petal top and a glowing green core on a puddle of green slime), crisp chun
 the widest white gap, shrinks both with one scale to 32x32 (commonest colour per cell, colours rounded to steps of 24, lone
 specks dropped, dark edge pixels set to black) and makes the idle loops as before. The old `spawners/portal.png` and
 `egg.png` are gone; the eye of the portal is still at (15, 17), so the title screen is unchanged.
+
+## Portal, PixelLab edit (2026-12-17)
+
+`spawners/portal.png` is back: `edit_image_pixen` (1 generation, job `37cef3f1-74d8-4422-a1b9-61140df5bbe1`) on the Gemini portal
+cut from `gemini-sheet.png`, instruction: cleaner, more readable pixel art, a clear glowing magenta ring around a black void,
+calm dark violet swirl, a few pale-blue sparks, fewer noisy pixels, bold black outline. It replaces the Gemini portal; the
+egg still comes from the Gemini sheet. A PixelLab edit of the egg (job `7fc36a2a-4a1d-48f2-9bb8-83b077cea9d9`) was cleaner but
+looked like a pineapple and was not used. The eye of the portal moved up to (15, 15); `EYE` in `src/screens/titleart.ts` follows.
