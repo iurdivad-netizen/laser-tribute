@@ -135,7 +135,7 @@ const PHASE = 15000;
 const VISIT = Math.floor(Math.random() * 10000);
 
 /** The middle of the dark eye in the portal sprite. */
-const EYE = { x: 15, y: 17 };
+const EYE = { x: 15, y: 15 };
 
 /** A '#rrggbb' colour a quarter of the way to the painting's dusk. */
 const dusk = (colour: string): string => {

@@ -204,7 +204,19 @@ function hybrid(name, view, pose) {
   return WARDEN[view === 's' || view === 'n' ? view : 'e'](src, pose).flat();
 }
 
-// --- the portal and the egg: one Gemini picture of both on white, each shrunk to 32 x 32 ---
+// --- the portal (a PixelLab edit, 32 x 32) and the egg (one Gemini picture, shrunk to 32 x 32) ---
+
+/** The portal PNG as a flat list of colours, moved down so it stands on the last row. */
+function portalStill() {
+  const { width, height, rgba } = decodePng(readFileSync(new URL('../art-src/pixellab/spawners/portal.png', import.meta.url)));
+  if (width !== 2 * W || height !== H) throw new Error(`portal: ${width} x ${height}`);
+  const rows = Array.from({ length: H }, (_, y) => Array.from({ length: width }, (_, x) => {
+    const [r, g, b, a] = rgba.slice((y * width + x) * 4, (y * width + x) * 4 + 4);
+    return a < 128 ? null : '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+  }));
+  while (rows[H - 1].every((p) => p === null)) rows.unshift(rows.pop());
+  return rows.flat();
+}
 
 const SPAWNERS = decodePng(readFileSync(new URL('../art-src/pixellab/spawners/gemini-sheet.png', import.meta.url)));
 const isWhite = (i) => SPAWNERS.rgba[i] > 244 && SPAWNERS.rgba[i + 1] > 244 && SPAWNERS.rgba[i + 2] > 244;
@@ -233,6 +245,7 @@ const SPAWNER_BOXES = (() => {
 /** One sprite as a flat list of colours in a 32 x 32 grid: the commonest colour of the picture pixels each cell covers,
  *  centred, standing on the last row, lone specks dropped, dark edge pixels set to the outline colour. */
 function still(name) {
+  if (name === 'portal') return portalStill();
   const { width, rgba } = SPAWNERS;
   const { k } = SPAWNER_BOXES;
   const { x0, x1, y1 } = SPAWNER_BOXES.boxes[name];
