@@ -148,3 +148,14 @@ view (1 generation, noisy, no outline) and SpriteLab Rotate, Epic and Mythic (th
 `scripts/build-creatures.mjs` cuts the five views out by the green, shrinks them with one shared scale to 32x32 (commonest
 colour per cell, colours rounded to steps of 20, dark edge pixels set to the outline colour) and makes the step and attack
 frames in code. `scripts/creature-sheets.json`, the old SpriteLab sheet, is gone.
+
+## Portal and egg, redrawn (2026-12-17)
+
+`spawners/gemini-sheet.png`: one Gemini picture (Rui's account, 1408x704) of the portal and the egg side by side on white,
+made from the two PixelLab sprites above (4x, attached). Prompt: redraw both as better, cleaner pixel art, keeping each idea
+(violet and magenta rift with a black void, pale-blue energy at the rim, tendrils below; leathery orange-brown pod with a
+split petal top and a glowing green core on a puddle of green slime), crisp chunky pixel art on a 32 pixel grid, a solid
+1 pixel black outline, at most 16 colours each, flat white background. `scripts/build-creatures.mjs` cuts the two out at
+the widest white gap, shrinks both with one scale to 32x32 (commonest colour per cell, colours rounded to steps of 24, lone
+specks dropped, dark edge pixels set to black) and makes the idle loops as before. The old `spawners/portal.png` and
+`egg.png` are gone; the eye of the portal is still at (15, 17), so the title screen is unchanged.
