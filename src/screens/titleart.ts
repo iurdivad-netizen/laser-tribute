@@ -121,9 +121,9 @@ const BASE = [
 
 /** One round: a portal opens, stays, and vanishes; then a meteor comes down and its smoke drifts off; then quiet. */
 const ROUND = 18000;
-const OPEN_FADE = 600;
+const OPEN_FADE = 1400;
 const CLOSE_AT = 6000;
-const CLOSE_FADE = 1200;
+const CLOSE_FADE = 1400;
 const METEOR_AT = 9000;
 const METEOR_FLIGHT = 1400;
 const IMPACT_FLASH = 900;
@@ -280,9 +280,9 @@ function drawBeacons(ctx: CanvasRenderingContext2D, now: number): void {
 }
 
 /**
- * A hint of what the missions hold: the portal opens somewhere on the mountain, turns and vanishes; then a
+ * A hint of what the missions hold: the portal grows from a point on the mountain, turning, and shrinks away again; then a
  * meteor streaks in and comes down behind the mountain or out on the plain, and smoke rises where it fell. The places
- * change every round. Without `motion` (reduced motion) there is no meteor and no flash: portal and smoke fade.
+ * change every round. Without `motion` (reduced motion) there is no meteor and no flash, and the portal and smoke fade instead of turning.
  */
 export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion = true, visit = VISIT): void {
   const t = (now + PHASE) % ROUND;
@@ -294,14 +294,21 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
   drawImpact(ctx, t - METEOR_AT, round, visit, motion);
   if (alpha <= 0) return;
   ctx.save();
-  ctx.globalAlpha = alpha;
+  // it grows from a point, turning, and shrinks the same way; without motion it just fades
+  const grow = alpha * alpha * (3 - 2 * alpha);
+  ctx.translate(x, y);
+  if (motion) {
+    ctx.rotate((1 - grow) * 5 * (t < CLOSE_AT ? -1 : 1));
+    ctx.scale(grow, grow);
+  }
+  ctx.globalAlpha = motion ? 1 : alpha;
   // the battlefield portal, weathered to sit in the painting: its splashes trimmed off, its colours pulled toward the
   // dusk, a soft rim, the rock showing through, and a faint light around it
-  const glow = ctx.createRadialGradient(x, y, 3, x, y, 22);
+  const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 22);
   glow.addColorStop(0, 'rgba(200,100,170,0.28)');
   glow.addColorStop(1, 'rgba(200,100,170,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(x - 22, y - 22, 44, 44);
+  ctx.fillRect(-22, -22, 44, 44);
   const art = creatureFigure('portal', 's', 'stand', Math.floor(now / SPAWNER_FRAME_MS))!;
   art.pixels.forEach((colour, k) => {
     if (!colour) return;
@@ -309,9 +316,9 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
     const dy = Math.floor(k / art.width) - EYE.y;
     const out = Math.hypot(dx, dy);
     if (out > 11.5) return;
-    ctx.globalAlpha = alpha * (out > 9 ? 0.3 : 0.62);
+    ctx.globalAlpha = (motion ? 1 : alpha) * (out > 9 ? 0.3 : 0.62);
     ctx.fillStyle = dusk(colour);
-    ctx.fillRect(x + dx, y + dy, 1, 1);
+    ctx.fillRect(dx, dy, 1, 1);
   });
   ctx.restore();
 }
