@@ -20,6 +20,7 @@ describe('the squad debrief after a won mission', () => {
 
   it('lists only the soldiers, with their kills, fate and new rank', () => {
     expect(squad.map((x) => [x.alive, x.kills, x.rank])).toEqual([[true, 1, 'Corporal'], [false, 0, undefined]]);
+    expect(squad.map((x) => x.hurt)).toEqual([false, false]);
   });
 
   it('writes each soldier above the Continue button', () => {
