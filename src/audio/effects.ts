@@ -16,6 +16,8 @@ export interface Segment {
   start: number;
   dur: number;
   gain: number;
+  /** A resonant filter at this frequency in Hz: a vowel of a voice. Such a segment also swells in and holds longer. */
+  band?: number;
 }
 
 const tone = (wave: Exclude<Wave, 'noise'>, from: number, to: number, start: number, dur: number, gain: number): Segment =>
@@ -27,16 +29,18 @@ const noise = (start: number, dur: number, gain: number): Segment =>
 const repeat = (n: number, step: number, make: (i: number, at: number) => Segment[]): Segment[] =>
   Array.from({ length: n }, (_, i) => make(i, i * step)).flat();
 
+/** One "ha": a breath, then a buzzing voice falling in pitch through two throat resonances. */
+const ha = (from: number, start: number, dur: number): Segment[] => {
+  const voice = tone('sawtooth', from * 1.1, from * 0.8, start + 0.025, dur, 1);
+  return [{ ...noise(start, 0.045, 0.5), band: 1200 }, { ...voice, gain: 2.2, band: 730 }, { ...voice, gain: 1.4, band: 1100 }];
+};
+
 /** All the sound design lives here, so it can be tuned by ear in one place. */
 export const EFFECTS: Record<SoundName, Segment[]> = {
   // the hybrids' arrival: a deep blast, then a falling laugh
   arrival: [
     noise(0, 0.5, 0.9), tone('sawtooth', 90, 28, 0, 0.7, 0.6),
-    tone('sawtooth', 330, 250, 0.55, 0.14, 0.4), tone('square', 165, 125, 0.55, 0.14, 0.2),
-    tone('sawtooth', 300, 225, 0.75, 0.14, 0.4), tone('square', 150, 112, 0.75, 0.14, 0.2),
-    tone('sawtooth', 270, 200, 0.95, 0.14, 0.4), tone('square', 135, 100, 0.95, 0.14, 0.2),
-    tone('sawtooth', 235, 175, 1.15, 0.14, 0.4), tone('square', 117, 87, 1.15, 0.14, 0.2),
-    tone('sawtooth', 200, 90, 1.35, 0.14, 0.4), tone('square', 100, 45, 1.35, 0.14, 0.2),
+    ...[190, 180, 168, 154].flatMap((f, i) => ha(f, 0.55 + i * 0.18, 0.11)), ...ha(138, 1.27, 0.2),
   ],
   pistol: [noise(0, 0.08, 0.5), tone('square', 900, 200, 0, 0.09, 0.3)],
   rifle: [noise(0, 0.14, 0.7), tone('sawtooth', 600, 90, 0, 0.16, 0.35)],

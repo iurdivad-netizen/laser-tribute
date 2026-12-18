@@ -24,7 +24,8 @@ describe('sound recipes', () => {
         expect(s.start, name).toBeGreaterThanOrEqual(0);
         expect(s.dur, name).toBeGreaterThan(0);
         expect(s.gain, name).toBeGreaterThan(0);
-        expect(s.gain, name).toBeLessThanOrEqual(1);
+        // a filtered segment loses most of its level in the filter, so it may start higher
+        expect(s.gain, name).toBeLessThanOrEqual(s.band ? 3 : 1);
       }
       expect(effectDuration(name), name).toBeLessThanOrEqual(1.5);
     }

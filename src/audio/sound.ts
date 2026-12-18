@@ -52,6 +52,7 @@ export interface AudioContextLike {
   createOscillator(): OscillatorLike;
   createGain(): NodeLike & { gain: ParamLike };
   createDynamicsCompressor?(): NodeLike;
+  createBiquadFilter?(): NodeLike & { type: string; frequency: ParamLike; Q: ParamLike };
   createBuffer(channels: number, length: number, sampleRate: number): { getChannelData(c: number): Float32Array };
   createBufferSource(): SourceLike;
 }
@@ -205,13 +206,30 @@ export class Sound implements SoundPlayer {
     const t1 = t0 + seg.dur;
     const gain = ctx.createGain();
     gain.gain.value = 0; // a new gain node is at 1: a source that starts a sample early would click at full level
-    gain.gain.setValueAtTime(seg.gain * level, t0);
+    const peak = seg.gain * level;
+    if (seg.band) {
+      // a voice swells in and holds: a short attack, then two ramps that fall slowly at first
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(peak, t0 + 0.008);
+      gain.gain.exponentialRampToValueAtTime(peak * (0.0001 / peak) ** 0.25, t0 + seg.dur / 2);
+    } else {
+      gain.gain.setValueAtTime(peak, t0);
+    }
     gain.gain.exponentialRampToValueAtTime(0.0001, t1);
     gain.connect(bus ?? ctx.destination);
+    let into: unknown = gain;
+    if (seg.band && ctx.createBiquadFilter) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = seg.band;
+      filter.Q.value = 6;
+      filter.connect(gain);
+      into = filter;
+    }
     if (seg.wave === 'noise') {
       const src = ctx.createBufferSource();
       src.buffer = this.noiseBuffer(ctx);
-      src.connect(gain);
+      src.connect(into);
       // Start each burst at a random point so simultaneous bursts are not sample-identical and do not add up.
       src.start(t0, Math.random() * Math.max(0, 1 - seg.dur));
       src.stop(t1);
@@ -220,7 +238,7 @@ export class Sound implements SoundPlayer {
       osc.type = seg.wave;
       osc.frequency.setValueAtTime(seg.from * detune, t0);
       if (seg.to !== seg.from) osc.frequency.exponentialRampToValueAtTime(seg.to * detune, t1);
-      osc.connect(gain);
+      osc.connect(into);
       osc.start(t0);
       osc.stop(t1);
     }
