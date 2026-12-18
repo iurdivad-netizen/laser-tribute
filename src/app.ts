@@ -67,7 +67,7 @@ import {
 import { forward, pick, shownLine, skip, startPlay, type ScenePlay } from './sceneplay';
 import { choose, nextScene, see, speakerFor, type SceneLine } from './core/world/story';
 import { BANTER_ID, markHeard, pickBanter, talkOf } from './core/world/banter';
-import { drawResult, gearLines, resultHit } from './screens/result';
+import { debriefSoldiers, drawResult, gearLines, resultHit } from './screens/result';
 import { LEGACY_SIZE, clearArea, computeLayout, type Layout } from './ui/layout';
 import { drawTitle, titleHit, type TitleView } from './screens/title';
 import { defaultCampaignStore, defaultLastMode, defaultSaveStore, type LastMode, type Save, type SaveStore } from './save';
@@ -1626,7 +1626,8 @@ export class App {
         promoted: this.promoted,
         loot: this.loot,
         gear: this.gear,
-      }));
+        squad: debriefSoldiers(c.state.units, this.promoted),
+      }, this.titleArt));
     }
   }
 }

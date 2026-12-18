@@ -1,4 +1,7 @@
+import { armedFigure, figureSide, type Figure } from '../art/figure';
+import { NO_ART, type Art } from '../art/planetimages';
 import type { MissionResult } from '../core/result';
+import type { Unit } from '../core/types';
 import { describeStash } from '../core/stash';
 import type { Settlement } from '../core/world/armory';
 import { VIEW } from '../render/layout';
@@ -6,6 +9,7 @@ import { ADVANCE } from '../ui/font';
 import { UI, drawButton, drawFrame } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
 import { wrapText } from './scene';
+import { drawShadedBackdrop, type TitleArtId } from './titleart';
 
 export interface ResultView {
   result: MissionResult;
@@ -19,6 +23,25 @@ export interface ResultView {
   promoted: string[];
   /** The story's pay, sales and losses, at most three lines (see gearLines). */
   gear?: string[];
+  /** The soldiers who went; with them a won mission shows the squad debrief instead of the card. */
+  squad?: DebriefSoldier[];
+}
+
+export interface DebriefSoldier {
+  name: string;
+  weapon: Unit['weapon'];
+  alive: boolean;
+  kills: number;
+  /** The new rank when this mission promoted them. */
+  rank?: string;
+}
+
+/** The mission's soldiers in squad order; `promoted` holds 'Name (Rank)' lines. */
+export function debriefSoldiers(units: Unit[], promoted: string[]): DebriefSoldier[] {
+  return units.filter((u) => u.side === 'player').slice(0, 4).map((u) => {
+    const line = promoted.find((p) => p.startsWith(`${u.name} (`));
+    return { name: u.name, weapon: u.weapon, alive: u.alive, kills: u.kills, rank: line?.slice(u.name.length + 2, -1) };
+  });
 }
 
 export const RESULT = {
@@ -51,8 +74,12 @@ export function resultHit(px: number, py: number, slop = 0): 'again' | null {
   return px >= b.x - slop && px < b.x + b.w + slop && py >= b.y - slop && py < b.y + b.h + slop ? 'again' : null;
 }
 
-export function drawResult(ctx: CanvasRenderingContext2D, v: ResultView): void {
+export function drawResult(ctx: CanvasRenderingContext2D, v: ResultView, art: Art<TitleArtId> = NO_ART): void {
   const r = v.result;
+  if (r.won && v.squad) {
+    drawDebrief(ctx, v, v.squad, art);
+    return;
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.65)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
 
@@ -78,6 +105,11 @@ export function drawResult(ctx: CanvasRenderingContext2D, v: ResultView): void {
     drawText(ctx, clipText(line, room), x, promoTop + i * 10, UI.green);
   });
 
+  drawFooter(ctx, v);
+}
+
+/** The story's pay box and the Continue button, under either result. */
+function drawFooter(ctx: CanvasRenderingContext2D, v: ResultView): void {
   if (v.gear?.length) {
     const g = RESULT.gear;
     drawFrame(ctx, g.x, g.y, g.w, g.h, 'raised');
@@ -86,4 +118,56 @@ export function drawResult(ctx: CanvasRenderingContext2D, v: ResultView): void {
 
   const b = RESULT.again;
   drawButton(ctx, { x: b.x, y: b.y, w: b.w, h: b.h }, 'CONTINUE (Enter)', 'raised');
+}
+
+const DEBRIEF = { x: 60, y: 30, w: 360, h: 236, column: 88 } as const;
+
+/** A figure at twice its size, standing with its middle at `cx`; a fallen soldier's is drained of colour. */
+function drawStanding(ctx: CanvasRenderingContext2D, f: Figure, cx: number, top: number, alive: boolean): void {
+  f.pixels.forEach((colour, k) => {
+    if (!colour) return;
+    if (alive) ctx.fillStyle = colour;
+    else {
+      const [red, green, blue] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+      const grey = Math.round((red * 0.3 + green * 0.6 + blue * 0.1) * 0.6);
+      ctx.fillStyle = `rgb(${grey},${grey},${grey})`;
+    }
+    ctx.fillRect(cx - f.width + (k % f.width) * 2, top + Math.floor(k / f.width) * 2, 2, 2);
+  });
+}
+
+/** The won mission: the squad in a row, the fallen greyed, then what the mission brought. */
+function drawDebrief(ctx: CanvasRenderingContext2D, v: ResultView, squad: DebriefSoldier[], art: Art<TitleArtId>): void {
+  const r = v.result;
+  drawShadedBackdrop(ctx, art, 'story_victory');
+
+  const c = DEBRIEF;
+  const middle = c.x + c.w / 2;
+  drawFrame(ctx, c.x, c.y, c.w, c.h, 'raised');
+  drawFrame(ctx, c.x + 8, c.y + 8, c.w - 16, 28, 'inset');
+  drawText(ctx, 'MISSION COMPLETE', middle, c.y + 12, UI.green, 'center');
+  drawText(ctx, v.missionName, middle, c.y + 24, UI.dim, 'center');
+
+  squad.forEach((s, i) => {
+    const cx = middle + (i - (squad.length - 1) / 2) * c.column;
+    const line = (text: string, y: number, colour: string): void =>
+      drawText(ctx, clipText(text, c.column - 4), cx, y, colour, 'center');
+    drawStanding(ctx, armedFigure(figureSide('player', undefined, s.name), 's', s.weapon), cx, c.y + 44, s.alive);
+    line(s.name, c.y + 114, s.alive ? UI.text : UI.dim);
+    line(`${s.kills} ${s.kills === 1 ? 'kill' : 'kills'}`, c.y + 126, UI.dim);
+    if (!s.alive) line('FALLEN', c.y + 138, UI.red);
+    else if (s.rank) {
+      line('PROMOTED', c.y + 138, UI.green);
+      line(s.rank, c.y + 148, UI.green);
+    }
+  });
+
+  const room = c.w - 16;
+  const summary = (text: string, y: number, colour: string): void => drawText(ctx, clipText(text, room), middle, y, colour, 'center');
+  summary(`Enemies down ${r.enemiesKilled} of ${r.enemyCount}   Turns ${r.turns}`, c.y + 164, UI.text);
+  if (v.loot) summary(`Loot: ${v.loot}`, c.y + 176, UI.accent);
+  if (v.nextBudget !== undefined) {
+    summary(v.nextBudget === null ? 'The campaign is over' : `Next mission budget: ${v.nextBudget}`, c.y + 188, UI.accent);
+  }
+  drawFooter(ctx, v);
 }
