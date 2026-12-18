@@ -213,6 +213,22 @@ describe('settings persistence', () => {
 });
 
 describe('master bus', () => {
+  it('puts a resonant filter between a voiced segment and its gain', () => {
+    const { ctx, made } = makeContext();
+    const filters: { type: string; frequency: FakeParam; Q: FakeParam; target?: unknown }[] = [];
+    (ctx as unknown as { createBiquadFilter: unknown }).createBiquadFilter = () => {
+      const f = { type: '', frequency: new FakeParam(), Q: new FakeParam(), target: undefined as unknown, connect(to: unknown) { f.target = to; } };
+      filters.push(f);
+      return f;
+    };
+    const sound = new Sound(() => ctx, new FakeStorage());
+    sound.unlock();
+    sound.play('arrival');
+    const voiced = EFFECTS.arrival.filter((s) => s.band);
+    expect(filters.map((f) => [f.type, f.frequency.value])).toEqual(voiced.map((s) => ['bandpass', s.band]));
+    expect(filters.every((f) => made.gain.includes(f.target as (typeof made.gain)[number]))).toBe(true);
+  });
+
   it('routes every sound through a master gain and a compressor before the speakers', () => {
     const { sound, ctx, made } = unlocked();
     const master = made.gain[0];
