@@ -121,6 +121,7 @@ Same template and use, `mode: "template"`, 1 generation per view (5). Animation 
 Same template and use, `mode: "template"`, 1 generation per view (5). Animation group
 `3d165b46-30ed-48db-85f3-51568cacc91a`. North and south use `frame_000` and `frame_002` (001 and 003 show one leg);
 south-east uses `frame_001` and `frame_002`; north-east and east use 001 and 003. Every side now has drawn walk legs.
+The north-east frames came out with grey trousers (2026-12-18): the grey pixels above the two boot rows of `ne_0` and `ne_1` were repainted in the standing view's reds.
 The pale glints on the boots and legs of `n_1`, `e_0` and `e_1` came out cyan in the game and were painted over with the neighbouring leg colour.
 
 ## Portal and egg (2026-12-16)
