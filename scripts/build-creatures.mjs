@@ -204,72 +204,18 @@ function hybrid(name, view, pose) {
   return WARDEN[view === 's' || view === 'n' ? view : 'e'](src, pose).flat();
 }
 
-// --- the portal (a PixelLab edit, 32 x 32) and the egg (one Gemini picture, shrunk to 32 x 32) ---
+// --- the portal and the egg: each a PixelLab edit, 32 x 32 ---
 
-/** The portal PNG as a flat list of colours, moved down so it stands on the last row. */
-function portalStill() {
-  const { width, height, rgba } = decodePng(readFileSync(new URL('../art-src/pixellab/spawners/portal.png', import.meta.url)));
-  if (width !== 2 * W || height !== H) throw new Error(`portal: ${width} x ${height}`);
+/** One spawner's PNG as a flat list of colours, moved down so it stands on the last row. */
+function still(name) {
+  const { width, height, rgba } = decodePng(readFileSync(new URL(`../art-src/pixellab/spawners/${name}.png`, import.meta.url)));
+  if (width !== 2 * W || height !== H) throw new Error(`${name}: ${width} x ${height}`);
   const rows = Array.from({ length: H }, (_, y) => Array.from({ length: width }, (_, x) => {
     const [r, g, b, a] = rgba.slice((y * width + x) * 4, (y * width + x) * 4 + 4);
     return a < 128 ? null : '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
   }));
   while (rows[H - 1].every((p) => p === null)) rows.unshift(rows.pop());
   return rows.flat();
-}
-
-const SPAWNERS = decodePng(readFileSync(new URL('../art-src/pixellab/spawners/gemini-sheet.png', import.meta.url)));
-const isWhite = (i) => SPAWNERS.rgba[i] > 244 && SPAWNERS.rgba[i + 1] > 244 && SPAWNERS.rgba[i + 2] > 244;
-
-/** The two sprites' boxes (portal left, egg right, split at the widest white gap) and the one shrink for both. */
-const SPAWNER_BOXES = (() => {
-  const { width, height } = SPAWNERS;
-  const used = Array.from({ length: width }, (_, x) => { for (let y = 0; y < height; y++) if (!isWhiteAt(x, y)) return true; return false; });
-  function isWhiteAt(x, y) { return isWhite((y * width + x) * 4); }
-  let best = [0, 0];
-  for (let x = 0, from = -1; x <= width; x++) {
-    const gap = x < width && !used[x] && used.slice(0, x).some(Boolean);
-    if (gap && from < 0) from = x;
-    if (!gap && from >= 0) { if (x - from > best[1] - best[0]) best = [from, x - 1]; from = -1; }
-  }
-  const box = (x0, x1) => {
-    let y0 = height, y1 = -1, l = width, r = -1;
-    for (let y = 0; y < height; y++) for (let x = x0; x <= x1; x++) if (!isWhiteAt(x, y)) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); l = Math.min(l, x); r = Math.max(r, x); }
-    return { x0: l, x1: r, y0, y1 };
-  };
-  const boxes = { portal: box(0, best[0] - 1), egg: box(best[1] + 1, width - 1) };
-  const k = Math.max(...Object.values(boxes).map((b) => Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1))) / 32;
-  return { boxes, k };
-})();
-
-/** One sprite as a flat list of colours in a 32 x 32 grid: the commonest colour of the picture pixels each cell covers,
- *  centred, standing on the last row, lone specks dropped, dark edge pixels set to the outline colour. */
-function still(name) {
-  if (name === 'portal') return portalStill();
-  const { width, rgba } = SPAWNERS;
-  const { k } = SPAWNER_BOXES;
-  const { x0, x1, y1 } = SPAWNER_BOXES.boxes[name];
-  const left = Math.round((2 * W - (x1 - x0 + 1) / k) / 2);
-  const q = (v) => Math.min(255, Math.round(v / 24) * 24);
-  const out = Array.from({ length: H }, (_, y) => Array.from({ length: 2 * W }, (_, x) => {
-    const votes = new Map();
-    let solid = 0;
-    const sx0 = x0 + (x - left) * k, sy0 = y1 + 1 - (H - y) * k;
-    for (let sy = Math.max(0, Math.floor(sy0)); sy < Math.ceil(sy0 + k); sy++) {
-      for (let sx = Math.max(0, Math.floor(sx0)); sx < Math.min(width, Math.ceil(sx0 + k)); sx++) {
-        const i = (sy * width + sx) * 4;
-        if (isWhite(i)) continue;
-        solid++;
-        const c = '#' + [0, 1, 2].map((j) => q(rgba[i + j]).toString(16).padStart(2, '0')).join('');
-        votes.set(c, (votes.get(c) ?? 0) + 1);
-      }
-    }
-    return solid < 0.5 * k * k ? null : [...votes].sort((a, b) => b[1] - a[1])[0][0];
-  }));
-  const edge = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !out[y + dy]?.[x + dx]);
-  const dark = (p) => parseInt(p.slice(1, 3), 16) * 0.3 + parseInt(p.slice(3, 5), 16) * 0.6 + parseInt(p.slice(5, 7), 16) * 0.1 < 60;
-  const lone = (x, y) => ![-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => (dx || dy) && out[y + dy]?.[x + dx]));
-  return out.map((row, y) => row.map((p, x) => (p && lone(x, y) ? null : p && edge(x, y) && dark(p) ? '#000000' : p))).flat();
 }
 
 // Their idle loop, four frames made from the still.
