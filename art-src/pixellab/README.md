@@ -167,3 +167,11 @@ cut from `gemini-sheet.png`, instruction: cleaner, more readable pixel art, a cl
 calm dark violet swirl, a few pale-blue sparks, fewer noisy pixels, bold black outline. It replaces the Gemini portal; the
 egg still comes from the Gemini sheet. A PixelLab edit of the egg (job `7fc36a2a-4a1d-48f2-9bb8-83b077cea9d9`) was cleaner but
 looked like a pineapple and was not used. The eye of the portal moved up to (15, 15); `EYE` in `src/screens/titleart.ts` follows.
+
+## Egg, PixelLab edit (2026-12-18)
+
+`spawners/egg.png`: `edit_image_pixen` (1 generation, job `d47fa488-22d8-4ebc-b4d0-7c3e85a23832`) on the Gemini egg,
+instruction: same alien egg, cleaner: leathery mottled brown-orange skin with a few dark wavy veins, fleshy petal lips
+around the glowing green core, wet highlights, small slime puddle, black outline, no grid, not a fruit. A smoother first try
+(job `c95dae04-f100-402c-baf1-ce87c9faef90`) looked plain and was not used. Both spawners are now their own 32 x 32 PNGs, so
+`spawners/gemini-sheet.png` (described above) was removed.
