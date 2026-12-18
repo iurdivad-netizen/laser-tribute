@@ -152,6 +152,8 @@ frames in code. `scripts/creature-sheets.json`, the old SpriteLab sheet, is gone
 
 Side walk (2026-12-18): `broodwarden/e_0.png` and `e_1.png` are frames 1 and 6 of `animate_image` on the side stand frame (padded to
 64x64, 8 frames, 1 generation, job `00c7bfaa-ab5f-46f8-9d36-d9456913acdc`), replacing the code-made side steps.
+The diagonals the same way: `se_0`/`se_1` are frames 2 and 4 of job `38716dbd-ec15-4afb-b144-60da0cdf62aa`, `ne_0`/`ne_1` frames 7 and 3
+of job `0cd5e6be-b176-4d1a-9e8e-90768de42c63`.
 
 ## Portal and egg, redrawn (2026-12-17)
 

@@ -198,8 +198,8 @@ const WARDEN = {
 
 /** One view and pose of a hybrid, as a flat row-major list of colours. */
 function hybrid(name, view, pose) {
-  // the broodwarden's side walk is drawn: two frames of a PixelLab animation
-  if (name === 'broodwarden' && view === 'e' && pose.startsWith('step')) return still(`broodwarden/e_${pose.slice(4)}`);
+  // the broodwarden's side and diagonal walks are drawn: two frames each of a PixelLab animation
+  if (name === 'broodwarden' && view !== 's' && view !== 'n' && pose.startsWith('step')) return still(`broodwarden/${view}_${pose.slice(4)}`);
   const src = name === 'riftstalker' ? riftFrame(view) : bwFrame(view);
   if (pose === 'stand') return src.flat();
   if (name === 'riftstalker') return (view === 's' || view === 'n' ? STALKER.face(src, pose) : STALKER.side(src, pose)).flat();
