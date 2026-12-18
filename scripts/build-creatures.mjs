@@ -198,6 +198,8 @@ const WARDEN = {
 
 /** One view and pose of a hybrid, as a flat row-major list of colours. */
 function hybrid(name, view, pose) {
+  // the broodwarden's side walk is drawn: two frames of a PixelLab animation
+  if (name === 'broodwarden' && view === 'e' && pose.startsWith('step')) return still(`broodwarden/e_${pose.slice(4)}`);
   const src = name === 'riftstalker' ? riftFrame(view) : bwFrame(view);
   if (pose === 'stand') return src.flat();
   if (name === 'riftstalker') return (view === 's' || view === 'n' ? STALKER.face(src, pose) : STALKER.side(src, pose)).flat();
@@ -206,9 +208,9 @@ function hybrid(name, view, pose) {
 
 // --- the portal and the egg: each a PixelLab edit, 32 x 32 ---
 
-/** One spawner's PNG as a flat list of colours, moved down so it stands on the last row. */
+/** One 32 x 32 PNG as a flat list of colours, moved down so it stands on the last row. */
 function still(name) {
-  const { width, height, rgba } = decodePng(readFileSync(new URL(`../art-src/pixellab/spawners/${name}.png`, import.meta.url)));
+  const { width, height, rgba } = decodePng(readFileSync(new URL(`../art-src/pixellab/${name}.png`, import.meta.url)));
   if (width !== 2 * W || height !== H) throw new Error(`${name}: ${width} x ${height}`);
   const rows = Array.from({ length: H }, (_, y) => Array.from({ length: width }, (_, x) => {
     const [r, g, b, a] = rgba.slice((y * width + x) * 4, (y * width + x) * 4 + 4);
@@ -260,7 +262,7 @@ for (const name of ['riftstalker', 'broodwarden']) {
   for (const view of ['n', 'ne', 'e', 'se', 's']) for (const pose of ['stand', 'step0', 'step1', 'fire']) art[`${name}_${view}_${pose}`] = encode(hybrid(name, view, pose), RIFT_W);
 }
 for (const [name, move] of [['portal', swirl], ['egg', throb]]) {
-  const pixels = still(name);
+  const pixels = still(`spawners/${name}`);
   for (let f = 0; f < 4; f++) art[`${name}_${f}`] = encode(move(pixels, f), 2 * W);
 }
 
