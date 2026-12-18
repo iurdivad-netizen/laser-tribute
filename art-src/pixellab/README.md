@@ -150,6 +150,9 @@ view (1 generation, noisy, no outline) and SpriteLab Rotate, Epic and Mythic (th
 colour per cell, colours rounded to steps of 20, dark edge pixels set to the outline colour) and makes the step and attack
 frames in code. `scripts/creature-sheets.json`, the old SpriteLab sheet, is gone.
 
+Side walk (2026-12-18): `broodwarden/e_0.png` and `e_1.png` are frames 1 and 6 of `animate_image` on the side stand frame (padded to
+64x64, 8 frames, 1 generation, job `00c7bfaa-ab5f-46f8-9d36-d9456913acdc`), replacing the code-made side steps.
+
 ## Portal and egg, redrawn (2026-12-17)
 
 `spawners/gemini-sheet.png`: one Gemini picture (Rui's account, 1408x704) of the portal and the egg side by side on white,
