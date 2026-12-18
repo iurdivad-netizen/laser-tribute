@@ -1,4 +1,3 @@
-import { armedFigure, figureSide, type Figure } from '../art/figure';
 import { NO_ART, type Art } from '../art/planetimages';
 import type { MissionResult } from '../core/result';
 import type { Unit } from '../core/types';
@@ -9,6 +8,7 @@ import { ADVANCE } from '../ui/font';
 import { UI, drawButton, drawFrame } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
 import { wrapText } from './scene';
+import { faceImage } from './faces';
 import { drawShadedBackdrop, type TitleArtId } from './titleart';
 
 export interface ResultView {
@@ -29,8 +29,9 @@ export interface ResultView {
 
 export interface DebriefSoldier {
   name: string;
-  weapon: Unit['weapon'];
   alive: boolean;
+  /** Came back with less than full health: the face wears a bandage. */
+  hurt: boolean;
   kills: number;
   /** The new rank when this mission promoted them. */
   rank?: string;
@@ -40,7 +41,7 @@ export interface DebriefSoldier {
 export function debriefSoldiers(units: Unit[], promoted: string[]): DebriefSoldier[] {
   return units.filter((u) => u.side === 'player').slice(0, 4).map((u) => {
     const line = promoted.find((p) => p.startsWith(`${u.name} (`));
-    return { name: u.name, weapon: u.weapon, alive: u.alive, kills: u.kills, rank: line?.slice(u.name.length + 2, -1) };
+    return { name: u.name, alive: u.alive, hurt: u.alive && u.hp < u.maxHp, kills: u.kills, rank: line?.slice(u.name.length + 2, -1) };
   });
 }
 
@@ -122,18 +123,16 @@ function drawFooter(ctx: CanvasRenderingContext2D, v: ResultView): void {
 
 const DEBRIEF = { x: 60, y: 30, w: 360, h: 236, column: 88 } as const;
 
-/** A figure at twice its size, standing with its middle at `cx`; a fallen soldier's is drained of colour. */
-function drawStanding(ctx: CanvasRenderingContext2D, f: Figure, cx: number, top: number, alive: boolean): void {
-  f.pixels.forEach((colour, k) => {
-    if (!colour) return;
-    if (alive) ctx.fillStyle = colour;
-    else {
-      const [red, green, blue] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
-      const grey = Math.round((red * 0.3 + green * 0.6 + blue * 0.1) * 0.6);
-      ctx.fillStyle = `rgb(${grey},${grey},${grey})`;
-    }
-    ctx.fillRect(cx - f.width + (k % f.width) * 2, top + Math.floor(k / f.width) * 2, 2, 2);
-  });
+const FACE = 64;
+
+/** A soldier's painted face, its middle at `cx`; a fallen soldier's is darkened. */
+function drawFace(ctx: CanvasRenderingContext2D, s: DebriefSoldier, cx: number, top: number): void {
+  const face = faceImage(s.name, false, undefined, s.hurt);
+  if (!face) return;
+  ctx.drawImage(face, cx - FACE / 2, top, FACE, FACE);
+  if (s.alive) return;
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(cx - FACE / 2, top, FACE, FACE);
 }
 
 /** The won mission: the squad in a row, the fallen greyed, then what the mission brought. */
@@ -152,7 +151,7 @@ function drawDebrief(ctx: CanvasRenderingContext2D, v: ResultView, squad: Debrie
     const cx = middle + (i - (squad.length - 1) / 2) * c.column;
     const line = (text: string, y: number, colour: string): void =>
       drawText(ctx, clipText(text, c.column - 4), cx, y, colour, 'center');
-    drawStanding(ctx, armedFigure(figureSide('player', undefined, s.name), 's', s.weapon), cx, c.y + 44, s.alive);
+    drawFace(ctx, s, cx, c.y + 44);
     line(s.name, c.y + 114, s.alive ? UI.text : UI.dim);
     line(`${s.kills} ${s.kills === 1 ? 'kill' : 'kills'}`, c.y + 126, UI.dim);
     if (!s.alive) line('FALLEN', c.y + 138, UI.red);
