@@ -147,13 +147,16 @@ sprite sheet, same creature, crisp chunky pixel art on a 32 pixel grid, solid 1 
 bright green background, one row of five views. Tried first and not used: PixelLab `create_character` v3 from the old front
 view (1 generation, noisy, no outline) and SpriteLab Rotate, Epic and Mythic (the same look as before, and a rounded blob).
 `scripts/build-creatures.mjs` cuts the five views out by the green, shrinks them with one shared scale to 32x32 (commonest
-colour per cell, colours rounded to steps of 20, dark edge pixels set to the outline colour) and makes the step and attack
+colour per cell, colours rounded to steps of 20, dark edge pixels set to the outline colour) and makes the attack
 frames in code. `scripts/creature-sheets.json`, the old SpriteLab sheet, is gone.
 
 Side walk (2026-12-18): `broodwarden/e_0.png` and `e_1.png` are frames 1 and 6 of `animate_image` on the side stand frame (padded to
 64x64, 8 frames, 1 generation, job `00c7bfaa-ab5f-46f8-9d36-d9456913acdc`), replacing the code-made side steps.
 The diagonals the same way: `se_0`/`se_1` are frames 2 and 4 of job `38716dbd-ec15-4afb-b144-60da0cdf62aa`, `ne_0`/`ne_1` frames 7 and 3
 of job `0cd5e6be-b176-4d1a-9e8e-90768de42c63`.
+Front and back (2026-12-19): the animations reared the creature up, so only the legs are used: the middle columns (24-39) of rows
+40-47 pasted over the stand frame, `_1` mirrored from the same source. `s_0`/`s_1` are from frame 5 of job
+`5b4fa402-7396-445d-b091-67ab71dbb182`, `n_0`/`n_1` from frame 3 of job `b0001091-571c-47a2-8667-e8a5069cd6c0`.
 
 ## Portal and egg, redrawn (2026-12-17)
 

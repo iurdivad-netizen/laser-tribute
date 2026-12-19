@@ -92,7 +92,7 @@ function bwFrame(view) {
   return out.map((row, y) => row.map((p, x) => (p && edge(x, y) && dark(p) ? '#0d0704' : p)));
 }
 
-// Walk and attack frames are made from the standing one: each pixel is told how far to move.
+// Attack frames (and the riftstalker's walk) are made from the standing one: each pixel is told how far to move.
 
 /** Each pixel looks `by(x, y)` back for its colour, so a move never tears the shape apart. */
 function warp(src, by) {
@@ -157,53 +157,28 @@ const STALKER = {
   },
 };
 
+// to attack; its walks are all drawn
 const WARDEN = {
-  // front: the claw limbs step in turn under a bobbing head; to attack they rear up and spread
-  s(src, pose) {
-    if (pose === 'fire') {
-      return warp(src, (x, y) => {
-        const out = x < 16 ? -1 : 1;
-        const limb = fade(Math.abs(x - 15.5), 5, 10);
-        return [out * 3 * limb, 1 - 5 * limb * fade(y, 16, 24)];
-      });
-    }
-    const left = pose === 'step0';
-    return warp(src, (x, y) => {
-      const mine = (x < 16) === left;
-      const leg = fade(y, 19, 25);
-      return [mine ? (left ? -2 : 2) * leg : 0, mine ? -3 * leg : 1 - leg];
-    });
-  },
-  // side, facing right: the legs stride in turn; to attack the front lunges forward and up, the hind feet stay planted
-  e(src, pose) {
-    if (pose === 'fire') return warp(src, (x, y) => [2 * fade(x, 8, 26), -3 * fade(x, 10, 26) * (1 - fade(y, 26, 31))]);
-    const way = pose === 'step0' ? 1 : -1;
-    return warp(src, (x, y) => {
-      const front = x < 16 ? -1 : 1;
-      const lift = way * front > 0 ? 1 : 0;
-      return [way * front * 2 * fade(y, 20, 28), -1.5 * lift * fade(y, 22, 28)];
-    });
-  },
-  // back: legs on alternate sides lift and the tail swings; to attack the spine heaves up
-  n(src, pose) {
-    if (pose === 'fire') return warp(src, (x, y) => [(x < 16 ? -2 : 2) * fade(Math.abs(x - 15.5), 3, 8), -4 * (1 - fade(y, 18, 28))]);
-    const way = pose === 'step0' ? 1 : -1;
-    return warp(src, (x, y) => {
-      const limb = fade(Math.abs(x - 15.5), 3, 7) * (1 - fade(y, 23, 26));
-      const mine = (x < 16) === (way > 0);
-      return [way * 3 * fade(y, 22, 29), mine ? -2 * limb : limb];
-    });
-  },
+  // front: it rears up and spreads its claw limbs
+  s: (src) => warp(src, (x, y) => {
+    const out = x < 16 ? -1 : 1;
+    const limb = fade(Math.abs(x - 15.5), 5, 10);
+    return [out * 3 * limb, 1 - 5 * limb * fade(y, 16, 24)];
+  }),
+  // side, facing right: the front lunges forward and up, the hind feet stay planted
+  e: (src) => warp(src, (x, y) => [2 * fade(x, 8, 26), -3 * fade(x, 10, 26) * (1 - fade(y, 26, 31))]),
+  // back: the spine heaves up
+  n: (src) => warp(src, (x, y) => [(x < 16 ? -2 : 2) * fade(Math.abs(x - 15.5), 3, 8), -4 * (1 - fade(y, 18, 28))]),
 };
 
 /** One view and pose of a hybrid, as a flat row-major list of colours. */
 function hybrid(name, view, pose) {
-  // the broodwarden's side and diagonal walks are drawn: two frames each of a PixelLab animation
-  if (name === 'broodwarden' && view !== 's' && view !== 'n' && pose.startsWith('step')) return still(`broodwarden/${view}_${pose.slice(4)}`);
+  // the broodwarden's walks are drawn: two frames per view from PixelLab animations
+  if (name === 'broodwarden' && pose.startsWith('step')) return still(`broodwarden/${view}_${pose.slice(4)}`);
   const src = name === 'riftstalker' ? riftFrame(view) : bwFrame(view);
   if (pose === 'stand') return src.flat();
   if (name === 'riftstalker') return (view === 's' || view === 'n' ? STALKER.face(src, pose) : STALKER.side(src, pose)).flat();
-  return WARDEN[view === 's' || view === 'n' ? view : 'e'](src, pose).flat();
+  return WARDEN[view === 's' || view === 'n' ? view : 'e'](src).flat();
 }
 
 // --- the portal and the egg: each a PixelLab edit, 32 x 32 ---
