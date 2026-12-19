@@ -215,6 +215,8 @@ export function drawGame(
     }
   };
 
+  effects.drawDust(ctx, now);
+
   // Living units in order of tile row, the lowest row last, so a figure in front covers the one behind it (and the wall
   // its head overlaps). The sort is stable: units on one row keep their list order.
   const spawnerFrame = Math.floor(now / SPAWNER_FRAME_MS); // the screen is redrawn at least this often

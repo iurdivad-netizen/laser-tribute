@@ -389,6 +389,12 @@ export class Effects {
     return out;
   }
 
+  /** Footstep dust lies on the floor: drawn before the figures, so it never covers a tall one walking away from it. */
+  drawDust(ctx: CanvasRenderingContext2D, now: number): void {
+    for (const d of this.frames(now)) if (d.type === 'fx' && d.key === 'footstep_e') drawFireFx(ctx, d.key, d.frame, d.x, d.y, d.flip, d.alpha);
+  }
+
+  /** Everything else, over the figures. */
   draw(ctx: CanvasRenderingContext2D, now: number, art?: Atlas): void {
     const clock = this.clock(now);
     const due = this.list.filter((e) => e.kind === 'impact' && clock >= e.start);
@@ -413,6 +419,7 @@ export class Effects {
         drawText(ctx, d.text, Math.round(d.x) - 1, Math.round(d.y) - 1, d.colour, 'center', defaultFont, d.scale);
         ctx.globalAlpha = 1;
       } else if (d.type === 'fx') {
+        if (d.key === 'footstep_e') continue; // drawDust's, under the figures
         drawFireFx(ctx, d.key, d.frame, d.x, d.y, d.flip, d.alpha);
       } else if (art) {
         ctx.globalAlpha = d.alpha;
