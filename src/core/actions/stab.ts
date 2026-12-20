@@ -1,7 +1,7 @@
 import { hostile } from '../factions';
 import { CONFIG, CREATURES, NOT_ENOUGH_AP } from '../config';
 import { damageTaken } from '../combat';
-import { chebyshev } from '../geometry';
+import { chebyshev, faceToward } from '../geometry';
 import { nextRandom } from '../rng';
 import type { Command, GameEvent, GameState, Unit } from '../types';
 
@@ -24,6 +24,8 @@ export function handleStab(
   if (unit.ap < blade.apCost) return NOT_ENOUGH_AP;
 
   unit.ap -= blade.apCost;
+  const claw = unit.role === 'broodwarden';
+  if (claw) unit.facing = faceToward(unit.pos, target.pos) ?? unit.facing; // its attack is drawn: show it at the target
   const hit = nextRandom(s) < stabChance(unit);
   const damage = hit ? damageTaken(target, blade.damage) : 0;
   if (hit) target.hp = Math.max(0, target.hp - damage);
@@ -35,6 +37,7 @@ export function handleStab(
     damage,
     from: { ...unit.pos },
     at: { ...target.pos },
+    ...(claw && { claw }),
   });
   if (hit && target.hp <= 0) {
     target.alive = false;

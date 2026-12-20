@@ -61,6 +61,8 @@ const MAX_FREEZE_MS = 120;
 const STEP_MS = 120;
 /** How long a shooter's recoil and firing pose last. */
 const FIRE_MS = 150;
+/** How long a broodwarden holds its attack pose: a swung claw reads slower than a muzzle flash. */
+const CLAW_MS = 350;
 /** How long a thrown grenade is in the air: its blast, and the deaths it causes, wait this long. */
 export const LOB_MS = 300;
 /** pixelfx's dust is pale on the dark floors, so it is drawn faint. */
@@ -231,6 +233,7 @@ export class Effects {
         // pixelfx's thrust, driven from the stabber's chest towards the target
         const from = aimPoint(e.from);
         this.fx('stab', from, from, aimPoint(e.at), now);
+        if (e.claw) this.list.push({ kind: 'fire', unitId: e.unitId, start: now, dur: CLAW_MS });
       } else if (e.type === 'died') {
         if (seen) this.impact(FEEL.kill, rawNow, landing);
         if (landing) this.list.push({ kind: 'hold', unitId: e.unitId, start: now, dur: landing });

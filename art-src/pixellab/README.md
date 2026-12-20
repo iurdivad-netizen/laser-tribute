@@ -158,6 +158,12 @@ Front and back (2026-12-19): the animations reared the creature up, so only the 
 40-47 pasted over the stand frame, `_1` mirrored from the same source. `s_0`/`s_1` are from frame 5 of job
 `5b4fa402-7396-445d-b091-67ab71dbb182`, `n_0`/`n_1` from frame 3 of job `b0001091-571c-47a2-8667-e8a5069cd6c0`.
 
+Attacks (2026-12-20): `{view}_fire.png`, 48x32 (columns 8-55, rows 16-47 of the 64x64 frame) so the claws reach past the
+tile; they replace the code-made attack poses. `animate_image` on each stand frame, 8 frames, 1 generation per view:
+s frame 5 of job `bc51d2a7-27b4-49dd-af59-5791c7796df7`, se 3 of `ed14b713-9663-4d9a-9345-3355bcd65b18`, e 4 of
+`1bbe1f57-1e2e-41f5-9a91-e2f0f3063836`, ne 8 of `c6e7408d-3af8-491b-ac4b-d8307e9234ce`, n 4 of
+`48d53be7-d02b-47cd-90f5-5efdb2c67625`.
+
 ## Portal and egg, redrawn (2026-12-17)
 
 `spawners/gemini-sheet.png`: one Gemini picture (Rui's account, 1408x704) of the portal and the egg side by side on white,

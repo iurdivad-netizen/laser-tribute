@@ -92,7 +92,7 @@ function bwFrame(view) {
   return out.map((row, y) => row.map((p, x) => (p && edge(x, y) && dark(p) ? '#0d0704' : p)));
 }
 
-// Attack frames (and the riftstalker's walk) are made from the standing one: each pixel is told how far to move.
+// The riftstalker's walk and attack frames are made from the standing one: each pixel is told how far to move.
 
 /** Each pixel looks `by(x, y)` back for its colour, so a move never tears the shape apart. */
 function warp(src, by) {
@@ -157,36 +157,21 @@ const STALKER = {
   },
 };
 
-// to attack; its walks are all drawn
-const WARDEN = {
-  // front: it rears up and spreads its claw limbs
-  s: (src) => warp(src, (x, y) => {
-    const out = x < 16 ? -1 : 1;
-    const limb = fade(Math.abs(x - 15.5), 5, 10);
-    return [out * 3 * limb, 1 - 5 * limb * fade(y, 16, 24)];
-  }),
-  // side, facing right: the front lunges forward and up, the hind feet stay planted
-  e: (src) => warp(src, (x, y) => [2 * fade(x, 8, 26), -3 * fade(x, 10, 26) * (1 - fade(y, 26, 31))]),
-  // back: the spine heaves up
-  n: (src) => warp(src, (x, y) => [(x < 16 ? -2 : 2) * fade(Math.abs(x - 15.5), 3, 8), -4 * (1 - fade(y, 18, 28))]),
-};
-
 /** One view and pose of a hybrid, as a flat row-major list of colours. */
 function hybrid(name, view, pose) {
-  // the broodwarden's walks are drawn: two frames per view from PixelLab animations
-  if (name === 'broodwarden' && pose.startsWith('step')) return still(`broodwarden/${view}_${pose.slice(4)}`);
+  // the broodwarden's walks and attacks are drawn: frames from PixelLab animations, the attacks 48 px wide
+  if (name === 'broodwarden' && pose !== 'stand') return still(`broodwarden/${view}_${pose === 'fire' ? 'fire' : pose.slice(4)}`);
   const src = name === 'riftstalker' ? riftFrame(view) : bwFrame(view);
   if (pose === 'stand') return src.flat();
-  if (name === 'riftstalker') return (view === 's' || view === 'n' ? STALKER.face(src, pose) : STALKER.side(src, pose)).flat();
-  return WARDEN[view === 's' || view === 'n' ? view : 'e'](src).flat();
+  return (view === 's' || view === 'n' ? STALKER.face(src, pose) : STALKER.side(src, pose)).flat();
 }
 
 // --- the portal and the egg: each a PixelLab edit, 32 x 32 ---
 
-/** One 32 x 32 PNG as a flat list of colours, moved down so it stands on the last row. */
+/** One PNG, 32 rows and 32 or 48 wide, as a flat list of colours, moved down so it stands on the last row. */
 function still(name) {
   const { width, height, rgba } = decodePng(readFileSync(new URL(`../art-src/pixellab/${name}.png`, import.meta.url)));
-  if (width !== 2 * W || height !== H) throw new Error(`${name}: ${width} x ${height}`);
+  if ((width !== 2 * W && width !== 3 * W) || height !== H) throw new Error(`${name}: ${width} x ${height}`);
   const rows = Array.from({ length: H }, (_, y) => Array.from({ length: width }, (_, x) => {
     const [r, g, b, a] = rgba.slice((y * width + x) * 4, (y * width + x) * 4 + 4);
     return a < 128 ? null : '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
@@ -224,7 +209,8 @@ function throb(pixels, f) {
   });
 }
 
-function encode(pixels, w = W) {
+function encode(pixels) {
+  const w = pixels.length / H;
   const palette = [...new Set(pixels.filter(Boolean))];
   if (palette.length > CHARS.length) throw new Error(`${palette.length} colours, ${CHARS.length} symbols`);
   const rows = [];
@@ -234,11 +220,11 @@ function encode(pixels, w = W) {
 
 const art = {};
 for (const name of ['riftstalker', 'broodwarden']) {
-  for (const view of ['n', 'ne', 'e', 'se', 's']) for (const pose of ['stand', 'step0', 'step1', 'fire']) art[`${name}_${view}_${pose}`] = encode(hybrid(name, view, pose), RIFT_W);
+  for (const view of ['n', 'ne', 'e', 'se', 's']) for (const pose of ['stand', 'step0', 'step1', 'fire']) art[`${name}_${view}_${pose}`] = encode(hybrid(name, view, pose));
 }
 for (const [name, move] of [['portal', swirl], ['egg', throb]]) {
   const pixels = still(`spawners/${name}`);
-  for (let f = 0; f < 4; f++) art[`${name}_${f}`] = encode(move(pixels, f), 2 * W);
+  for (let f = 0; f < 4; f++) art[`${name}_${f}`] = encode(move(pixels, f));
 }
 
 const body = Object.entries(art)
