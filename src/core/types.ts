@@ -153,7 +153,7 @@ export type GameEvent =
       from: Pos;
       impact: Pos;
     }
-  | { type: 'stab'; unitId: string; targetId: string; hit: boolean; damage: number; from: Pos; at: Pos }
+  | { type: 'stab'; unitId: string; targetId: string; hit: boolean; damage: number; from: Pos; at: Pos; claw?: boolean }
   | { type: 'reloaded'; unitId: string; ammo: number; at: Pos }
   | { type: 'died'; unitId: string; at: Pos }
   /** A killed hybrid left a weapon lying where it fell. */

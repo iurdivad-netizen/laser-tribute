@@ -154,7 +154,12 @@ describe('hybrid creatures', () => {
     Object.assign(s.units[2], { role: 'broodwarden', ap: 64, maxAp: 64 });
     s.turn = 'enemy';
     const r = applyCommand(s, { type: 'Stab', unitId: s.units[2].id, targetId: s.units[1].id });
-    expect(r.ok).toBe(true);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.state.units[2].facing).toBe(6); // turned to its prey
+    const effects = new Effects();
+    effects.add(r.events, 0);
+    expect(effects.unitPose(s.units[2].id, 200)).toBe('fire');
+    expect(effects.unitPose(s.units[2].id, 400)).toBe('stand');
   });
 
   it.each([['broodwarden', 'egg'], ['riftstalker', 'portal']] as const)('a %s kill leaves a %s, up to the limit', (role, left) => {
@@ -193,7 +198,7 @@ describe('hybrid creatures', () => {
       for (const view of ['n', 'ne', 'e', 'se', 's'] as const) {
         for (const pose of ['stand', 'step0', 'step1', 'fire', 'throw'] as const) {
           const f = creatureFigure(role, view, pose)!;
-          expect(f.width, f.name).toBe(32);
+          expect(f.width, f.name).toBe(role === 'broodwarden' && pose === 'fire' ? 48 : 32);
           expect(f.pixels).toHaveLength(f.width * 32);
           expect(f.pixels.every((p) => p === null || /^#[0-9a-f]{6}$/.test(p)), f.name).toBe(true);
         }
