@@ -139,6 +139,10 @@ at the sides, no weapon. It replaces the SpriteLab sheet, which had only front, 
 thin side view. `scripts/build-creatures.mjs` shrinks each view to 32x32 (commonest colour per cell, edge pixels set back to
 the outline colour) and makes the step and fire frames in code. The figure is now 32 px wide, was 20.
 
+`riftstalker/e_step0.png`, `e_step1.png` (2026-12-20): the side walk, frames 3 and 8 of an `animate_image` job
+`f03dff25-7724-4a8d-9641-98e53019b4cb` (1 generation) from `e.png` padded to 64x64 at (12,12), cropped back to 40x40. They
+replace the code-made side steps; the west view mirrors them.
+
 ## Broodwarden (2026-12-17)
 
 `broodwarden-gemini.png`: one Gemini picture (Rui's account, 1344x756) of five views on flat green, front, front-right, side,
