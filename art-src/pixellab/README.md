@@ -147,6 +147,10 @@ replace the code-made side steps; the west view mirrors them.
 Front: frames 3 and 8 of job `3bf22fa6-549a-4466-8077-7cc3fe4260d9`. Back: frames 3 and 6 of job
 `8b1080b3-b023-4d31-b62e-74a3e34498b6`.
 
+`riftstalker/{se,ne}_step0.png`, `{se,ne}_step1.png` (2026-12-21): the diagonal walks, same method, each cropped 40x40 with the
+feet on the bottom row (1 generation each). South-east: frames 2 and 5 of job `4a9dbd5b-5019-474f-9cae-b845e29c4587`.
+North-east: frames 5 and 6 of job `9b374aac-8bc3-410a-863f-00ae7d0638f2`.
+
 ## Broodwarden (2026-12-17)
 
 `broodwarden-gemini.png`: one Gemini picture (Rui's account, 1344x756) of five views on flat green, front, front-right, side,
