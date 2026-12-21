@@ -161,8 +161,8 @@ const STALKER = {
 function hybrid(name, view, pose) {
   // the broodwarden's walks and attacks are drawn: frames from PixelLab animations, the attacks 48 px wide
   if (name === 'broodwarden' && pose !== 'stand') return still(`broodwarden/${view}_${pose === 'fire' ? 'fire' : pose.slice(4)}`);
-  // the riftstalker's side walk is drawn too; its other views and its attack are still made in code below
-  if (name === 'riftstalker' && view === 'e' && pose.startsWith('step')) return riftFrame(`e_${pose}`).flat();
+  // the riftstalker's side, front and back walks are drawn too; its diagonals and its attack are still made in code below
+  if (name === 'riftstalker' && ['e', 's', 'n'].includes(view) && pose.startsWith('step')) return riftFrame(`${view}_${pose}`).flat();
   const src = name === 'riftstalker' ? riftFrame(view) : bwFrame(view);
   if (pose === 'stand') return src.flat();
   return (view === 's' || view === 'n' ? STALKER.face(src, pose) : STALKER.side(src, pose)).flat();

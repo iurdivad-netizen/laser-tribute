@@ -143,6 +143,10 @@ the outline colour) and makes the step and fire frames in code. The figure is no
 `f03dff25-7724-4a8d-9641-98e53019b4cb` (1 generation) from `e.png` padded to 64x64 at (12,12), cropped back to 40x40. They
 replace the code-made side steps; the west view mirrors them.
 
+`riftstalker/{s,n}_step0.png`, `{s,n}_step1.png` (2026-12-21): the front and back walks, same method (1 generation each).
+Front: frames 3 and 8 of job `3bf22fa6-549a-4466-8077-7cc3fe4260d9`. Back: frames 3 and 6 of job
+`8b1080b3-b023-4d31-b62e-74a3e34498b6`.
+
 ## Broodwarden (2026-12-17)
 
 `broodwarden-gemini.png`: one Gemini picture (Rui's account, 1344x756) of five views on flat green, front, front-right, side,
