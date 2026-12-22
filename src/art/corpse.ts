@@ -78,7 +78,7 @@ function roomFor(s: GameState, x: number, y: number): boolean {
 export function corpseLook(s: GameState, u: Unit): CorpseLook {
   const compact: CorpseLook = { image: corpseImage(u.side), extend: 0 };
   if (!free(s, u.pos.x, u.pos.y)) return compact; // an item under the body must stay visible
-  if (creatureFigure(u.role)) return { image: creatureRemains(), extend: 0 };
+  if (creatureFigure(u.role)) return { image: creatureRemains(u.role), extend: 0 };
   const h = hash(u.id);
   const first = h & 1 ? 1 : -1;
   const extend = [first, -first as 1 | -1].find((d) => roomFor(s, u.pos.x + d, u.pos.y));

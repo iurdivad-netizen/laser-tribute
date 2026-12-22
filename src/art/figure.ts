@@ -12,7 +12,7 @@ export const overhang = (f: { width: number }): number => (f.width - FIGURE_W) >
 
 export type FigureView = 'n' | 'ne' | 'e' | 'se' | 's';
 export type OriginalFigure = Lowercase<(typeof ORIGINALS)[number]>;
-export type FigureSide = 'squad' | 'enemy' | Exclude<EnemyRole, CreatureRole | SpawnerRole> | OriginalFigure;
+export type FigureSide = 'squad' | 'enemy' | Exclude<EnemyRole, CreatureRole | SpawnerRole | 'generator'> | OriginalFigure;
 
 export const METAL = '#d0d0d0';
 export const TIP = '#ffffff';

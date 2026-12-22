@@ -18,6 +18,43 @@ const REMAINS = {
   ],
 };
 
+/** A story mission's generator, and the wreck it leaves. */
+const GENERATOR = {
+  palette: ['#14120f', '#4a525c', '#8b95a1', '#ffd24d', '#ff5a5a'],
+  rows: [
+    ...Array<string>(16).fill('................'), // a figure is two tiles tall; the machine fills the lower one
+    '................',
+    '.....000000.....',
+    '....02222220....',
+    '....02433420....',
+    '....02222220....',
+    '..000111111000..',
+    '.02220133102220.',
+    '.02120133102120.',
+    '.02220133102220.',
+    '.02120111102120.',
+    '.02220133102220.',
+    '.01110111101110.',
+    '00000000000000..',
+    '.0111111111110..',
+    '.0000000000000..',
+    '................',
+  ],
+};
+const WRECK = {
+  palette: ['#14120f', '#4a525c', '#8b95a1', '#ff8a2e'],
+  rows: [
+    '................',
+    '................',
+    '.......3........',
+    '..0...030...0...',
+    '.020.0110..0210.',
+    '.01120111001120.',
+    '0112111111121110',
+    '.00000000000000.',
+  ],
+};
+
 const made = new Map<string, Figure>();
 
 /** A figure from palette rows, as wide as they are; its name keys the atlas cache. */
@@ -40,10 +77,11 @@ export function creatureFigure(role?: EnemyRole, view: FigureView = 's', pose: P
     const still = `${role}_${frame % 4}`;
     return figure(still, CREATURE_ART[still]);
   }
+  if (role === 'generator') return figure('generator', GENERATOR);
   if (role !== 'riftstalker' && role !== 'broodwarden') return null;
   const name = `${role}_${view}_${pose === 'throw' ? 'stand' : pose}`;
   return figure(name, CREATURE_ART[name]);
 }
 
 /** What any of them leaves on the floor. */
-export const creatureRemains = (): Figure => figure('remains', REMAINS);
+export const creatureRemains = (role?: EnemyRole): Figure => (role === 'generator' ? figure('wreck', WRECK) : figure('remains', REMAINS));

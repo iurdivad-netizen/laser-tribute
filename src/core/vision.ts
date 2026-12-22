@@ -66,7 +66,7 @@ export function sightOf(u: Unit): number {
 }
 
 export function canSee(s: GameState, unit: Unit, pos: Pos): boolean {
-  if (!unit.alive) return false;
+  if (!unit.alive || unit.role === 'generator') return false; // a machine sees nothing
   if (chebyshev(unit.pos, pos) <= 1) return true;
   if (distance(unit.pos, pos) > sightOf(unit)) return false;
   if (smokeAt(s, unit.pos) || smokeAt(s, pos)) return false; // inside smoke you see (and are seen) only from next to it
