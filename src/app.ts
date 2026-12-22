@@ -752,7 +752,12 @@ export class App {
     if (!p || !w) return null;
     const line = shownLine(p);
     const painting = scenePainting(p.scene.id);
-    if (line) return { speaker: line.as ?? speakerFor(w, line), text: line.text, choices: null, skippable: true, painting };
+    // each line of an ending brings up its own comic panel
+    const end = p.scene.id;
+    const panels = end === 'victory' || end === 'defeat'
+      ? ([1, 2, 3] as const).slice(0, p.index + 1).map((n) => `comic_${end}_${n}` as const)
+      : undefined;
+    if (line) return { speaker: line.as ?? speakerFor(w, line), text: line.text, choices: null, skippable: true, painting, panels };
     const last = p.scene.lines[p.scene.lines.length - 1];
     const choice = p.scene.choice;
     return { speaker: speakerFor(w, last), text: '', choices: choice ? [choice[0].label, choice[1].label] : null, skippable: false, painting };
@@ -1544,7 +1549,7 @@ export class App {
     }
     if (this.screen === 'scene') {
       const v = this.sceneView();
-      if (v) this.inMenuSpace(ctx, () => drawScene(ctx, v, this.titleArt));
+      if (v) this.inMenuSpace(ctx, () => drawScene(ctx, v, this.titleArt, this.comicArt));
       return;
     }
     if (this.screen === 'comic') {

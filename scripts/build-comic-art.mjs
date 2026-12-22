@@ -7,6 +7,7 @@ export const COMIC_ART_NAMES = [
   'comic_run', 'comic_takeoff', 'comic_flight',
   'comic_arrival_south', 'comic_arrival_west', 'comic_arrival_centre', 'comic_arrival_east', 'comic_arrival_north',
   'comic_deploy_south', 'comic_deploy_west', 'comic_deploy_centre', 'comic_deploy_east', 'comic_deploy_north',
+  'comic_victory_1', 'comic_victory_2', 'comic_victory_3', 'comic_defeat_1', 'comic_defeat_2', 'comic_defeat_3',
 ];
 
 /** Reads `<id>.png` files from `dir` into data URIs, in `COMIC_ART_NAMES` order; a missing folder gives an empty manifest. */

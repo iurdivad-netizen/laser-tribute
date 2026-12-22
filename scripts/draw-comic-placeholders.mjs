@@ -182,12 +182,20 @@ function arrival([cx, cy]) {
   return c.png();
 }
 
+/** The ending panels are painted pictures; a missing one is a plain dusk. */
+function ending() {
+  const c = canvas(76, 84);
+  dusk(c, 60);
+  return c.png();
+}
+
 const DRAW = {
   comic_run: run,
   comic_takeoff: takeoff,
   comic_flight: flight,
   ...Object.fromEntries(Object.entries(ARRIVALS).map(([area, at]) => [`comic_arrival_${area}`, () => arrival(at)])),
   ...Object.fromEntries(Object.keys(ARRIVALS).map((area) => [`comic_deploy_${area}`, deploy])),
+  ...Object.fromEntries(['victory', 'defeat'].flatMap((end) => [1, 2, 3].map((n) => [`comic_${end}_${n}`, ending]))),
 };
 
 function known(name) {

@@ -88,6 +88,14 @@ capture was wider), scaled it to 232 x 168 (Lanczos) and saved a 128-colour octr
 `node scripts/draw-comic-placeholders.mjs` still draws a missing arrival view from `art-src/planet/backdrop.png`.
 Naming a picture draws it again and **replaces the file**, so do not name any of these.
 
+## Ending panels (2026-12-22)
+
+`comic_victory_1..3.png` and `comic_defeat_1..3.png` (152 x 168): the panels of the two ending scenes, one per line. Gemini
+(one chat, with `comic_deploy_south` at 4x as the style picture), downloaded by Rui. Victory: the gate assault, the flag on
+the tower, the helmet memorial. Defeat: the empty camp, the retreat, the cracked helmet. Gemini refused a burning camp, so
+that prompt asks for an abandoned outpost with embers. Centre crop to 152:168 (the gate from row 58), Lanczos, 128-colour
+palette PNG.
+
 ## Replacing one
 
 Save the new PNG over the file, at the size above, then run `node scripts/build-comic-art.mjs` (or `npm run art`). A

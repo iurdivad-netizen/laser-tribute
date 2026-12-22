@@ -175,6 +175,7 @@ export const SCENES: Scene[] = [
     lines: [
       say(ALL, 'The last light is out.'),
       say(['Brandt', 'Alvarez', 'Chen', 'Dubois'], 'We held as long as we could.'),
+      say(['Dubois', 'Chen', 'Brandt', 'Alvarez'], 'Somebody will have to try again.'),
     ],
   },
 ];
