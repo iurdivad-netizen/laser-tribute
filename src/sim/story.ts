@@ -6,7 +6,7 @@ import type { GameState } from '../core/types';
 import type { DifficultyId } from '../core/world/difficulty';
 import { CAPITAL_REGION, REGIONS } from '../core/world/planet';
 import {
-  attackable, canVisit, incomePerDay, leaveToGarrison, missionFor, newWorld, regionsHeld, resolve, visit, visitFind,
+  attackable, canVisit, incomePerDay, leaveToGarrison, missionFor, newWorld, regionsHeld, researchOff, resolve, visit, visitFind,
   type MissionSpec, type World, type WorldStatus,
 } from '../core/world/world';
 import {
@@ -32,6 +32,7 @@ export function playWithBot(mode: BotMode = 'basic'): PlayMission {
       def, spec.seed, deployed(world).roster, loadout, STORY_KIT_BUDGET, world.stash, storyRulesOf(world), spec.enemyLevel,
     );
     if (spec.defense) s.assault = true;
+    s.mopUp = true;
     while (s.status === 'playing') {
       if (s.turnNumber > TURN_LIMIT) {
         s = { ...s, status: 'lost' };
@@ -80,7 +81,7 @@ function playScenes(w: World, seen: string[]): World {
   return next;
 }
 
-const costOf = (w: World, id: string): number => researchCost(nodeById(id)!, w.research.studied);
+const costOf = (w: World, id: string): number => researchCost(nodeById(id)!, w.research.studied, researchOff(w));
 
 const BOT_WEAPONS = ['rifle', 'shotgun', 'smg', 'sniper'] as const;
 

@@ -121,7 +121,7 @@ describe('triggers', () => {
   });
 
   it('citadel-open shows first, and the deserter only after it was seen', () => {
-    const w = hold(fresh(), CAPITAL_GATES.slice(0, 2));
+    const w = hold(fresh(), [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]);
     const ids = extra(w);
     expect(ids).toContain('citadel-open');
     expect(ids).toContain('deserter');
@@ -130,7 +130,7 @@ describe('triggers', () => {
   });
 
   it('an ended story shows only its ending scene', () => {
-    const rich = { ...hold(fresh(), CAPITAL_GATES.slice(0, 2)), fallen: [{ name: 'Chen', kills: 0, trained: 0 }] };
+    const rich = { ...hold(fresh(), [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]), fallen: [{ name: 'Chen', kills: 0, trained: 0 }] };
     expect(pending({ ...rich, status: 'won' })).toEqual(['victory']);
     expect(pending({ ...rich, status: 'lost' })).toEqual(['defeat']);
   });

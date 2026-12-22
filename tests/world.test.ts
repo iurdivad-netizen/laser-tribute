@@ -61,12 +61,13 @@ describe('queries', () => {
   it('opens the capital once two gates are held', () => {
     const base = newWorld(1, 'calm');
     expect(capitalOpen(hold(base, [firstGate]))).toBe(false);
-    expect(capitalOpen(hold(base, CAPITAL_GATES.slice(0, 2)))).toBe(true);
+    expect(capitalOpen(hold(base, CAPITAL_GATES.slice(0, 2)))).toBe(false); // gates alone are not enough
+    expect(capitalOpen(hold(base, [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]))).toBe(true);
   });
 
   it('lets the capital be attacked only when open and linked to held ground', () => {
     const base = newWorld(1, 'calm');
-    expect(canAttack(hold(base, CAPITAL_GATES.slice(0, 2)), CAPITAL_REGION)).toBe(true);
+    expect(canAttack(hold(base, [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]), CAPITAL_REGION)).toBe(true);
     expect(canAttack(base, CAPITAL_REGION)).toBe(false);
   });
 

@@ -153,7 +153,7 @@ describe('the story endings play their stinger', () => {
   const toCapital = (s: ReturnType<typeof setup>) => {
     s.click(mid(TITLE.newStory));
     s.click(mid(DIFFICULTY_SCREEN.calm));
-    s.app.story = { ...hold(s.app.story!, CAPITAL_GATES.slice(0, 2)), seen: ALL_BUT('victory', 'defeat') };
+    s.app.story = { ...hold(s.app.story!, [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]), seen: ALL_BUT('victory', 'defeat') };
     s.click(region(CAPITAL_REGION));
     s.click(mid(PLANET.act));
     s.click(mid(SQUAD.start));
@@ -165,7 +165,7 @@ describe('the story endings play their stinger', () => {
     s.click(mid(DIFFICULTY_SCREEN.calm));
     for (let i = 0; i < 8 && s.app.screen === 'scene'; i++) s.click(NEXT); // the landing scene
     s.stingers.length = 0;
-    s.app.story = { ...hold(s.app.story!, CAPITAL_GATES.slice(0, 2)), seen: ALL_BUT('victory', 'defeat') };
+    s.app.story = { ...hold(s.app.story!, [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]), seen: ALL_BUT('victory', 'defeat') };
     s.click(region(CAPITAL_REGION));
     s.click(mid(PLANET.act));
     s.click(mid(SQUAD.start));
@@ -217,7 +217,7 @@ describe('the story endings play their stinger', () => {
     s.click(mid(TITLE.newStory));
     s.click(mid(DIFFICULTY_SCREEN.calm));
     for (let i = 0; i < 8 && s.app.screen === 'scene'; i++) s.click(NEXT);
-    s.app.story = { ...hold(s.app.story!, CAPITAL_GATES.slice(0, 2)), seen: ALL_BUT('victory', 'defeat') };
+    s.app.story = { ...hold(s.app.story!, [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]), seen: ALL_BUT('victory', 'defeat') };
     s.click(region(CAPITAL_REGION));
     s.click(mid(PLANET.act));
     s.click(mid(SQUAD.start));

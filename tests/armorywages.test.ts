@@ -70,9 +70,9 @@ describe('the allied discount', () => {
   });
 
   it('shows on the BUY view and in the armory info', () => {
-    expect(info('market', withAllies(3))).toContain('ALLIES -9%');
+    expect(info('market', withAllies(3))).toContain('PRICES -9%');
     expect(info('market', withAllies(0))).not.toContain('ALLIES');
     expect(info('stock', withAllies(3))).not.toContain('ALLIES');
-    expect(buildingInfo('market', fresh()).lines.join(' ')).toContain('Allies cut prices 3% each, up to 15%');
+    expect(buildingInfo('market', fresh()).lines.join(' ')).toContain('Allies cut 3%, max 15%; markets add.');
   });
 });

@@ -1,5 +1,5 @@
 import { NO_ART, type PlanetArt } from '../art/planetimages';
-import { CAPITAL_REGION, REGIONS, START_REGION } from '../core/world/planet';
+import { CAPITAL_REGION, REGIONS, START_REGION, type Reward } from '../core/world/planet';
 import { RECIPES } from '../core/gen';
 import { DAYS, DIFFICULTIES } from '../core/world/difficulty';
 import {
@@ -89,6 +89,10 @@ const HOLDER_COLOUR: Record<Holder, string> = {
 };
 const HOLDER_TEXT: Record<Holder, string> = {
   enemy: 'ENEMY-HELD', player: 'YOURS', allied: 'ALLIED', neutral: 'NEUTRAL SETTLEMENT', wild: 'WILDERNESS',
+};
+
+const REWARD_TEXT: Record<Reward, string> = {
+  income: 'INCOME +3 CR A DAY', market: 'MARKET 3% CHEAPER', clinic: 'CLINIC +2 HP A DAY', works: 'LAB WORK 10% OFF',
 };
 
 /** A few stable specks so the plain map backdrop does not look empty; placeholder art until project 3. */
@@ -212,11 +216,12 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
     drawText(ctx, clipText(r.name.toUpperCase(), maxPx), col, P.y + 44, UI.accent, 'left');
     drawText(ctx, clipText(HOLDER_TEXT[s.holder], maxPx), col, P.y + 56, HOLDER_COLOUR[s.holder], 'left');
     if (s.holder === 'enemy' || r.kind === 'start') {
-      drawText(ctx, `${s.garrison} ENEMIES`, col, P.y + 72, UI.text, 'left');
-      drawText(ctx, clipText(`MAP: ${RECIPES[r.type].name.toUpperCase()}`, maxPx), col, P.y + 84, UI.dim, 'left');
+      drawText(ctx, `${s.garrison} ENEMIES`, col, P.y + 68, UI.text, 'left');
+      drawText(ctx, clipText(`MAP: ${RECIPES[r.type].name.toUpperCase()}`, maxPx), col, P.y + 78, UI.dim, 'left');
     }
-    if (sel === CAPITAL_REGION && s.holder === 'enemy') {
-      drawText(ctx, 'HOLD 2 GATES FIRST', col, P.y + 100, UI.hint, 'left');
+    if (r.reward) drawText(ctx, clipText(REWARD_TEXT[r.reward], maxPx), col, P.y + 89, UI.green, 'left');
+    if (sel === CAPITAL_REGION && s.holder === 'enemy' && !capitalOpen(w)) {
+      drawText(ctx, '2 GATES, 8 HELD', col, P.y + 100, UI.hint, 'left');
     }
     const label = actLabel(v);
     if (label === 'ATTACK') drawText(ctx, `${DAYS.attack} DAYS`, col, P.y + 100, UI.dim, 'left');

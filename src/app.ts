@@ -482,6 +482,7 @@ export class App {
       def, spec.seed, deployed(w).roster, this.loadout, STORY_KIT_BUDGET, w.stash, storyRulesOf(w), spec.enemyLevel,
     );
     if (spec.defense) state.assault = true;
+    state.mopUp = true;
     this.usedLoadout = this.loadout;
     this.controller = new Controller(state, createUiState('p1'), this.newEffects(), this.sound);
     this.camera = createCamera(this.layout, state.width, state.height);

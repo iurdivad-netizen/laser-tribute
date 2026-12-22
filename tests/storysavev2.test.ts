@@ -20,7 +20,7 @@ describe('version 2 story saves', () => {
 
   it('do not replay a past with the citadel open and a death', () => {
     const base = newWorld(7, 'standard');
-    const regions = base.regions.map((r, i) => (CAPITAL_GATES.slice(0, 2).includes(i) ? { ...r, holder: 'player' as const } : r));
+    const regions = base.regions.map((r, i) => ([...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7].includes(i) ? { ...r, holder: 'player' as const } : r));
     const w = parseStory(JSON.stringify(v2({
       regions,
       fallen: [{ name: 'Brandt', kills: 1, trained: 0 }],

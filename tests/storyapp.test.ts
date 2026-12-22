@@ -218,7 +218,7 @@ describe('fighting', () => {
   it('taking the capital ends the story and clears the save', () => {
     const { app, newStory, attack, finishMission, click, storage } = setup();
     newStory();
-    app.story = hold(app.story!, CAPITAL_GATES.slice(0, 2));
+    app.story = hold(app.story!, [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]);
     attack(CAPITAL_REGION);
     expect(app.screen).toBe('equipment');
     finishMission('won');

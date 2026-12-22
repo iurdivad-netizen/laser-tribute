@@ -1,5 +1,8 @@
 import { RECIPES } from '../gen';
 
+/** What holding a region is worth: credits, cheaper market prices, faster healing or cheaper research. */
+export type Reward = 'income' | 'market' | 'clinic' | 'works';
+
 /** What a region is at the start of a story. `start` is the player's landing zone; it is also a map that can be retaken. */
 export type RegionKind = 'start' | 'enemy' | 'neutral' | 'wild';
 
@@ -17,6 +20,7 @@ export interface Region {
   /** Base garrison: the recipe's enemy count for the type. 0 for neutral and wild regions. */
   garrison: number;
   maxGarrison: number;
+  reward?: Reward;
 }
 
 /** Changing the region list invalidates old story saves: bump this. */
@@ -75,6 +79,16 @@ const EDGES: [number, number][] = [
 export const START_REGION = 0;
 export const CAPITAL_REGION = 25;
 
+const REWARDS: Partial<Record<number, Reward>> = {
+  1: 'income', 6: 'income', 14: 'income', 16: 'income',
+  4: 'market', 8: 'market', 23: 'market', 24: 'market',
+  2: 'clinic', 7: 'clinic', 11: 'clinic', 22: 'clinic',
+  12: 'works', 13: 'works', 18: 'works', 19: 'works',
+};
+
+/** The capital also needs this many regions held, the landing zone included: two gates alone are three fights away. */
+export const CAPITAL_REGIONS = 8;
+
 /** Regions the player must hold at least `CAPITAL_UNLOCK` of before the capital can be attacked. */
 export const CAPITAL_UNLOCK = 2;
 
@@ -92,6 +106,7 @@ export const REGIONS: readonly Region[] = ROWS.map(([name, x, y, kind, type], id
     variation: fights ? (id * 2) % 5 : 0,
     garrison,
     maxGarrison: fights ? garrison + GROWTH_ROOM : 0,
+    reward: REWARDS[id],
   };
 });
 

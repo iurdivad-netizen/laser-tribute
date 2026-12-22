@@ -10,7 +10,7 @@ import {
 import { BASE_RULES, NODES, bedCount, levelsOf, nodeById, researchCost, researchDays, type ResearchNode } from '../core/world/base';
 import { canHire, canTrain } from '../core/world/barracks';
 import { canResearch, needsMet } from '../core/world/research';
-import { maxHpOf, netIncomePerDay, wagesPerDay, type PoolSoldier, type World } from '../core/world/world';
+import { maxHpOf, netIncomePerDay, researchOff, wagesPerDay, type PoolSoldier, type World } from '../core/world/world';
 import type { Art } from '../art/planetimages';
 import { VIEW } from '../render/layout';
 import { drawShadedBackdrop, type TitleArtId } from './titleart';
@@ -97,7 +97,7 @@ export function panelRows(id: PanelId, w: World): PanelRow[] {
           const missing = needsMet(w, n) ? undefined : n.needs.find((d) => !done.includes(d));
           detail = missing
             ? `NEEDS ${nodeById(missing)!.name.toUpperCase()}`
-            : `${researchCost(n, studied)} CR  ${researchDays(n, done, studied)}D`;
+            : `${researchCost(n, studied, researchOff(w))} CR  ${researchDays(n, done, studied)}D`;
         }
         if (studied.includes(n.id) && !done.includes(n.id)) detail += '  STUDIED';
         return { label: n.name.toUpperCase(), detail, enabled: canResearch(w, n.id) };
@@ -282,7 +282,7 @@ export function drawPanel(
   else if (isArmory(id)) {
     info = `SPACE ${spaceTaken(w)}/${armorySpace(done)}`;
     const off = Math.round(alliedDiscount(w) * 100);
-    if (id === 'market' && off > 0) info += `   ALLIES -${off}%`;
+    if (id === 'market' && off > 0) info += `   PRICES -${off}%`;
     const job = w.production;
     if (job) info += `   BUILDING ${keyName(job.item).toUpperCase()} ${job.daysLeft}D`;
   }

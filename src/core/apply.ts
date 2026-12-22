@@ -56,6 +56,7 @@ export function applyCommand(state: GameState, cmd: Command): Result {
     updateExplored(s);
   }
   updateEnemyMemory(s);
+  showStragglers(s);
   return { ok: true, state: s, events };
 }
 
@@ -86,6 +87,13 @@ function dispatch(s: GameState, cmd: UnitCommand, unit: Unit, events: GameEvent[
     case 'Scan':
       return handleScan(s, cmd, unit, events);
   }
+}
+
+/** The last two enemies show as scanner blips wherever the squad cannot see them. */
+function showStragglers(s: GameState): void {
+  if (!s.mopUp) return;
+  const left = s.units.filter((u) => u.side === 'enemy' && u.alive);
+  if (left.length <= 2) s.scanned = left.map((u) => ({ ...u.pos }));
 }
 
 function checkGameOver(s: GameState, events: GameEvent[]): void {

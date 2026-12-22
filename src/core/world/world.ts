@@ -11,7 +11,7 @@ import { missionPay, settleGear, trimArmory } from './armory';
 import { autoSquad, deployed } from './barracks';
 import { DAYS, DIFFICULTIES, type DifficultyId } from './difficulty';
 import {
-  CAPITAL_GATES, CAPITAL_REGION, CAPITAL_UNLOCK, PLANET_VERSION, REGIONS, missionDifficulty,
+  CAPITAL_GATES, CAPITAL_REGION, CAPITAL_REGIONS, CAPITAL_UNLOCK, PLANET_VERSION, REGIONS, missionDifficulty, type Reward,
 } from './planet';
 
 export type Holder = 'enemy' | 'player' | 'allied' | 'neutral' | 'wild';
@@ -41,13 +41,18 @@ export interface PoolSoldier {
 export const maxHpOf = (s: Pick<PoolSoldier, 'kills' | 'trained'>): number =>
   CONFIG.soldierHp + rankFor(s.kills + s.trained).hp;
 
-/** Records a soldier's HP: wounded with the days still needed at this hospital level, or ready at full. */
-function setHp(s: PoolSoldier, hp: number, hospital: number): void {
-  s.daysLeft = Math.ceil(Math.max(0, maxHpOf(s) - hp) / BASE_RULES.healPerDay[hospital]);
+/** Records a soldier's HP: wounded with the days still needed at this healing rate, or ready at full. */
+function setHp(s: PoolSoldier, hp: number, perDay: number): void {
+  s.daysLeft = Math.ceil(Math.max(0, maxHpOf(s) - hp) / perDay);
   s.status = s.daysLeft > 0 ? 'wounded' : 'ready';
   if (s.daysLeft > 0) s.hp = hp;
   else delete s.hp;
 }
+
+/** Losing a clinic slows everyone's healing, so the days still shown have to be worked out again. */
+const restateDays = (w: World): void => {
+  for (const s of w.soldiers) if (s.hp !== undefined) setHp(s, s.hp, healRate(w));
+};
 
 export interface World {
   planetVersion: number;
@@ -135,9 +140,20 @@ export const regionsHeld = (w: World): number => count(w, 'player');
 /** Regions that pay income: held and allied. */
 export const incomeRegions = (w: World): number => count(w, 'player', 'allied');
 
-/** Credits earned per day: every held or allied region pays the preset's rate plus one per supply-contracts level. */
+/** How many of the regions held give this reward. */
+export const rewards = (w: World, reward: Reward): number =>
+  REGIONS.filter((r) => r.reward === reward && w.regions[r.id].holder === 'player').length;
+
+/** HP a hurt soldier regains each day: the hospital's rate, plus 2 for each clinic held. */
+export const healRate = (w: World): number =>
+  BASE_RULES.healPerDay[levelsOf(w.research.done).hospital] + 2 * rewards(w, 'clinic');
+
+/** The share the works held take off research prices. */
+export const researchOff = (w: World): number => Math.min(0.4, 0.1 * rewards(w, 'works'));
+
+/** Credits earned per day: every held or allied region pays the preset's rate plus one per supply-contracts level, and income regions 3 more. */
 export const incomePerDay = (w: World): number =>
-  incomeRegions(w) * (DIFFICULTIES[w.difficulty].income + levelsOf(w.research.done).contracts);
+  incomeRegions(w) * (DIFFICULTIES[w.difficulty].income + levelsOf(w.research.done).contracts) + 3 * rewards(w, 'income');
 
 /** Credits paid out per day: the base keeps the first few soldiers for nothing. */
 export const wagesPerDay = (w: World): number =>
@@ -147,7 +163,7 @@ export const wagesPerDay = (w: World): number =>
 export const netIncomePerDay = (w: World): number => Math.max(0, incomePerDay(w) - wagesPerDay(w));
 
 export const capitalOpen = (w: World): boolean =>
-  CAPITAL_GATES.filter((g) => w.regions[g].holder === 'player').length >= CAPITAL_UNLOCK;
+  regionsHeld(w) >= CAPITAL_REGIONS && CAPITAL_GATES.filter((g) => w.regions[g].holder === 'player').length >= CAPITAL_UNLOCK;
 
 const valid = (id: number): boolean => Number.isInteger(id) && id >= 0 && id < REGIONS.length;
 
@@ -218,7 +234,7 @@ export function advance(w: World, days: number): World {
       if (soldier.status === 'ready') continue;
       if (soldier.hp !== undefined) {
         const { hospital } = levelsOf(next.research.done);
-        setHp(soldier, soldier.hp + BASE_RULES.healPerDay[hospital], hospital);
+        setHp(soldier, soldier.hp + healRate(next), healRate(next));
         continue;
       }
       soldier.daysLeft -= 1;
@@ -240,6 +256,7 @@ export function advance(w: World, days: number): World {
     }
   }
   next.day = w.day + days;
+  restateDays(next);
   return next;
 }
 
@@ -290,6 +307,7 @@ export function counterattack(w: World, roll: number): World {
   const next = clone(w);
   next.regions[target.id] = { ...next.regions[target.id], holder: 'enemy', garrison: Math.max(1, target.garrison) };
   if (regionsHeld(next) === 0) next.status = 'lost';
+  restateDays(next);
   return next;
 }
 
@@ -410,10 +428,9 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   const advanced = advance(next, defense ? 0 : DAYS.attack + (won ? 0 : DAYS.lossPenalty));
   if (advanced.status === 'active' && regionsHeld(advanced) === 0) advanced.status = 'lost';
   // Wounds go on after the march, so the mission's own days heal only those who stayed home.
-  const { hospital } = levelsOf(advanced.research.done);
   for (const s of advanced.soldiers) {
     const missing = hurt.get(s.name);
-    if (missing !== undefined) setHp(s, Math.max(1, maxHpOf(s) - missing), hospital);
+    if (missing !== undefined) setHp(s, Math.max(1, maxHpOf(s) - missing), healRate(advanced));
   }
   advanced.squad = autoSquad(advanced);
   return advanced;
