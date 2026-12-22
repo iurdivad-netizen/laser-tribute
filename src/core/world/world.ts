@@ -77,6 +77,8 @@ export interface World {
   heard: string[];
   /** Wins (positive) or losses (negative) in a row. */
   streak: number;
+  /** A counterattack waiting for the player's answer: the region under attack and the day it came. */
+  assault?: { region: number; day: number };
 }
 
 /** What the tactical game needs to play one region fight. */
@@ -87,6 +89,8 @@ export interface MissionSpec {
   difficulty: number;
   enemyLevel: number;
   seed: number;
+  /** Holding a region against a counterattack, not taking one. */
+  defense?: boolean;
 }
 
 /** A deterministic positive 31-bit seed from numbers (world seed, region, attempt). */
@@ -230,26 +234,57 @@ export function advance(w: World, days: number): World {
       }
     }
     if (rules.counterEvery !== null && d % rules.counterEvery === 0 && next.status === 'active') {
-      next = counterattack(next, seededRandom(missionSeed(w.seed, 1000 + d))());
+      next = leaveToGarrison(next); // an attack nobody answered is settled without the squad
+      const target = next.status === 'active' ? assaultTarget(next) : null;
+      if (target) next.assault = { region: target.id, day: d };
     }
   }
   next.day = w.day + days;
   return next;
 }
 
+const enemyNeighbours = (w: World, id: number): number[] => REGIONS[id].links.filter((l) => w.regions[l].holder === 'enemy');
+
+/** The enemy goes for the weakest liberated region that touches its ground: lowest base garrison, then lowest id. */
+const assaultTarget = (w: World): (typeof REGIONS)[number] | null =>
+  REGIONS
+    .filter((r) => w.regions[r.id].holder === 'player' && enemyNeighbours(w, r.id).length > 0)
+    .sort((a, b) => a.garrison - b.garrison || a.id - b.id)[0] ?? null;
+
+/** How many enemies come at a region: the biggest enemy garrison next to it. */
+export const attackersOf = (w: World, id: number): number =>
+  Math.max(0, ...enemyNeighbours(w, id).map((l) => w.regions[l].garrison));
+
+/** Lets the garrison face the pending counterattack alone, with the attack day's roll and the garrisons as they stand now. */
+export function leaveToGarrison(w: World): World {
+  if (!w.assault) return w;
+  const { assault, ...rest } = w;
+  return counterattack(rest, seededRandom(missionSeed(w.seed, 1000 + assault.day))());
+}
+
+/** The fight to hold the region under attack: its own map, with as many enemies as are coming. */
+export function defenseFor(w: World): MissionSpec {
+  if (!w.assault) throw new Error('nothing is under attack');
+  const r = REGIONS[w.assault.region];
+  return {
+    region: r.id,
+    type: r.type,
+    variation: r.variation,
+    difficulty: missionDifficulty(r, attackersOf(w, r.id)),
+    enemyLevel: r.type + 1,
+    seed: missionSeed(w.seed, r.id, w.assault.day),
+    defense: true,
+  };
+}
+
 /**
- * The enemy tries to retake the weakest liberated region that touches enemy ground (lowest base garrison, then lowest
- * id). It succeeds when `roll` is below attackers / (attackers + defenders), kept between 0.1 and 0.9. A region that
+ * The enemy tries to retake the region `assaultTarget` picks. It succeeds when `roll` is below attackers / (attackers + defenders), kept between 0.1 and 0.9. A region that
  * falls goes back to the enemy with its base garrison (at least 1). Losing the last held region loses the game.
  */
 export function counterattack(w: World, roll: number): World {
-  const enemyNeighbours = (id: number) => REGIONS[id].links.filter((l) => w.regions[l].holder === 'enemy');
-  const targets = REGIONS
-    .filter((r) => w.regions[r.id].holder === 'player' && enemyNeighbours(r.id).length > 0)
-    .sort((a, b) => a.garrison - b.garrison || a.id - b.id);
-  if (targets.length === 0) return w;
-  const target = targets[0];
-  const attackers = Math.max(...enemyNeighbours(target.id).map((l) => w.regions[l].garrison));
+  const target = assaultTarget(w);
+  if (!target) return w;
+  const attackers = attackersOf(w, target.id);
   const chance = Math.min(0.9, Math.max(0.1, attackers / (attackers + target.garrison + 1)));
   if (roll >= chance) return w;
   const next = clone(w);
@@ -353,18 +388,26 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
     next.fallen.push({ name: gone.name, kills: gone.kills, trained: gone.trained });
   }
   const gear = settleGear(w, used, finished);
-  const pay = won ? missionPay(spec.type) : 0;
+  const defense = spec.defense === true;
+  const pay = won && !defense ? missionPay(spec.type) : 0;
   const paid = Math.max(0, next.credits - kitCost - BASE_RULES.mercFee * mercs);
   next.credits = Math.min(999999, paid + bounty + pay + gear.saleCredits);
   next.stash = gear.stash;
   const region = next.regions[spec.region];
   region.attempts += 1;
-  if (won) {
+  if (defense) {
+    delete next.assault;
+    if (!won) {
+      region.holder = 'enemy';
+      region.garrison = Math.max(1, REGIONS[spec.region].garrison);
+    }
+  } else if (won) {
     region.holder = 'player';
     region.garrison = 0;
     if (spec.region === CAPITAL_REGION) next.status = 'won';
   }
-  const advanced = advance(next, DAYS.attack + (won ? 0 : DAYS.lossPenalty));
+  // a defence is fought where the squad stands: no march, and no days lost
+  const advanced = advance(next, defense ? 0 : DAYS.attack + (won ? 0 : DAYS.lossPenalty));
   if (advanced.status === 'active' && regionsHeld(advanced) === 0) advanced.status = 'lost';
   // Wounds go on after the march, so the mission's own days heal only those who stayed home.
   const { hospital } = levelsOf(advanced.research.done);
@@ -379,6 +422,7 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
 /** Spends 1 or 3 days doing nothing: income, research, training and healing run, and so do the garrisons and counterattacks. */
 export function wait(w: World, days: number): World {
   if (w.status !== 'active') throw new Error('the story is over');
+  if (w.assault) throw new Error('answer the attack first');
   if (!(BASE_RULES.waitOptions as readonly number[]).includes(days)) throw new RangeError(`cannot wait ${days} days`);
   return advance(w, days);
 }

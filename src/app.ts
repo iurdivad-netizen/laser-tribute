@@ -21,7 +21,7 @@ import type { Stash } from './core/stash';
 import type { DifficultyId } from './core/world/difficulty';
 import { REGIONS } from './core/world/planet';
 import {
-  canAttack, canVisit, missionFor, missionSeed, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
+  canAttack, canVisit, attackersOf, defenseFor, leaveToGarrison, missionFor, missionSeed, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
 } from './core/world/world';
 import { ARMORY_KEYS, BUILD_KEYS, buy, missionPay, sell, settleGear, startBuild, storyRulesOf, study } from './core/world/armory';
 import { BASE_RULES, levelsOf } from './core/world/base';
@@ -481,6 +481,7 @@ export class App {
     const state = this.createMission(
       def, spec.seed, deployed(w).roster, this.loadout, STORY_KIT_BUDGET, w.stash, storyRulesOf(w), spec.enemyLevel,
     );
+    if (spec.defense) state.assault = true;
     this.usedLoadout = this.loadout;
     this.controller = new Controller(state, createUiState('p1'), this.newEffects(), this.sound);
     this.camera = createCamera(this.layout, state.width, state.height);
@@ -522,7 +523,7 @@ export class App {
       : null;
     this.promoted = promotions(rosterBefore, next.soldiers.map((s) => ({ name: s.name, kills: s.kills + s.trained })));
     this.loot = describeStash(gear.loot);
-    this.gear = gearLines(gear, c.state.status === 'won' ? missionPay(spec.type) : 0);
+    this.gear = gearLines(gear, c.state.status === 'won' && !spec.defense ? missionPay(spec.type) : 0);
     this.fallenNow = next.fallen.slice(fallenBefore).map((f) => f.name);
     this.screen = 'result';
     this.wake();
@@ -585,6 +586,7 @@ export class App {
   private actOnRegion(): void {
     const w = this.story;
     const id = this.selectedRegion;
+    if (w?.assault) return this.defend(); // Enter answers the attack before anything else
     if (!w || id === null) return;
     if (canAttack(w, id)) {
       this.pendingSpec = missionFor(w, id);
@@ -608,6 +610,32 @@ export class App {
       this.lock();
       this.sound.play('click', 0.9);
     }
+  }
+
+  /** DEFEND on the counterattack card: the same squad and equipment steps as an attack. */
+  private defend(): void {
+    const w = this.story;
+    if (!w?.assault) return;
+    this.pendingSpec = defenseFor(w);
+    this.squadPicked = fillSquad(w);
+    this.screen = 'squad';
+    this.hover = null;
+    this.lock();
+    this.sound.play('click', 0.9);
+  }
+
+  private leaveAttack(): void {
+    const w = this.story;
+    if (!w?.assault) return;
+    const { region } = w.assault;
+    const next = leaveToGarrison(w);
+    this.planetNotice = `${REGIONS[region].name} ${next.regions[region].holder === 'player' ? 'held' : 'has fallen'}.`;
+    this.story = next;
+    this.saveStory();
+    this.afterTimePassed();
+    this.showScenes(this.screen);
+    this.lock();
+    this.sound.play('click', 0.9);
   }
 
   /** From the story equipment screen: change your mind and return to the planet; nothing is spent. */
@@ -832,6 +860,14 @@ export class App {
     this.baseNotice = notice;
     this.saveStory();
     this.afterTimePassed();
+    // an attack that came while waiting is answered on the planet, before anything else
+    if (next.assault && next.status === 'active') {
+      this.closeInfo();
+      this.selectedRegion = null;
+      this.planetNotice = '';
+      this.screen = 'planet';
+      this.hover = null;
+    }
     this.showScenes(this.screen);
     this.lock();
     this.sound.play('click', 0.9);
@@ -1036,13 +1072,15 @@ export class App {
         return;
       }
       case 'planet': {
-        const hit = planetHit(mp.x, mp.y, pointer === 'touch' ? 6 : 0);
+        const hit = planetHit(mp.x, mp.y, pointer === 'touch' ? 6 : 0, !!this.story?.assault);
         if (!hit) return;
         if (hit.kind === 'region') {
           this.selectedRegion = hit.id;
           this.planetNotice = '';
           this.sound.play('click', 0.9);
         } else if (hit.kind === 'act') this.actOnRegion();
+        else if (hit.kind === 'defend') this.defend();
+        else if (hit.kind === 'leave') this.leaveAttack();
         else if (hit.kind === 'base') {
           this.screen = 'base';
           this.baseNotice = '';
@@ -1453,7 +1491,7 @@ export class App {
       const squad = deployed(w);
       return {
         budget: STORY_KIT_BUDGET,
-        title: `${r.name.toUpperCase()}: ${w.regions[r.id].garrison} ENEMIES`,
+        title: `${r.name.toUpperCase()}: ${this.pendingSpec.defense ? attackersOf(w, r.id) : w.regions[r.id].garrison} ENEMIES`,
         breakdown: `Credits ${w.credits}` + (squad.mercs > 0 ? `, loans ${squad.mercs} x ${BASE_RULES.mercFee}` : ''),
         soldiers: squad.roster.map((s) => ({ ...s, rank: rankFor(s.kills + (s.trained ?? 0)).name })),
         stash: w.stash,

@@ -25,7 +25,7 @@ function stepToward(s: GameState, unit: Unit, goal: Pos, hunting: boolean): Comm
       return t.kind === 'door' && !t.open;
     };
     // too far to go through a door: take the door-free route instead (none means stay put)
-    if (unit.role !== 'rusher' && unit.role !== 'broodwarden' && path.length > CONFIG.huntRadius && path.some(closed)) return stepToward(s, unit, goal, false);
+    if (!s.assault && unit.role !== 'rusher' && unit.role !== 'broodwarden' && path.length > CONFIG.huntRadius && path.some(closed)) return stepToward(s, unit, goal, false);
     if (closed(next)) {
       return unit.ap >= CONFIG.doorCost ? { type: 'OpenDoor', unitId: unit.id, at: { ...next } } : null;
     }
@@ -116,10 +116,12 @@ function candidates(s: GameState, unit: Unit): Command[] {
     return out;
   }
 
-  if (isHurt(unit) || unit.role === 'sniper') return out; // a badly hurt soldier stays where it is: no hunting, no patrol; a sniper holds its post
+  // in a defence a sniper advances too: one posted in a doorway would shut the others out
+  if (isHurt(unit) || (unit.role === 'sniper' && !s.assault)) return out; // a badly hurt soldier stays where it is: no hunting, no patrol; a sniper holds its post
   const patrolGoal = unit.patrol.length > 0 ? unit.patrol[unit.patrolIndex] : null;
   // a hybrid keeps no post and shares no memory: it goes for the nearest foe
-  const goals: [Pos | null, boolean][] = isAlien(unit)
+  // so do the attackers of a defence
+  const goals: [Pos | null, boolean][] = isAlien(unit) || s.assault
     ? [[nearestFoes(s, unit)[0]?.pos ?? null, true]]
     : [[s.enemyMemory, true], [patrolGoal, false]];
   for (const [goal, hunting] of goals) {

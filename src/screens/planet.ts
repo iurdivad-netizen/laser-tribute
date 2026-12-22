@@ -3,7 +3,7 @@ import { CAPITAL_REGION, REGIONS, START_REGION } from '../core/world/planet';
 import { RECIPES } from '../core/gen';
 import { DAYS, DIFFICULTIES } from '../core/world/difficulty';
 import {
-  canAttack, canVisit, capitalOpen, regionsHeld, type Holder, type World,
+  attackersOf, canAttack, canVisit, capitalOpen, regionsHeld, type Holder, type World,
 } from '../core/world/world';
 import { VIEW } from '../render/layout';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
@@ -22,6 +22,9 @@ export const PLANET = {
   act: { x: 350, y: 290, w: 116, h: 28 },
   abandon: { x: 350, y: 326, w: 116, h: 22 },
   back: { x: 350, y: 358, w: 116, h: 22 },
+  /** The answers to a counterattack, on a card over the map. */
+  defend: { x: 81, y: 200, w: 180, h: 24 },
+  leave: { x: 81, y: 236, w: 180, h: 24 },
 } as const satisfies Record<string, Rect>;
 
 /** BACK on the story equipment screen: returns to the planet without fighting. Menu space; clear of the equipment rows. */
@@ -39,7 +42,7 @@ export interface PlanetView {
   notice: string;
 }
 
-export type PlanetHit = { kind: 'region'; id: number } | { kind: 'act' } | { kind: 'base' } | { kind: 'abandon' } | { kind: 'back' };
+export type PlanetHit = { kind: 'region'; id: number } | { kind: 'act' } | { kind: 'base' } | { kind: 'abandon' } | { kind: 'back' } | { kind: 'defend' } | { kind: 'leave' };
 
 const REGION_HIT = 10;
 /** The landing ship (24 px) and the citadel (32 px) are bigger, so their reach is half their art. */
@@ -50,7 +53,12 @@ const inside = (b: Rect, px: number, py: number, slop: number): boolean =>
   px >= b.x - slop && px < b.x + b.w + slop && py >= b.y - slop && py < b.y + b.h + slop;
 
 /** What a menu-space point is on: the nearest region within reach, or a button. The slop widens everything for a finger. */
-export function planetHit(px: number, py: number, slop = 0): PlanetHit | null {
+export function planetHit(px: number, py: number, slop = 0, assault = false): PlanetHit | null {
+  if (assault) { // an attack must be answered first; only the way back to the title stays open
+    if (inside(PLANET.defend, px, py, slop)) return { kind: 'defend' };
+    if (inside(PLANET.leave, px, py, slop)) return { kind: 'leave' };
+    return inside(PLANET.back, px, py, slop) ? { kind: 'back' } : null;
+  }
   let best: number | null = null;
   let bestDist = Infinity;
   for (const r of REGIONS) {
@@ -230,13 +238,23 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
     rows.forEach((row, i) => drawText(ctx, clipText(row, maxPx), col, P.y + 226 - (rows.length - 1 - i) * 11, UI.accent, 'left'));
   }
   const label = actLabel(v);
-  drawButton(ctx, PLANET.base, 'BASE', 'raised');
-  drawButton(ctx, PLANET.act, label ?? 'NO ACTION', label === 'ATTACK' || label === 'VISIT' ? 'raised' : 'disabled');
+  const open = !w.assault;
+  drawButton(ctx, PLANET.base, 'BASE', open ? 'raised' : 'disabled');
+  drawButton(ctx, PLANET.act, label ?? 'NO ACTION', open && (label === 'ATTACK' || label === 'VISIT') ? 'raised' : 'disabled');
   if (v.armedAbandon) {
     drawFrame(ctx, PLANET.abandon.x, PLANET.abandon.y, PLANET.abandon.w, PLANET.abandon.h, 'raised');
     drawText(ctx, 'ERASE? PRESS AGAIN', PLANET.abandon.x + PLANET.abandon.w / 2, PLANET.abandon.y + 8, UI.red, 'center');
   } else {
-    drawButton(ctx, PLANET.abandon, 'ABANDON', 'raised');
+    drawButton(ctx, PLANET.abandon, 'ABANDON', open ? 'raised' : 'disabled');
   }
   drawButton(ctx, PLANET.back, 'BACK', 'raised');
+  if (w.assault) {
+    const r = REGIONS[w.assault.region];
+    drawFrame(ctx, 61, 132, 220, 140, 'raised');
+    drawText(ctx, 'THE ENEMY ATTACKS', 171, 146, UI.red, 'center');
+    drawText(ctx, r.name.toUpperCase(), 171, 162, UI.accent, 'center');
+    drawText(ctx, `${attackersOf(w, r.id)} ENEMIES`, 171, 178, UI.text, 'center');
+    drawButton(ctx, PLANET.defend, 'DEFEND', 'raised');
+    drawButton(ctx, PLANET.leave, 'LEAVE IT TO THE GARRISON', 'raised');
+  }
 }

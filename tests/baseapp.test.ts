@@ -245,12 +245,17 @@ describe('time and fights', () => {
 
 describe('the end of the story while at the base', () => {
   it('goes to the end screen when waiting lets the enemy retake the last region', () => {
-    const { app, storage, newStory, openBase, openPanel, row, panelAct } = setup();
+    const { app, storage, newStory, openBase, openPanel, row, panelAct, click } = setup();
     newStory('pressure');
-    openBase();
-    openPanel('wait');
-    row(1);
-    for (let n = 0; n < 60 && app.screen === 'panel'; n++) panelAct();
+    const toWait = () => { openBase(); openPanel('wait'); row(1); };
+    toWait();
+    for (let n = 0; n < 60 && app.screen !== 'end' && app.screen !== 'scene'; n++) {
+      if (app.screen === 'planet') { // waiting stops at an attack: leave it to the garrison
+        expect(app.story?.assault).toBeDefined();
+        click(mid(PLANET.leave));
+        if (app.story?.status === 'active') toWait();
+      } else panelAct();
+    }
     expect(app.story?.status).toBe('lost');
     expect(app.screen).toBe('end');
     expect(storage.data.has(STORY_SAVE_KEY)).toBe(false);
