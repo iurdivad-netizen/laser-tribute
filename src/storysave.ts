@@ -215,6 +215,13 @@ export function parseStory(text: string | null): StorySave | null {
     if (current === undefined) return null;
     production = current;
   }
+  let assault: World['assault'];
+  if (w.assault !== undefined) {
+    const a = w.assault;
+    if (!isObj(a) || !isInt(a.region, 0, REGIONS.length - 1) || !isInt(a.day, 0, 99999) || w.status !== 'active') return null;
+    if (regions[a.region].holder !== 'player' || !REGIONS[a.region].links.some((l) => regions[l].holder === 'enemy')) return null;
+    assault = { region: a.region, day: a.day };
+  }
   let world: World = {
     planetVersion: PLANET_VERSION,
     seed: w.seed,
@@ -232,6 +239,7 @@ export function parseStory(text: string | null): StorySave | null {
     stash: gear,
     ...record,
     ...banter,
+    ...(assault && { assault }),
   };
   if (version < 3) world = markPastSeen(world);
   if (version < 4) world = toArmory(world);

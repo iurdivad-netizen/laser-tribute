@@ -118,6 +118,8 @@ export interface GameState {
   status: GameStatus;
   /** A portal or egg still to appear, from the enemy turn of `turn` on; absent once it has, or with no creature. */
   ambush?: { role: SpawnerRole; turn: number };
+  /** A defence: the enemies come for the squad instead of patrolling. */
+  assault?: boolean;
   /** The look of the map's tiles; set from the map type when the mission is created. */
   theme: ThemeId;
 }

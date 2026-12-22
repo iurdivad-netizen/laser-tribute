@@ -6,7 +6,7 @@ import type { GameState } from '../core/types';
 import type { DifficultyId } from '../core/world/difficulty';
 import { CAPITAL_REGION, REGIONS } from '../core/world/planet';
 import {
-  attackable, canVisit, incomePerDay, missionFor, newWorld, regionsHeld, resolve, visit, visitFind,
+  attackable, canVisit, incomePerDay, leaveToGarrison, missionFor, newWorld, regionsHeld, resolve, visit, visitFind,
   type MissionSpec, type World, type WorldStatus,
 } from '../core/world/world';
 import {
@@ -31,6 +31,7 @@ export function playWithBot(mode: BotMode = 'basic'): PlayMission {
     let s = createMission(
       def, spec.seed, deployed(world).roster, loadout, STORY_KIT_BUDGET, world.stash, storyRulesOf(world), spec.enemyLevel,
     );
+    if (spec.defense) s.assault = true;
     while (s.status === 'playing') {
       if (s.turnNumber > TURN_LIMIT) {
         s = { ...s, status: 'lost' };
@@ -164,6 +165,7 @@ export function runStory(seed: number, difficulty: DifficultyId, play: PlayMissi
       if (w.regions[place.id].holder === 'wild') earned.sales += visitFind(w, place.id).credits;
       w = playScenes(visit(w, place.id), scenes);
     }
+    w = playScenes(leaveToGarrison(w), scenes); // the bot never defends
     earned.income += incomePerDay(w) * (w.day - day);
     steps += 1;
   }
