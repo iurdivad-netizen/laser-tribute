@@ -17,14 +17,14 @@ const RIFT_W = 32;
  *  edge pixel gets the outline colour back, so the shrink never breaks the outline. */
 function riftFrame(view) {
   const { width, height, rgba } = decodePng(readFileSync(new URL(`../art-src/pixellab/riftstalker/${view}.png`, import.meta.url)));
-  if (width !== 40 || height !== 40) throw new Error(`riftstalker ${view}: ${width} x ${height}`);
+  if ((width !== 40 && width !== 60) || height !== 40) throw new Error(`riftstalker ${view}: ${width} x ${height}`);
   const k = 40 / RIFT_W;
   const at = (x, y) => (rgba[(y * width + x) * 4 + 3] < 128 ? null : '#' + [0, 1, 2].map((i) => rgba[(y * width + x) * 4 + i].toString(16).padStart(2, '0')).join(''));
-  const out = Array.from({ length: RIFT_W }, (_, y) => Array.from({ length: RIFT_W }, (_, x) => {
+  const out = Array.from({ length: RIFT_W }, (_, y) => Array.from({ length: width / k }, (_, x) => {
     const votes = new Map();
     let solid = 0;
     for (let sy = Math.floor(y * k); sy < Math.min(40, Math.ceil((y + 1) * k)); sy++) {
-      for (let sx = Math.floor(x * k); sx < Math.min(40, Math.ceil((x + 1) * k)); sx++) {
+      for (let sx = Math.floor(x * k); sx < Math.min(width, Math.ceil((x + 1) * k)); sx++) {
         const w = (Math.min(sx + 1, (x + 1) * k) - Math.max(sx, x * k)) * (Math.min(sy + 1, (y + 1) * k) - Math.max(sy, y * k));
         const c = at(sx, sy);
         if (c) { solid += w; votes.set(c, (votes.get(c) ?? 0) + w); }
@@ -92,8 +92,6 @@ function bwFrame(view) {
   return out.map((row, y) => row.map((p, x) => (p && edge(x, y) && dark(p) ? '#0d0704' : p)));
 }
 
-// The riftstalker's walk and attack frames are made from the standing one: each pixel is told how far to move.
-
 /** Each pixel looks `by(x, y)` back for its colour, so a move never tears the shape apart. */
 function warp(src, by) {
   return src.map((row, y) => row.map((_, x) => {
@@ -105,67 +103,12 @@ function warp(src, by) {
 /** 0 up to `from`, 1 from `to` on, sliding between: moves fade in across a joint. */
 const fade = (v, from, to) => Math.max(0, Math.min(1, (v - from) / (to - from)));
 
-/** Draws `over` on top of `under`. */
-const layer = (under, over) => under.map((row, y) => row.map((p, x) => over[y][x] ?? p));
-/** Only the pixels `keep` picks. */
-const only = (g, keep) => g.map((row, y) => row.map((p, x) => (keep(x, y) ? p : null)));
-const darker = (g) => g.map((row) => row.map((p) => p && '#' + [1, 3, 5].map((i) => Math.round(parseInt(p.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, '0')).join('')));
-function put(g, colour, ...at) {
-  for (const [x, y] of at) if (g[y]?.[x] !== undefined) g[y][x] = colour;
-  return g;
-}
-
-/** The caster's flash: a white core in a violet star. */
-function flash(g, x, y) {
-  put(g, '#8e00f2', [x - 2, y], [x + 2, y], [x, y - 2], [x, y + 2], [x - 1, y - 1], [x + 1, y + 1], [x + 1, y - 1], [x - 1, y + 1]);
-  put(g, '#be58f4', [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
-  return put(g, '#f8f7f4', [x, y]);
-}
-
-const STALKER = {
-  // front and back: a knee comes up and the arm on the other side swings
-  face(src, pose) {
-    if (pose === 'fire') {
-      const raised = warp(src, (x, y) => (x >= 22 && y >= 12 && y <= 24 ? [0, -4] : [0, 0]));
-      return flash(raised, 26, 5);
-    }
-    const left = pose === 'step0';
-    return warp(src, (x, y) => {
-      const mine = (x < 16) === left;
-      if (y >= 23) return [mine ? (left ? -1 : 1) : 0, mine ? -2 : 0];
-      if ((x < 6 || x > 25) && y >= 14) return [0, mine ? 1 : -1];
-      return [0, 1];
-    });
-  },
-  // side and diagonals: the legs of the view become two, the far one darker, striding apart from the hip
-  side(src, pose) {
-    const HIP = 22;
-    const body = only(src, (x, y) => y <= HIP);
-    const leg = only(src, (x, y) => y > HIP);
-    const stride = (g, way, lift) => warp(g, (x, y) => [way * fade(y, HIP, 30) * 5, lift * fade(y, 24, 29) * -1]);
-    if (pose === 'fire') {
-      const g = layer(layer(darker(stride(leg, -1, 0)), stride(leg, 1, 0)), warp(body, () => [1, 0]));
-      // the wrist blade thrust out in front
-      const run = (y) => [18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29].map((x) => [x, y]);
-      put(g, '#000000', ...run(19), ...run(22));
-      put(g, '#d3cdac', ...run(20));
-      put(g, '#9b997b', ...run(21));
-      return flash(g, 27, 7);
-    }
-    const way = pose === 'step0' ? 1 : -1;
-    return layer(layer(darker(stride(leg, -way, way < 0 ? 0 : 2)), stride(leg, way, way < 0 ? 2 : 0)), warp(body, () => [0, way < 0 ? 0 : 1]));
-  },
-};
-
 /** One view and pose of a hybrid, as a flat row-major list of colours. */
 function hybrid(name, view, pose) {
-  // the broodwarden's walks and attacks are drawn: frames from PixelLab animations, the attacks 48 px wide
-  if (name === 'broodwarden' && pose !== 'stand') return still(`broodwarden/${view}_${pose === 'fire' ? 'fire' : pose.slice(4)}`);
-  // the riftstalker's walks are drawn too; its attack is still made in code below
-  if (name === 'riftstalker' && pose.startsWith('step')) return riftFrame(`${view}_${pose}`).flat();
-  const src = name === 'riftstalker' ? riftFrame(view) : bwFrame(view);
-  if (pose === 'stand') return src.flat();
-  return (view === 's' || view === 'n' ? STALKER.face(src, pose) : STALKER.side(src, pose)).flat();
+  if (pose === 'stand') return (name === 'riftstalker' ? riftFrame(view) : bwFrame(view)).flat();
+  // walks and attacks are drawn: frames from PixelLab animations, the attacks 48 px wide
+  if (name === 'broodwarden') return still(`broodwarden/${view}_${pose === 'fire' ? 'fire' : pose.slice(4)}`);
+  return riftFrame(`${view}_${pose}`).flat();
 }
 
 // --- the portal and the egg: each a PixelLab edit, 32 x 32 ---

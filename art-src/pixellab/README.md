@@ -151,6 +151,12 @@ Front: frames 3 and 8 of job `3bf22fa6-549a-4466-8077-7cc3fe4260d9`. Back: frame
 feet on the bottom row (1 generation each). South-east: frames 2 and 5 of job `4a9dbd5b-5019-474f-9cae-b845e29c4587`.
 North-east: frames 5 and 6 of job `9b374aac-8bc3-410a-863f-00ae7d0638f2`.
 
+`riftstalker/{s,se,e,ne,n}_fire.png` (2026-12-22): the attacks, 60x40 (columns 2-61, feet on the bottom row), shrunk to 48x32
+(1 generation each). s frame 6 of job `4cf50fa5-545e-4ca2-8062-10e0d1795de3`, se frame 7 of
+`8889fca0-77cd-4af3-8502-3aa3b759faf4`, e frame 5 of `d5d4e95d-e4dd-40dd-b777-c3c5a6f0982e`, ne frame 6 of
+`e0992df2-f72d-4fca-9bfa-c85017009ef6`, n frame 6 of `810d6237-1ad4-4627-bd70-4e134104a630`. No walk or attack is made in
+code any more.
+
 ## Broodwarden (2026-12-17)
 
 `broodwarden-gemini.png`: one Gemini picture (Rui's account, 1344x756) of five views on flat green, front, front-right, side,
