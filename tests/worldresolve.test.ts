@@ -52,7 +52,7 @@ describe('resolve: a won fight', () => {
   });
 
   it('wins the game when the capital falls', () => {
-    const w = hold(fresh(), CAPITAL_GATES.slice(0, 2));
+    const w = hold(fresh(), [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]);
     expect(canAttack(w, CAPITAL_REGION)).toBe(true);
     const spec = missionFor(w, CAPITAL_REGION);
     const next = done(w, spec, finished(w, spec, 'won'));

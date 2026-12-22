@@ -178,7 +178,7 @@ describe('scenes in the app', () => {
     const { app, click, newStory, drain } = setup();
     newStory();
     drain();
-    app.story = { ...hold(app.story!, CAPITAL_GATES.slice(0, 2)), seen: ALL_BUT('victory', 'defeat') };
+    app.story = { ...hold(app.story!, [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]), seen: ALL_BUT('victory', 'defeat') };
     click(region(CAPITAL_REGION));
     click(mid(PLANET.act));
     click(mid(SQUAD.start));

@@ -1,6 +1,6 @@
 import { rankFor } from '../ranks';
 import { BASE_RULES, bedCount, levelsOf } from './base';
-import { netIncomePerDay, wagesPerDay, type World } from './world';
+import { healRate, netIncomePerDay, wagesPerDay, type World } from './world';
 
 export type InfoId = 'lab' | 'market' | 'barracks' | 'training' | 'hospital' | 'wait';
 
@@ -44,7 +44,7 @@ export function buildingInfo(id: InfoId, w: World): BuildingInfo {
         lines: [
           `Researched weapons, armour and scopes cost ${durable[0]}x base price, supplies ${consumable[0]}x; unresearched ${durable[1]}x and ${consumable[1]}x. It buys at ${sale}x.`,
           'Gear you do not use stays here. A won fight brings it back; a lost one means what the squad took is lost.',
-          `Each item takes 1 of ${space} spaces, +${spacePerLevel} per Armory level; extra is sold, cheapest first. Allies cut prices ${pct(alliedDiscount)}% each, up to ${pct(maxDiscount)}%.`,
+          `Each item takes 1 of ${space} spaces, +${spacePerLevel} per Armory level; extra is sold, cheapest first. Allies cut ${pct(alliedDiscount)}%, max ${pct(maxDiscount)}%; markets add.`,
           `The workshop builds any researched item, one at a time: weapons, armour and scopes for ${build.durable}x, supplies for ${build.consumable}x.`,
         ],
       };
@@ -68,7 +68,7 @@ export function buildingInfo(id: InfoId, w: World): BuildingInfo {
         lines: [
           'After a won fight, a soldier who fell may be saved instead of lost.',
           `Your second chance is ${pct(BASE_RULES.hospitalChance[levels.hospital])}% per fallen soldier (level ${levels.hospital} of 2).`,
-          `Hurt soldiers heal ${BASE_RULES.healPerDay[levels.hospital]} HP a day ${levels.hospital === 0 ? 'resting at the base' : 'here'} and cannot fight until whole.`,
+          `Hurt soldiers heal ${healRate(w)} HP a day ${levels.hospital === 0 ? 'resting at the base' : 'here'} and cannot fight until whole.`,
         ],
       };
     case 'wait':

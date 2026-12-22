@@ -120,6 +120,8 @@ export interface GameState {
   ambush?: { role: SpawnerRole; turn: number };
   /** A defence: the enemies come for the squad instead of patrolling. */
   assault?: boolean;
+  /** Story mode: the last two enemies show on the map, so no fight ends in a search. */
+  mopUp?: boolean;
   /** The look of the map's tiles; set from the map type when the mission is created. */
   theme: ThemeId;
 }

@@ -124,8 +124,8 @@ const studyFactor = (n: ResearchNode, studied: readonly string[]): number =>
   studied.includes(n.id) ? BASE_RULES.studyFactor : 1;
 
 /** What a node costs: less when its loot has been studied. */
-export const researchCost = (n: ResearchNode, studied: readonly string[]): number =>
-  Math.round(n.cost * studyFactor(n, studied));
+export const researchCost = (n: ResearchNode, studied: readonly string[], off = 0): number =>
+  Math.round(n.cost * studyFactor(n, studied) * (1 - off));
 
 /** How many days a node takes with the labs built so far (at least 1); a studied one takes less. */
 export function researchDays(n: ResearchNode, done: readonly string[], studied: readonly string[] = []): number {
