@@ -1,3 +1,4 @@
+import { objectiveText } from '../core/objectives';
 import { hostile } from '../core/factions';
 import { CONFIG, GADGETS, THROWABLES, WEAPONS } from '../core/config';
 import { rankShort } from '../core/ranks';
@@ -153,7 +154,7 @@ export function drawPanel(
     line = cost === null ? name : `${name}: ${cost} AP`;
   }
   if (!line) {
-    line = `TURN ${state.turnNumber}  ${state.turn === 'player' ? 'YOUR MOVE' : 'ENEMY MOVE'}`;
+    line = `TURN ${state.turnNumber}  ${state.turn === 'player' ? 'YOUR MOVE' : 'ENEMY MOVE'}  ${objectiveText(state)}`.trimEnd();
     colour = UI.dim;
   }
   text(clipText(line, (layout.status.w - 4) / scale), layout.status.x + 2, midY(layout.status), colour);

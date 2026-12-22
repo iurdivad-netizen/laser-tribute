@@ -1,3 +1,4 @@
+import { setObjective } from './core/objectives';
 import { MoodTracker, type Mood } from './audio/music';
 import { moodFor } from './audio/moodfor';
 import { Sound, type SoundPlayer } from './audio/sound';
@@ -483,6 +484,7 @@ export class App {
     );
     if (spec.defense) state.assault = true;
     state.mopUp = true;
+    if (spec.objective) setObjective(state, spec.objective);
     this.usedLoadout = this.loadout;
     this.controller = new Controller(state, createUiState('p1'), this.newEffects(), this.sound);
     this.camera = createCamera(this.layout, state.width, state.height);

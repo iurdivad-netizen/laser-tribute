@@ -1,3 +1,4 @@
+import { setObjective } from '../core/objectives';
 import { runEnemyTurn } from '../core/ai';
 import { generateMission } from '../core/gen';
 import { loadoutCost, type Loadout } from '../core/loadout';
@@ -33,6 +34,7 @@ export function playWithBot(mode: BotMode = 'basic'): PlayMission {
     );
     if (spec.defense) s.assault = true;
     s.mopUp = true;
+    if (spec.objective) setObjective(s, spec.objective);
     while (s.status === 'playing') {
       if (s.turnNumber > TURN_LIMIT) {
         s = { ...s, status: 'lost' };

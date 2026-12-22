@@ -1,3 +1,4 @@
+import type { ObjectiveKind } from '../types';
 import { CAMPAIGN, soldierName, type RosterSoldier } from '../campaign';
 import type { Loadout } from '../loadout';
 import { addStash } from '../loot';
@@ -96,6 +97,7 @@ export interface MissionSpec {
   seed: number;
   /** Holding a region against a counterattack, not taking one. */
   defense?: boolean;
+  objective?: ObjectiveKind;
 }
 
 /** A deterministic positive 31-bit seed from numbers (world seed, region, attempt). */
@@ -197,6 +199,7 @@ export function missionFor(w: World, id: number): MissionSpec {
     difficulty: missionDifficulty(r, s.garrison),
     enemyLevel: r.type + 1,
     seed: missionSeed(w.seed, id, s.attempts),
+    ...(r.objective && { objective: r.objective }),
   };
 }
 
@@ -291,6 +294,7 @@ export function defenseFor(w: World): MissionSpec {
     enemyLevel: r.type + 1,
     seed: missionSeed(w.seed, r.id, w.assault.day),
     defense: true,
+    objective: 'hold',
   };
 }
 

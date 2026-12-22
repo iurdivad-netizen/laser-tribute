@@ -32,7 +32,10 @@ export type AttachmentId = 'scope';
 export type ItemKind = WeaponId | 'grenade';
 export type ShotMode = 'snap' | 'aimed';
 /** What an enemy does on the battlefield beyond carrying a gun; absent means a plain rifleman. */
-export type EnemyRole = 'sniper' | 'rusher' | 'officer' | 'flanker' | CreatureRole | SpawnerRole;
+export type EnemyRole = 'sniper' | 'rusher' | 'officer' | 'flanker' | 'generator' | CreatureRole | SpawnerRole;
+/** A story mission's goal other than killing everyone. */
+export type ObjectiveKind = 'officer' | 'sabotage' | 'hold';
+export type Objective = { kind: 'officer' | 'sabotage'; target: string } | { kind: 'hold'; turns: number };
 /** The two elite hybrids, and what each one comes out of. */
 export type CreatureRole = 'riftstalker' | 'broodwarden';
 export type SpawnerRole = 'portal' | 'egg';
@@ -122,6 +125,8 @@ export interface GameState {
   assault?: boolean;
   /** Story mode: the last two enemies show on the map, so no fight ends in a search. */
   mopUp?: boolean;
+  /** Wins the mission without killing everyone. */
+  objective?: Objective;
   /** The look of the map's tiles; set from the map type when the mission is created. */
   theme: ThemeId;
 }

@@ -1,3 +1,4 @@
+import { markTargets, objectiveMet } from './objectives';
 import { handleAlert } from './actions/alert';
 import { handleDoor } from './actions/door';
 import { handleEndTurn } from './actions/endTurn';
@@ -56,7 +57,7 @@ export function applyCommand(state: GameState, cmd: Command): Result {
     updateExplored(s);
   }
   updateEnemyMemory(s);
-  showStragglers(s);
+  markTargets(s);
   return { ok: true, state: s, events };
 }
 
@@ -89,18 +90,11 @@ function dispatch(s: GameState, cmd: UnitCommand, unit: Unit, events: GameEvent[
   }
 }
 
-/** The last two enemies show as scanner blips wherever the squad cannot see them. */
-function showStragglers(s: GameState): void {
-  if (!s.mopUp) return;
-  const left = s.units.filter((u) => u.side === 'enemy' && u.alive);
-  if (left.length <= 2) s.scanned = left.map((u) => ({ ...u.pos }));
-}
-
 function checkGameOver(s: GameState, events: GameEvent[]): void {
   if (s.status !== 'playing') return;
-  const enemiesAlive = s.units.some((u) => u.side === 'enemy' && u.alive);
+  const enemiesAlive = s.units.some((u) => u.side === 'enemy' && u.role !== 'generator' && u.alive);
   const playersAlive = s.units.some((u) => u.side === 'player' && u.alive);
-  if (!enemiesAlive) {
+  if (!enemiesAlive || objectiveMet(s)) {
     s.status = 'won';
     events.push({ type: 'gameOver', winner: 'player' });
   } else if (!playersAlive) {

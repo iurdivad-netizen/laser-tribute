@@ -1,5 +1,6 @@
+import { HOLD_TURNS } from '../core/objectives';
 import { NO_ART, type PlanetArt } from '../art/planetimages';
-import { CAPITAL_REGION, REGIONS, START_REGION, type Reward } from '../core/world/planet';
+import { CAPITAL_REGION, REGIONS, START_REGION, type RegionGoal, type Reward } from '../core/world/planet';
 import { RECIPES } from '../core/gen';
 import { DAYS, DIFFICULTIES } from '../core/world/difficulty';
 import {
@@ -94,6 +95,8 @@ const HOLDER_TEXT: Record<Holder, string> = {
 const REWARD_TEXT: Record<Reward, string> = {
   income: 'INCOME +3 CR A DAY', market: 'MARKET 3% CHEAPER', clinic: 'CLINIC +2 HP A DAY', works: 'LAB WORK 10% OFF',
 };
+
+const GOAL_TEXT: Record<RegionGoal, string> = { officer: 'GOAL: KILL OFFICER', sabotage: 'GOAL: SABOTAGE' };
 
 /** A few stable specks so the plain map backdrop does not look empty; placeholder art until project 3. */
 function drawBackdrop(ctx: CanvasRenderingContext2D): void {
@@ -220,11 +223,12 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
       drawText(ctx, clipText(`MAP: ${RECIPES[r.type].name.toUpperCase()}`, maxPx), col, P.y + 78, UI.dim, 'left');
     }
     if (r.reward) drawText(ctx, clipText(REWARD_TEXT[r.reward], maxPx), col, P.y + 89, UI.green, 'left');
+    if (r.objective && s.holder === 'enemy') drawText(ctx, GOAL_TEXT[r.objective], col, P.y + 100, UI.accent, 'left');
     if (sel === CAPITAL_REGION && s.holder === 'enemy' && !capitalOpen(w)) {
       drawText(ctx, '2 GATES, 8 HELD', col, P.y + 100, UI.hint, 'left');
     }
     const label = actLabel(v);
-    if (label === 'ATTACK') drawText(ctx, `${DAYS.attack} DAYS`, col, P.y + 100, UI.dim, 'left');
+    if (label === 'ATTACK' && !v.notice) drawText(ctx, `${DAYS.attack} DAYS`, col, P.y + 222, UI.dim, 'left');
     if (label === 'VISIT') drawText(ctx, `${DAYS.visit} DAYS`, col, P.y + 100, UI.dim, 'left');
     const picture = regionViews(w, sel).map((id) => art.image(id)).find((img) => img) ?? null;
     // a notice longer than three rows reaches up into the picture's place, so it wins
@@ -258,7 +262,7 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
     drawFrame(ctx, 61, 132, 220, 140, 'raised');
     drawText(ctx, 'THE ENEMY ATTACKS', 171, 146, UI.red, 'center');
     drawText(ctx, r.name.toUpperCase(), 171, 162, UI.accent, 'center');
-    drawText(ctx, `${attackersOf(w, r.id)} ENEMIES`, 171, 178, UI.text, 'center');
+    drawText(ctx, `${attackersOf(w, r.id)} ENEMIES, HOLD ${HOLD_TURNS} TURNS`, 171, 178, UI.text, 'center');
     drawButton(ctx, PLANET.defend, 'DEFEND', 'raised');
     drawButton(ctx, PLANET.leave, 'LEAVE IT TO THE GARRISON', 'raised');
   }
