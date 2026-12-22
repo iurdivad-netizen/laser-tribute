@@ -18,11 +18,12 @@ export const AREA_REGIONS: Record<PlanetArea, readonly number[]> = {
   north: [18, 22, 23, 24, 25],
 };
 
-export type ComicArtId = 'comic_run' | 'comic_takeoff' | 'comic_flight' | `comic_arrival_${PlanetArea}` | `comic_deploy_${PlanetArea}`;
+export type ComicArtId = 'comic_run' | 'comic_takeoff' | 'comic_flight' | `comic_arrival_${PlanetArea}` | `comic_deploy_${PlanetArea}` | `comic_${'victory' | 'defeat'}_${1 | 2 | 3}`;
 export const COMIC_ART_IDS: readonly ComicArtId[] = [
   'comic_run', 'comic_takeoff', 'comic_flight',
   'comic_arrival_south', 'comic_arrival_west', 'comic_arrival_centre', 'comic_arrival_east', 'comic_arrival_north',
   'comic_deploy_south', 'comic_deploy_west', 'comic_deploy_centre', 'comic_deploy_east', 'comic_deploy_north',
+  'comic_victory_1', 'comic_victory_2', 'comic_victory_3', 'comic_defeat_1', 'comic_defeat_2', 'comic_defeat_3',
 ];
 
 export const PANEL_COUNT = 5;

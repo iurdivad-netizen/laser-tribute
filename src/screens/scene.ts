@@ -4,6 +4,7 @@ import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { drawText } from '../ui/text';
 import { faceImage } from './faces';
 import { drawBackdrop, type TitleArtId } from './titleart';
+import { COMIC, type ComicArtId } from './comic';
 
 /** What the scene screen shows: who speaks, the line (empty while the choice is up), and the two choice labels if any. */
 export interface SceneView {
@@ -13,6 +14,8 @@ export interface SceneView {
   skippable: boolean;
   /** What is painted behind the box; the camp when not said. */
   painting?: TitleArtId;
+  /** Comic panels above the box, left to right: the ones up so far. */
+  panels?: ComicArtId[];
 }
 
 const TEXT_X = 108;
@@ -59,8 +62,14 @@ export function sceneHit(px: number, py: number, view: Pick<SceneView, 'choices'
   return 'next';
 }
 
-export function drawScene(ctx: CanvasRenderingContext2D, v: SceneView, art: Art<TitleArtId> = NO_ART): void {
+export function drawScene(ctx: CanvasRenderingContext2D, v: SceneView, art: Art<TitleArtId> = NO_ART, comic: Art<ComicArtId> = NO_ART): void {
   drawBackdrop(ctx, art, v.painting ?? 'story_camp', SCENE_LIFT);
+  v.panels?.forEach((id, i) => {
+    const at = COMIC.panels[i];
+    drawFrame(ctx, at.x - 2, at.y - 2, at.w + 4, at.h + 4, 'inset');
+    const image = comic.image(id);
+    if (image) ctx.drawImage(image, at.x, at.y, at.w, at.h);
+  });
   const b = SCENE.box;
   drawFrame(ctx, b.x, b.y, b.w, b.h, 'raised');
   const p = SCENE.portrait;
