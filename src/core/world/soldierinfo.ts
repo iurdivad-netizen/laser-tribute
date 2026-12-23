@@ -1,4 +1,5 @@
 import { CONFIG } from '../config';
+import { PERKS, perkAccuracy, perkAp } from '../perks';
 import { RANKS, rankFor } from '../ranks';
 import { BASE_RULES, levelsOf } from './base';
 import type { PoolSoldier, World } from './world';
@@ -24,9 +25,9 @@ export function soldierStats(s: PoolSoldier, w: World): SoldierStats {
   const points = s.kills + s.trained;
   const rank = rankFor(points);
   const next = RANKS.find((r) => r.minKills > points);
-  const accuracy = Math.round(rank.accuracy * 100);
+  const accuracy = Math.round((rank.accuracy + perkAccuracy(s.perks)) * 100);
   const hp = CONFIG.soldierHp + rank.hp;
-  const ap = CONFIG.maxAp + rank.ap;
+  const ap = CONFIG.maxAp + rank.ap + perkAp(s.perks);
   const rows: [string, string][] = [
     ['RANK', rank.name.toUpperCase()],
     ['HP', s.hp === undefined ? String(hp) : `${s.hp}/${hp}`],
@@ -37,6 +38,7 @@ export function soldierStats(s: PoolSoldier, w: World): SoldierStats {
     ['NEXT RANK', next ? `${next.name.toUpperCase()} IN ${next.minKills - points}` : 'TOP RANK'],
     ['STATUS', s.status === 'ready' ? 'READY' : `${s.status.toUpperCase()} ${s.daysLeft}D`],
   ];
+  if (s.perks?.length) rows.push(['PERKS', s.perks.map((p) => PERKS[p].name).join(', ')]);
   const level = levelsOf(w.research.done).training;
   if (level >= 1) {
     const cap = BASE_RULES.trainCaps[level - 1];

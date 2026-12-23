@@ -3,6 +3,8 @@ import {
   ORIGINALS, SCENES, nextScene, see, type Scene,
 } from '../src/core/world/story';
 import { CAPITAL_GATES } from '../src/core/world/planet';
+import { KRAIL_SCENES } from '../src/core/world/commander';
+import { VISITS } from '../src/core/world/visits';
 import { newWorld, regionsHeld, type Holder, type World } from '../src/core/world/world';
 import { ADVANCE, unsupportedChars } from '../src/ui/font';
 
@@ -26,8 +28,9 @@ const pending = (w: World): string[] => {
   }
   return out;
 };
-/** Pending ids once the always-on landing scene is out of the way. */
-const extra = (w: World): string[] => pending(w).filter((id) => id !== 'landing');
+/** Pending ids of the squad's own story, without the always-on landing, the places visited and the enemy commander. */
+const SIDE = ['landing', ...[...VISITS, ...KRAIL_SCENES].map((s) => s.id)];
+const extra = (w: World): string[] => pending(w).filter((id) => !SIDE.includes(id));
 const ENEMY = [1, 2, 4, 6, 7, 8, 11, 12, 13, 14, 16, 18, 19, 22, 23, 24];
 
 /** Greedy wrap by characters, as the scene screen wraps by pixels (one glyph is ADVANCE px). */
@@ -48,13 +51,15 @@ function rows(text: string): number {
 
 describe('the scene table', () => {
   it('has the 18 scenes in order, three with a choice', () => {
-    expect(SCENES.map((s) => s.id)).toEqual(ORDER);
-    expect(SCENES.filter((s) => s.choice).map((s) => s.id)).toEqual(['offer', 'refugees', 'deserter']);
+    const own = SCENES.filter((s) => !VISITS.includes(s) && !KRAIL_SCENES.includes(s));
+    expect(own.map((s) => s.id)).toEqual(ORDER);
+    expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length);
+    expect(own.filter((s) => s.choice).map((s) => s.id)).toEqual(['offer', 'refugees', 'deserter']);
   });
 
   it('uses only supported characters and short labels', () => {
     for (const s of SCENES) {
-      const all = [...s.lines, ...(s.choice ?? []).flatMap((c) => c.reply)];
+      const all = [...s.lines, ...(s.choice ?? []).flatMap((c) => [...c.reply, ...(c.risk?.reply ?? [])])];
       for (const l of all) expect(unsupportedChars(l.text), `${s.id}: ${l.text}`).toEqual([]);
       for (const c of s.choice ?? []) {
         expect(unsupportedChars(c.label), c.label).toEqual([]);
@@ -66,7 +71,7 @@ describe('the scene table', () => {
   it('fits the text box: at most 6 lines, 3 reply lines, 2 rows per line, only the originals speak', () => {
     for (const s of SCENES as Scene[]) {
       expect(s.lines.length, s.id).toBeLessThanOrEqual(6);
-      const all = [...s.lines, ...(s.choice ?? []).flatMap((c) => c.reply)];
+      const all = [...s.lines, ...(s.choice ?? []).flatMap((c) => [...c.reply, ...(c.risk?.reply ?? [])])];
       for (const c of s.choice ?? []) expect(c.reply.length, s.id).toBeLessThanOrEqual(3);
       for (const l of all) {
         expect(rows(l.text), `${s.id}: ${l.text}`).toBeLessThanOrEqual(2);

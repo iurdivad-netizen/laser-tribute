@@ -13,7 +13,7 @@ export function deployed(w: World): { roster: RosterSoldier[]; mercs: number } {
   const roster: RosterSoldier[] = [];
   for (const name of w.squad.slice(0, SQUAD_SIZE)) {
     const s = w.soldiers.find((x) => x.name === name);
-    if (s && s.status === 'ready') roster.push({ name: s.name, kills: s.kills, trained: s.trained });
+    if (s && s.status === 'ready') roster.push({ name: s.name, kills: s.kills, trained: s.trained, ...(s.perks && { perks: s.perks }) });
   }
   const mercs = SQUAD_SIZE - roster.length;
   for (let k = 1; k <= mercs; k++) roster.push({ name: `Loan ${k}`, kills: 0 });

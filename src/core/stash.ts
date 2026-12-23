@@ -1,3 +1,4 @@
+import { isSquad } from './factions';
 import { isStockWeapon } from './config';
 import type { Loadout } from './loadout';
 import type { GameState, ThrowableId } from './types';
@@ -71,7 +72,7 @@ export function nextStash(stash: Stash, used: Loadout, finished: GameState): Sta
     if (cover[i].gadget && s.gadget) next[s.gadget] -= 1;
     if (cover[i].attachment && s.attachment) next[s.attachment] -= 1;
   }
-  const soldiers = finished.units.filter((u) => u.side === 'player');
+  const soldiers = finished.units.filter(isSquad);
   for (const [i, s] of used.entries()) {
     const u = soldiers[i];
     if (!u || !u.alive) continue;

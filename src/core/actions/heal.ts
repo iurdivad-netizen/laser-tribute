@@ -1,8 +1,9 @@
 import { GADGETS, NOT_ENOUGH_AP } from '../config';
 import { chebyshev } from '../geometry';
+import { PERK_RULES, hasPerk } from '../perks';
 import type { Command, GameEvent, GameState, Unit } from '../types';
 
-/** A medkit heals the medic or an adjacent teammate by 25 HP (never above max) and is used up. */
+/** A medkit heals the medic or an adjacent teammate by 25 HP (50 from a field medic; never above max) and is used up. */
 export function handleHeal(
   s: GameState,
   cmd: Extract<Command, { type: 'Heal' }>,
@@ -19,7 +20,7 @@ export function handleHeal(
 
   unit.ap -= GADGETS.medkit.apCost;
   unit.gadget = null;
-  const amount = Math.min(GADGETS.medkit.heal, target.maxHp - target.hp);
+  const amount = Math.min(hasPerk(unit, 'medic') ? PERK_RULES.heal : GADGETS.medkit.heal, target.maxHp - target.hp);
   target.hp += amount;
   events.push({ type: 'healed', unitId: unit.id, targetId: target.id, amount, at: { ...target.pos } });
   return null;

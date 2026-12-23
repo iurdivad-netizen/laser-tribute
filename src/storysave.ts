@@ -2,6 +2,11 @@ import { CAMPAIGN } from './core/campaign';
 import { CONFIG } from './core/config';
 import { RANKS } from './core/ranks';
 import { BASE_RULES, bedCount, nodeById } from './core/world/base';
+import { PERK_PAIRS } from './core/perks';
+import type { PerkId } from './core/types';
+import { KRAIL_SCENES } from './core/world/commander';
+import { perksEarned } from './core/world/promotion';
+import { VISITS } from './core/world/visits';
 import type { Loadout } from './core/loadout';
 import type { Stash, StashKey } from './core/stash';
 import { BUILD_DAYS, STUDYABLE, salePrice } from './core/world/armory';
@@ -13,7 +18,7 @@ import { capitalOpen, maxHpOf, type Holder, type PoolSoldier, type RegionState, 
 import { browserStorage, isInt, isObj, loadout, soldiers, stash, type SaveStorage } from './save';
 
 export const STORY_SAVE_KEY = 'laser-tribute-story';
-export const STORY_SAVE_VERSION = 5;
+export const STORY_SAVE_VERSION = 6;
 
 export interface StorySave {
   world: World;
@@ -62,6 +67,11 @@ function poolSoldiers(v: unknown, beds: number): PoolSoldier[] | null {
     if (item.hp !== undefined) {
       if (soldier.status !== 'wounded' || !isInt(item.hp, 1, maxHpOf(soldier) - 1)) return null;
       soldier.hp = item.hp;
+    }
+    if (item.perks !== undefined) {
+      const perks = item.perks as PerkId[];
+      if (!Array.isArray(perks) || perks.length > perksEarned(soldier) || !perks.every((p, i) => PERK_PAIRS[i].includes(p))) return null;
+      soldier.perks = [...perks];
     }
     out.push(soldier);
   }
@@ -243,6 +253,10 @@ export function parseStory(text: string | null): StorySave | null {
   };
   if (version < 3) world = markPastSeen(world);
   if (version < 4) world = toArmory(world);
+  // the places visited and the gates taken before these scenes existed stay in the past
+  if (version < 6) {
+    for (const s of [...VISITS, ...KRAIL_SCENES]) if (s.when(world)) world = see(world, s.id);
+  }
   // a locked Citadel was never "open": a save from an easier rule hears the announcement again when it really opens
   if (!capitalOpen(world)) world.seen = world.seen.filter((id) => id !== 'citadel-open');
   return { world, loadout: loadout(raw.loadout) };

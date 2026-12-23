@@ -7,6 +7,7 @@ import { ARMOUR_PIP, pipPositions, rankPips } from '../art/sprite';
 import { corpseHalves, corpseLook } from '../art/corpse';
 import { cellHash, decalFor, itemImage, propFor, themeFor, tileImage, wallImage } from '../art/theme';
 import { CONFIG, THROWABLES } from '../core/config';
+import { EXIT_RADIUS } from '../core/objectives';
 import type { GameState } from '../core/types';
 import { visibleGrid } from '../core/vision';
 import { chebyshev } from '../core/geometry';
@@ -35,7 +36,7 @@ const COLORS = {
 };
 
 /** The pip over an enemy that has a role: an officer is gold, a sniper cyan, a rusher orange, a flanker purple. */
-const ROLE_COLORS = { officer: '#ffd24d', sniper: '#4dd2ff', rusher: '#ff8a2e', flanker: '#c46bff', riftstalker: '#3aa6a0', broodwarden: '#c97d1e', portal: '#9a4dff', egg: '#d99a2b', generator: '#ff5a5a' } as const;
+const ROLE_COLORS = { officer: '#ffd24d', sniper: '#4dd2ff', rusher: '#ff8a2e', flanker: '#c46bff', riftstalker: '#3aa6a0', broodwarden: '#c97d1e', portal: '#9a4dff', egg: '#d99a2b', generator: '#ff5a5a', captive: '#7dff9a' } as const;
 
 /** How strongly a soldier in smoke is drawn again over it. */
 const SMOKE_GHOST = 0.45;
@@ -271,6 +272,14 @@ export function drawGame(
     if (u.id === ui.selectedId) selectedAt = { x: u.pos.x * T, y: u.pos.y * T };
   }
   drawFiresAbove(Infinity);
+  const goal = state.objective;
+  if (goal?.kind === 'rescue' && state.units.some((u) => u.id === goal.target && u.alive && u.side === 'player')) {
+    // where the freed prisoner has to be brought
+    const size = (2 * EXIT_RADIUS + 1) * T;
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = ROLE_COLORS.captive;
+    ctx.strokeRect((goal.exit.x - EXIT_RADIUS) * T + 0.5, (goal.exit.y - EXIT_RADIUS) * T + 0.5, size - 1, size - 1);
+  }
   for (const draw of statuses) draw();
   const smoke = state.hazards.filter((h) => h.kind === 'smoke' && state.explored[h.pos.y][h.pos.x] && !effects.veiled(h.pos, now));
   for (const h of smoke) {

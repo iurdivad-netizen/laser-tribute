@@ -49,7 +49,7 @@ export function drawSoldierCard(ctx: CanvasRenderingContext2D, stats: SoldierSta
     drawText(ctx, label, b.x + PAD, y, UI.dim, 'left');
     drawText(ctx, clipText(value, b.w - 2 * PAD - 90), b.x + b.w - PAD, y, UI.text, 'right');
   });
-  drawText(ctx, clipText(stats.note, b.w - 2 * PAD), b.x + PAD, top + 22 + stats.rows.length * ROW + 8, UI.hint, 'left');
+  drawText(ctx, clipText(stats.note, b.w - 2 * PAD), b.x + PAD, top + 22 + stats.rows.length * ROW + 4, UI.hint, 'left');
   drawButton(ctx, CARD.back, 'BACK', 'raised');
 }
 

@@ -12,7 +12,7 @@ export const overhang = (f: { width: number }): number => (f.width - FIGURE_W) >
 
 export type FigureView = 'n' | 'ne' | 'e' | 'se' | 's';
 export type OriginalFigure = Lowercase<(typeof ORIGINALS)[number]>;
-export type FigureSide = 'squad' | 'enemy' | Exclude<EnemyRole, CreatureRole | SpawnerRole | 'generator'> | OriginalFigure;
+export type FigureSide = 'squad' | 'enemy' | Exclude<EnemyRole, CreatureRole | SpawnerRole | 'generator' | 'captive'> | OriginalFigure;
 
 export const METAL = '#d0d0d0';
 export const TIP = '#ffffff';
@@ -237,7 +237,7 @@ export function figureMask(f: Figure, flip: boolean): Uint8Array {
 /** Which set of figures a unit wears: an enemy with a role has its own, and so has each of the four original soldiers. */
 export function figureSide(side: Side, role?: EnemyRole, name?: string): FigureSide {
   // the creatures have their own art; anything that asks for their side gets the plain enemy
-  if (side !== 'player') return role && !creatureFigure(role) ? (role as FigureSide) : 'enemy';
+  if (side !== 'player' && role !== 'captive') return role && !creatureFigure(role) ? (role as FigureSide) : 'enemy';
   return name && (ORIGINALS as readonly string[]).includes(name) ? (name.toLowerCase() as OriginalFigure) : 'squad';
 }
 

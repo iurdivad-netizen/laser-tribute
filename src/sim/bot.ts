@@ -1,4 +1,6 @@
+import { reloadCost } from '../core/actions/reload';
 import { applyCommand } from '../core/apply';
+import { hostile } from '../core/factions';
 import { canShoot, pickTarget } from '../core/aiscore';
 import { CONFIG, GADGETS, THROWABLES, WEAPONS } from '../core/config';
 import { chebyshev, distance, inBounds, tileAt } from '../core/geometry';
@@ -77,10 +79,10 @@ function squadGoal(s: GameState, mode: BotMode): Pos | null {
 export function botCommand(s: GameState, unit: Unit, mode: BotMode = 'basic', goal: Pos | null = null, relaxed = false): Command | null {
   const w = WEAPONS[unit.weapon];
   if (unit.alert) return null; // on overwatch: leave the rest of the AP for reaction fire
-  if (unit.ammo < 1 && unit.clips > 0 && unit.ap >= CONFIG.reloadAp) return { type: 'Reload', unitId: unit.id };
+  if (unit.ammo < 1 && unit.clips > 0 && unit.ap >= reloadCost(unit)) return { type: 'Reload', unitId: unit.id };
 
   const squad = live(s, 'player');
-  const seen = live(s, 'enemy').filter((e) => visibleToSide(s, 'player', e.pos));
+  const seen = live(s, 'enemy').filter((e) => hostile(unit, e) && visibleToSide(s, 'player', e.pos));
 
   if (mode === 'careful' && unit.gadget === 'medkit' && unit.ap >= GADGETS.medkit.apCost) {
     const patient = squad
@@ -139,7 +141,9 @@ export function botTurn(state: GameState, mode: BotMode = 'basic'): GameState {
     let watch: { unit: Unit; cmd: Command } | undefined;
     for (const u of s.units) {
       if (u.side !== 'player' || !u.alive || idle.has(u.id)) continue;
-      const cmd = botCommand(s, u, mode, goal, relaxed);
+      // a freed prisoner heads straight for the way out
+      const exit = u.role === 'captive' && s.objective?.kind === 'rescue' ? s.objective.exit : null;
+      const cmd = botCommand(s, u, mode, exit ?? goal, relaxed || exit !== null);
       if (!cmd) continue;
       if (cmd.type === 'Alert') watch ??= { unit: u, cmd };
       else {

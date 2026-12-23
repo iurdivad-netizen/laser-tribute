@@ -2,7 +2,7 @@ import { TUTORIAL_LEVEL } from './config';
 import type { Loadout } from './loadout';
 import { addStash, capStash, lootFrom } from './loot';
 import { emptyStash, nextStash, type Stash } from './stash';
-import type { GameState } from './types';
+import type { GameState, PerkId } from './types';
 
 export const CAMPAIGN = { baseBudget: 120, winBonus: 20, killBonus: 5, rosterSize: 4 } as const;
 
@@ -16,6 +16,8 @@ export interface RosterSoldier {
   kills: number;
   /** Story mode: rank-only training points; the rank is `rankFor(kills + trained)`. Never adds to kills or credits. */
   trained?: number;
+  /** Story mode: the perks picked at promotions. */
+  perks?: PerkId[];
 }
 
 /** The hand-drawn tutorial or the generated ten-mission campaign. */

@@ -1,4 +1,5 @@
-import { markTargets, objectiveMet } from './objectives';
+import { isInert, isSquad } from './factions';
+import { freeCaptive, markTargets, objectiveMet } from './objectives';
 import { handleAlert } from './actions/alert';
 import { handleDoor } from './actions/door';
 import { handleEndTurn } from './actions/endTurn';
@@ -46,6 +47,7 @@ export function applyCommand(state: GameState, cmd: Command): Result {
     // Spending AP on anything but going on alert ends the soldier's own alert.
     if (!error && cmd.type !== 'Alert') unit.alert = false;
     if (!error) breed(s, events, unit);
+    if (!error && cmd.type === 'Move') freeCaptive(s, unit, events);
   }
 
   if (error) return fail(error);
@@ -92,8 +94,8 @@ function dispatch(s: GameState, cmd: UnitCommand, unit: Unit, events: GameEvent[
 
 function checkGameOver(s: GameState, events: GameEvent[]): void {
   if (s.status !== 'playing') return;
-  const enemiesAlive = s.units.some((u) => u.side === 'enemy' && u.role !== 'generator' && u.alive);
-  const playersAlive = s.units.some((u) => u.side === 'player' && u.alive);
+  const enemiesAlive = s.units.some((u) => u.side === 'enemy' && !isInert(u) && u.alive);
+  const playersAlive = s.units.some((u) => isSquad(u) && u.alive);
   if (!enemiesAlive || objectiveMet(s)) {
     s.status = 'won';
     events.push({ type: 'gameOver', winner: 'player' });

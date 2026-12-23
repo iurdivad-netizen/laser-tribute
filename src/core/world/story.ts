@@ -1,7 +1,11 @@
 import { addStash } from '../loot';
-import { stashOf, type StashKey } from '../stash';
+import { describeStash, stashOf, type StashKey } from '../stash';
 import { trimArmory } from './armory';
-import { advance, capitalOpen, regionsHeld, type World } from './world';
+import { KRAIL_SCENES } from './commander';
+import { recruitName } from './names';
+import { seededRandom } from '../rng';
+import { VISITS } from './visits';
+import { NO_BED_CREDITS, advance, capitalOpen, enlist, missionSeed, regionsHeld, type World } from './world';
 
 /** The four mercenaries the story is about. Later hires have no voice of their own. */
 export const ORIGINALS = ['Alvarez', 'Brandt', 'Chen', 'Dubois'] as const;
@@ -9,10 +13,15 @@ export const ORIGINALS = ['Alvarez', 'Brandt', 'Chen', 'Dubois'] as const;
 /** One spoken line. `by` lists the speakers in order of preference; the first one still in the barracks says it. `as` names the speaker outright. */
 export interface SceneLine { by: string[]; text: string; as?: string }
 
-/** What a choice changes: credits (clamped at 0), days that pass, or one stash item. */
-export interface ChoiceEffect { credits?: number; days?: number; stash?: StashKey }
+/** What a choice changes: credits (clamped at 0), days that pass, one stash item, or a soldier with this much training. */
+export interface ChoiceEffect { credits?: number; days?: number; stash?: StashKey; recruit?: number }
 
-export interface SceneChoice { label: string; effect: ChoiceEffect; reply: SceneLine[] }
+/** With a `risk`, the choice goes wrong that often, and then does and says something else. */
+export interface SceneChoice {
+  label: string; effect: ChoiceEffect; reply: SceneLine[];
+  risk?: { chance: number; effect: ChoiceEffect; reply: SceneLine[] };
+}
+
 
 export interface Scene {
   id: string;
@@ -44,6 +53,7 @@ export const SCENES: Scene[] = [
       say(['Alvarez', 'Brandt'], 'Ashfall Ridge. Then the next one. Then the one after that.'),
     ],
   },
+  ...VISITS,
   {
     id: 'first-blood',
     when: active((w) => regionsHeld(w) >= 2),
@@ -160,6 +170,7 @@ export const SCENES: Scene[] = [
       { label: 'SEND THEM AWAY', effect: {}, reply: [say(['Brandt', 'Alvarez'], 'No codes. No trap. I can live with that.')] },
     ],
   },
+  ...KRAIL_SCENES,
   {
     id: 'victory',
     when: (w) => w.status === 'won',
@@ -184,7 +195,26 @@ export const sceneById = (id: string, table: Scene[] = SCENES): Scene | undefine
 
 /** The first scene not yet seen whose trigger holds, or null. */
 export function nextScene(w: World, table: Scene[] = SCENES): Scene | null {
-  return table.find((s) => !w.seen.includes(s.id) && s.when(w)) ?? null;
+  const scene = table.find((s) => !w.seen.includes(s.id) && s.when(w));
+  return scene ? rolled(w, scene) : null;
+}
+
+/** Every risky choice settled (the world seed decides, so a reload cannot change the luck), and no purchase without the money. */
+function rolled(w: World, scene: Scene): Scene {
+  if (!scene.choice) return scene;
+  const key = [...scene.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0);
+  const roll = seededRandom(missionSeed(w.seed, key));
+  roll();
+  roll();
+  roll(); // the first values of nearby seeds are alike
+  const settle = ({ risk, ...c }: SceneChoice): SceneChoice => {
+    const bad = risk !== undefined && roll() < risk.chance;
+    if (c.effect.stash && w.credits < -(c.effect.credits ?? 0)) {
+      return { label: `${c.label} (NO CR)`, effect: {}, reply: [{ by: c.reply[0].by, text: 'We cannot pay for that. Another time.' }] };
+    }
+    return bad ? { ...c, effect: risk.effect, reply: risk.reply } : c;
+  };
+  return { ...scene, choice: [settle(scene.choice[0]), settle(scene.choice[1])] };
 }
 
 /** The world with this scene marked as seen. */
@@ -203,8 +233,23 @@ export function choose(w: World, scene: Scene, option: 0 | 1): World {
     const got = trimArmory(next, addStash(next.stash, stashOf({ [effect.stash]: 1 })));
     next = { ...next, stash: got.stash, credits: next.credits + got.credits };
   }
+  if (effect.recruit !== undefined) next = enlist(next, recruitName(next), effect.recruit);
   if (effect.days) next = advance(next, effect.days);
   return next;
+}
+
+/** The news a choice leaves on the planet screen; `before` is the world it was made in. Empty when nothing changed. */
+export function effectText(before: World, after: World, effect: ChoiceEffect): string {
+  const sale = effect.stash ? trimArmory(before, addStash(before.stash, stashOf({ [effect.stash]: 1 }))) : null;
+  const joined = after.soldiers.find((s) => !before.soldiers.some((b) => b.name === s.name));
+  const parts = [
+    effect.credits ? `${effect.credits > 0 ? '+' : '-'}${effect.credits > 0 ? effect.credits : Math.min(before.credits, -effect.credits)} CR` : '',
+    effect.stash ? `Got ${describeStash(stashOf({ [effect.stash]: 1 }))}` : '',
+    sale?.credits ? `Sold ${describeStash(sale.sold)} (+${sale.credits})` : '',
+    effect.recruit !== undefined ? (joined ? `${joined.name} joins` : `No free bed: +${NO_BED_CREDITS} CR`) : '',
+    effect.days ? `${effect.days} ${effect.days === 1 ? 'day' : 'days'} pass` : '',
+  ].filter(Boolean);
+  return parts.length ? `${parts.join('. ')}.` : '';
 }
 
 /** Who says a line: the first preferred original still in the barracks, else a recruit. */

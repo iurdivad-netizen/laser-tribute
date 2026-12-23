@@ -1,4 +1,4 @@
-import { setObjective } from '../core/objectives';
+import { prepareStoryMission } from '../core/objectives';
 import { runEnemyTurn } from '../core/ai';
 import { generateMission } from '../core/gen';
 import { loadoutCost, type Loadout } from '../core/loadout';
@@ -15,9 +15,11 @@ import {
   storyRulesOf, study, weaponCount,
 } from '../core/world/armory';
 import { autoSquad, canHire, canTrain, deployed, hire, setSquad, startTraining, STORY_KIT_BUDGET } from '../core/world/barracks';
+import { bonusMet, bonusPay } from '../core/world/bonus';
 import type { StashKey } from '../core/stash';
 import { BASE_RULES, nodeById, researchCost } from '../core/world/base';
 import { researchOptions, startResearch } from '../core/world/research';
+import { perkScene, takePerk } from '../core/world/promotion';
 import { choose, nextScene, see } from '../core/world/story';
 import { botTurn, type BotMode } from './bot';
 import { TURN_LIMIT, chooseLoadout } from './campaign';
@@ -32,9 +34,7 @@ export function playWithBot(mode: BotMode = 'basic'): PlayMission {
     let s = createMission(
       def, spec.seed, deployed(world).roster, loadout, STORY_KIT_BUDGET, world.stash, storyRulesOf(world), spec.enemyLevel,
     );
-    if (spec.defense) s.assault = true;
-    s.mopUp = true;
-    if (spec.objective) setObjective(s, spec.objective);
+    prepareStoryMission(s, spec);
     while (s.status === 'playing') {
       if (s.turnNumber > TURN_LIMIT) {
         s = { ...s, status: 'lost' };
@@ -76,6 +76,7 @@ export interface StoryRun {
 /** Plays every scene now pending: the bot takes the first option of every choice. */
 function playScenes(w: World, seen: string[]): World {
   let next = w;
+  while (perkScene(next)) next = takePerk(next, 0);
   for (let s = nextScene(next); s; s = nextScene(next)) {
     next = s.choice ? choose(next, s, 0) : see(next, s.id);
     seen.push(s.id);
@@ -157,7 +158,7 @@ export function runStory(seed: number, difficulty: DifficultyId, play: PlayMissi
       const loadout = chooseLoadout(STORY_KIT_BUDGET, w.stash, rules);
       const finished = play(spec, w, loadout);
       if (finished.status === 'lost') losses += 1;
-      if (finished.status === 'won') earned.pay += missionPay(spec.type);
+      if (finished.status === 'won') earned.pay += missionPay(spec.type) + (spec.bonus && bonusMet(spec.bonus, finished) ? bonusPay(spec.type) : 0);
       const squad = finished.units.filter((u) => u.side === 'player').slice(0, deployed(w).roster.length);
       earned.bounty += squad.reduce((sum, u) => sum + BASE_RULES.bounty * u.kills, 0);
       earned.sales += settleGear(w, loadout, finished).saleCredits;

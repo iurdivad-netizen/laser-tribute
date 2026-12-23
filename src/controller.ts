@@ -1,3 +1,4 @@
+import { isCaptive, isInert } from './core/factions';
 import { creatureRemark, type Remarked } from './core/creaturetalk';
 import { soundsFor } from './audio/mapping';
 import type { SoundPlayer } from './audio/sound';
@@ -30,6 +31,7 @@ function eventPos(ev: GameEvent): Pos | null {
     case 'doorChanged':
     case 'grenade':
     case 'dropped':
+    case 'freed':
     case 'healed': return ev.at;
     default: return null;
   }
@@ -65,7 +67,7 @@ export class Controller {
   private remarked: Remarked = new Set();
   private remark: string | null = null;
 
-  private say(text: string, ms = 2000): void {
+  say(text: string, ms = 2000): void {
     this.ui.message = text;
     this.ui.messageIsHint = false;
     this.ui.messageUntil = performance.now() + ms;
@@ -158,6 +160,8 @@ export class Controller {
   private onEvent(ev: GameEvent): void {
     if (ev.type === 'arrived') {
       this.say('SOMETHING HAS ARRIVED', 3000);
+    } else if (ev.type === 'freed') {
+      this.say('PRISONER FREED: WALK THEM TO THE GREEN SQUARE', 5000);
     } else if (ev.type === 'gameOver') {
       this.say(ev.winner === 'player' ? 'MISSION COMPLETE' : 'MISSION FAILED', Infinity);
     } else if (ev.type === 'shot' && ev.hit && ev.crit) {
@@ -262,7 +266,7 @@ export class Controller {
             this.refuse('Out of reach');
             return;
           }
-        } else if (!clicked || clicked.side !== 'enemy') {
+        } else if (!clicked || clicked.side !== 'enemy' || isCaptive(clicked)) {
           this.refuse('Click an enemy');
           return;
         } else if (!canSee(this.state, sel, clicked.pos)) {
@@ -284,7 +288,7 @@ export class Controller {
     const mode = this.ui.mode;
     this.ui.mode = 'move';
     if (mode === 'snap' || mode === 'aimed') {
-      if (!clicked || clicked.side !== 'enemy') {
+      if (!clicked || clicked.side !== 'enemy' || isCaptive(clicked)) {
         this.refuse('Click an enemy');
         return;
       }
@@ -294,7 +298,7 @@ export class Controller {
         targetId: clicked.id,
       });
     } else if (mode === 'stab') {
-      if (!clicked || clicked.side !== 'enemy') {
+      if (!clicked || clicked.side !== 'enemy' || isCaptive(clicked)) {
         this.refuse('Click an adjacent enemy');
         return;
       }
@@ -320,7 +324,7 @@ export class Controller {
   private enemiesInView(): Set<string> {
     return new Set(
       this.state.units
-        .filter((u) => u.alive && u.side === 'enemy' && visibleToSide(this.state, 'player', u.pos))
+        .filter((u) => u.alive && u.side === 'enemy' && !isInert(u) && visibleToSide(this.state, 'player', u.pos))
         .map((u) => u.id),
     );
   }
@@ -469,6 +473,7 @@ export class Controller {
       case 'shot': return seen(ev.from) || seen(ev.impact);
       case 'stab': return seen(ev.from) || seen(ev.at);
       case 'reloaded': return seen(ev.at);
+      case 'freed':
       case 'arrived': return true; // felt wherever it lands
       case 'healed': return seen(ev.at);
       case 'dropped': return seen(ev.at);

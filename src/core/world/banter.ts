@@ -1,4 +1,4 @@
-import { isAlien } from '../factions';
+import { isAlien, isSquad } from '../factions';
 import type { Tally } from '../tally';
 import type { GameState } from '../types';
 import { deployed } from './barracks';
@@ -27,7 +27,7 @@ export interface Held { trigger: BanterTrigger; subject?: string; other?: string
 /** `before` is the world the squad left from, `after` the one `resolve` returned. */
 export function talkOf(before: World, after: World, finished: GameState, tally: Tally): MissionTalk {
   const { roster, mercs } = deployed(before);
-  const players = finished.units.filter((u) => u.side === 'player');
+  const players = finished.units.filter(isSquad);
   const squad = players.slice(0, roster.length).map((u, i): TalkSoldier => {
     const name = roster[i].name;
     const counts = Object.hasOwn(tally, u.id) ? tally[u.id] : { shots: 0, hits: 0, damageTaken: 0, hurt: [] };
