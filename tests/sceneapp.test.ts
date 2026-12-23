@@ -174,11 +174,11 @@ describe('scenes in the app', () => {
     expect(app.story!.seen.length).toBeGreaterThan(left);
   });
 
-  it('plays the victory scene before the end screen when the capital falls', () => {
+  it('plays the victory scene, then the escaped commander, before the end screen when the capital falls', () => {
     const { app, click, newStory, drain } = setup();
     newStory();
     drain();
-    app.story = { ...hold(app.story!, [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]), seen: ALL_BUT('victory', 'defeat') };
+    app.story = { ...hold(app.story!, [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]), seen: ALL_BUT('victory', 'krail-escape', 'defeat') };
     click(region(CAPITAL_REGION));
     click(mid(PLANET.act));
     click(mid(SQUAD.start));
@@ -188,7 +188,7 @@ describe('scenes in the app', () => {
     app.update(2200);
     click(RESULT_CONTINUE);
     expect(app.screen).toBe('scene');
-    expect(drain()).toEqual(['victory']); // no banter once the story is over
+    expect(drain()).toEqual(['victory', 'krail-escape']); // no banter once the story is over
     expect(app.screen).toBe('end');
     expect(app.story?.heard).toEqual([]);
   });

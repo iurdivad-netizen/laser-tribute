@@ -78,4 +78,15 @@ export const KRAIL_SCENES: Scene[] = [
       say(['Alvarez', 'Brandt'], 'Good. Saves us looking.'),
     ],
   },
+  {
+    // the officer who dies in the Citadel under this name was a double
+    id: 'krail-escape',
+    when: (w) => w.status === 'won' && w.seen.includes('victory'),
+    lines: [
+      say(['Chen', 'Dubois'], 'The body in the command room. Right coat, wrong face. That is not Krail.'),
+      krail('A good likeness, I thought. I was gone before your first shot.'),
+      krail('You have my Citadel now. Go up on the walls and see which way the guns point.'),
+      krail('They point inward. I was never keeping you out. Leave the lights on.'),
+    ],
+  },
 ];

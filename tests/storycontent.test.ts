@@ -134,9 +134,9 @@ describe('triggers', () => {
     expect(nextScene(see(w, 'landing'))?.id).not.toBe('deserter');
   });
 
-  it('an ended story shows only its ending scene', () => {
+  it('an ended story shows only its ending: the escaped commander has the last word on a victory', () => {
     const rich = { ...hold(fresh(), [...CAPITAL_GATES.slice(0, 2), 1, 2, 4, 6, 7]), fallen: [{ name: 'Chen', kills: 0, trained: 0 }] };
-    expect(pending({ ...rich, status: 'won' })).toEqual(['victory']);
+    expect(pending({ ...rich, status: 'won' })).toEqual(['victory', 'krail-escape']);
     expect(pending({ ...rich, status: 'lost' })).toEqual(['defeat']);
   });
 
