@@ -5,14 +5,13 @@ import { createMission } from '../src/core/missions';
 import { storyGearRules } from '../src/core/world/base';
 import { deployed } from '../src/core/world/barracks';
 import { attackable, missionFor, newWorld, resolve } from '../src/core/world/world';
-import { STORY_SAVE_VERSION, parseStory } from '../src/storysave';
+import { parseStory } from '../src/storysave';
 
 const load = (version: number, patch: object = {}) =>
   parseStory(JSON.stringify({ version, world: { ...newWorld(7, 'standard'), ...patch }, loadout: defaultLoadout() }));
 
 describe('version 5 story saves', () => {
   it('starts empty and round-trips', () => {
-    expect(STORY_SAVE_VERSION).toBe(5);
     expect(newWorld(1, 'calm')).toMatchObject({ heard: [], streak: 0 });
     expect(load(5, { heard: ['any-1', 'whiff-1'], streak: -2 })!.world)
       .toMatchObject({ heard: ['any-1', 'whiff-1'], streak: -2 });

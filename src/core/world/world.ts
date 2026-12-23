@@ -1,13 +1,18 @@
+import { isSquad } from '../factions';
 import type { ObjectiveKind } from '../types';
 import { CAMPAIGN, soldierName, type RosterSoldier } from '../campaign';
 import type { Loadout } from '../loadout';
 import { addStash } from '../loot';
 import { stashOf, type Stash, type StashKey } from '../stash';
 import { seededRandom } from '../rng';
-import type { GameState } from '../types';
+import type { GameState, PerkId } from '../types';
+import { rescued } from '../objectives';
+import { bonusFor, bonusMet, bonusPay, type Bonus } from './bonus';
+import { officerFor } from './commander';
+import { recruitName } from './names';
 import { CONFIG } from '../config';
 import { RANKS, rankFor } from '../ranks';
-import { BASE_RULES, levelsOf } from './base';
+import { BASE_RULES, bedCount, levelsOf } from './base';
 import { missionPay, settleGear, trimArmory } from './armory';
 import { autoSquad, deployed } from './barracks';
 import { DAYS, DIFFICULTIES, type DifficultyId } from './difficulty';
@@ -37,6 +42,8 @@ export interface PoolSoldier {
   daysLeft: number;
   /** Current HP, only while hurt. A wounded soldier from an older save has none and just counts days down. */
   hp?: number;
+  /** One for each promotion the player has answered, in rank order. */
+  perks?: PerkId[];
 }
 
 export const maxHpOf = (s: Pick<PoolSoldier, 'kills' | 'trained'>): number =>
@@ -98,6 +105,12 @@ export interface MissionSpec {
   /** Holding a region against a counterattack, not taking one. */
   defense?: boolean;
   objective?: ObjectiveKind;
+  /** The named officer who holds the place. */
+  officer?: { name: string; hp: number };
+  /** Who is held there, on a rescue. */
+  prisoner?: string;
+  /** An optional goal that pays extra. */
+  bonus?: Bonus;
 }
 
 /** A deterministic positive 31-bit seed from numbers (world seed, region, attempt). */
@@ -192,6 +205,7 @@ export function missionFor(w: World, id: number): MissionSpec {
   if (!canAttack(w, id)) throw new Error(`cannot attack region ${id}`);
   const r = REGIONS[id];
   const s = w.regions[id];
+  const officer = officerFor(w, id);
   return {
     region: id,
     type: r.type,
@@ -200,6 +214,9 @@ export function missionFor(w: World, id: number): MissionSpec {
     enemyLevel: r.type + 1,
     seed: missionSeed(w.seed, id, s.attempts),
     ...(r.objective && { objective: r.objective }),
+    ...(r.objective === 'rescue' && { prisoner: recruitName(w) }),
+    ...(officer && { officer }),
+    ...(id !== CAPITAL_REGION && { bonus: bonusFor(r) }),
   };
 }
 
@@ -366,6 +383,21 @@ export function visit(w: World, id: number): World {
   return advance(next, DAYS.visit);
 }
 
+/** What a veteran or a freed prisoner leaves instead when the barracks has no bed for them. */
+export const NO_BED_CREDITS = 40;
+/** The training a freed prisoner has: a Private. */
+const PRISONER_TRAINED = 2;
+
+/** A soldier with some training joins the barracks; without a free bed he leaves a gift of credits instead. */
+export function enlist(w: World, name: string, trained: number): World {
+  if (w.soldiers.length >= bedCount(w.research.done)) return { ...w, credits: Math.min(999999, w.credits + NO_BED_CREDITS) };
+  return {
+    ...w,
+    soldiers: [...w.soldiers, { name, kills: 0, trained, status: 'ready', daysLeft: 0 }],
+    namesUsed: w.namesUsed + 1,
+  };
+}
+
 /**
  * Folds a finished fight into the world. The deployed soldiers' kills go to the pool; a dead soldier is gone for good
  * (a free replacement no longer exists: hire or borrow). The kit and loan fees are paid, the squad's kills pay a bounty
@@ -377,7 +409,7 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   if (finished.status === 'playing') throw new Error('The mission is not finished');
   const won = finished.status === 'won';
   const { roster, mercs } = deployed(w);
-  const players = finished.units.filter((u) => u.side === 'player');
+  const players = finished.units.filter(isSquad);
   const next = clone(w);
   next.streak = won ? Math.max(w.streak, 0) + 1 : Math.min(w.streak, 0) - 1;
   let bounty = 0;
@@ -412,8 +444,9 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
   const gear = settleGear(w, used, finished);
   const defense = spec.defense === true;
   const pay = won && !defense ? missionPay(spec.type) : 0;
+  const bonus = spec.bonus && bonusMet(spec.bonus, finished) ? bonusPay(spec.type) : 0;
   const paid = Math.max(0, next.credits - kitCost - BASE_RULES.mercFee * mercs);
-  next.credits = Math.min(999999, paid + bounty + pay + gear.saleCredits);
+  next.credits = Math.min(999999, paid + bounty + pay + bonus + gear.saleCredits);
   next.stash = gear.stash;
   const region = next.regions[spec.region];
   region.attempts += 1;
@@ -428,8 +461,11 @@ export function resolve(w: World, spec: MissionSpec, finished: GameState, used: 
     region.garrison = 0;
     if (spec.region === CAPITAL_REGION) next.status = 'won';
   }
+  // the prisoner takes a bed only after the dead have left theirs
+  const freed = won && spec.objective === 'rescue' ? rescued(finished) : undefined;
+  const home = freed ? enlist(next, freed.name, PRISONER_TRAINED) : next;
   // a defence is fought where the squad stands: no march, and no days lost
-  const advanced = advance(next, defense ? 0 : DAYS.attack + (won ? 0 : DAYS.lossPenalty));
+  const advanced = advance(home, defense ? 0 : DAYS.attack + (won ? 0 : DAYS.lossPenalty));
   if (advanced.status === 'active' && regionsHeld(advanced) === 0) advanced.status = 'lost';
   // Wounds go on after the march, so the mission's own days heal only those who stayed home.
   for (const s of advanced.soldiers) {

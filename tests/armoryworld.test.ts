@@ -1,3 +1,4 @@
+import { bonusPay } from '../src/core/world/bonus';
 import { describe, expect, it } from 'vitest';
 import { generateMission } from '../src/core/gen';
 import { defaultLoadout, fitLoadout, loadoutCost, validateLoadout } from '../src/core/loadout';
@@ -33,7 +34,7 @@ describe('mission money and gear', () => {
   it('pays the mission on a win and nothing on a defeat', () => {
     const w = newWorld(1, 'calm');
     const won = fight(w, 'won');
-    expect(won.next.credits).toBe(w.credits - won.kit + missionPay(won.spec.type) + DAYS.attack * incomePerDay(won.next));
+    expect(won.next.credits).toBe(w.credits - won.kit + missionPay(won.spec.type) + bonusPay(won.spec.type) + DAYS.attack * incomePerDay(won.next));
     const lost = fight(w, 'lost');
     expect(lost.next.credits).toBe(w.credits - lost.kit + (DAYS.attack + DAYS.lossPenalty) * incomePerDay(w));
   });
@@ -77,7 +78,7 @@ describe('visits and scenes', () => {
 
   it('sells a scene reward that does not fit', () => {
     const w = { ...newWorld(1, 'calm'), stash: stashOf({ medkit: 40 }) };
-    const scene = SCENES.find((s) => s.choice?.[0].effect.stash === 'medkit')!;
+    const scene = SCENES.find((s) => s.id === 'offer' || s.id === 'refugees' ? s.choice?.[0].effect.stash === 'medkit' : false)!;
     const next = choose(w, scene, 0);
     expect(next.stash.medkit).toBe(40);
     expect(next.credits).toBe(w.credits - 30 + 5);

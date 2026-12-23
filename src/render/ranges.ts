@@ -71,7 +71,7 @@ export function blastVictims(s: GameState, thrower: Unit, at: Pos): { unit: Unit
 export function hitLabels(s: GameState, u: Unit, mode: 'snap' | 'aimed'): { unit: Unit; pct: number }[] {
   const reach = new Set(rangeTiles('shot', s, u).map((p) => `${p.x},${p.y}`));
   return s.units
-    .filter((e) => e.alive && e.side !== u.side && reach.has(`${e.pos.x},${e.pos.y}`) && visibleToSide(s, 'player', e.pos))
+    .filter((e) => e.alive && hostile(u, e) && reach.has(`${e.pos.x},${e.pos.y}`) && visibleToSide(s, 'player', e.pos))
     .map((e) => ({ unit: e, pct: Math.round(hitChance(s, u, e, mode) * 100) }));
 }
 

@@ -1,6 +1,7 @@
 import { hostile, isAlien } from './factions';
 import { ATTACHMENTS, CONFIG, CREATURES, CRIT, GADGETS, ROLES, WEAPONS } from './config';
 import { NEIGHBORS_4, distance, inBounds, tileAt } from './geometry';
+import { PERK_RULES, hasPerk } from './perks';
 import { nextCrit, nextRandom } from './rng';
 import type { GameEvent, GameState, Pos, ShotMode, Unit } from './types';
 import { canSee } from './vision';
@@ -37,7 +38,8 @@ export function hitChance(s: GameState, shooter: Unit, target: Unit, mode: ShotM
   const close = w.closePenalty && d <= w.closePenalty.within ? w.closePenalty.multiplier : 1;
   const cover = isCovered(s, shooter.pos, target.pos) ? CONFIG.coverMultiplier : 1;
   const cloak = target.role === 'riftstalker' && d > CREATURES.riftstalker.cloakRange ? CREATURES.riftstalker.cloak : 1;
-  return base * rangeFactor * close * cover * cloak;
+  const dodge = hasPerk(target, 'nimble') ? PERK_RULES.dodge : 1;
+  return base * rangeFactor * close * cover * cloak * dodge;
 }
 
 function missImpact(s: GameState, target: Pos): Pos {

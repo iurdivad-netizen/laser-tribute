@@ -32,10 +32,12 @@ export type AttachmentId = 'scope';
 export type ItemKind = WeaponId | 'grenade';
 export type ShotMode = 'snap' | 'aimed';
 /** What an enemy does on the battlefield beyond carrying a gun; absent means a plain rifleman. */
-export type EnemyRole = 'sniper' | 'rusher' | 'officer' | 'flanker' | 'generator' | CreatureRole | SpawnerRole;
+export type EnemyRole = 'sniper' | 'rusher' | 'officer' | 'flanker' | 'generator' | 'captive' | CreatureRole | SpawnerRole;
 /** A story mission's goal other than killing everyone. */
-export type ObjectiveKind = 'officer' | 'sabotage' | 'hold';
-export type Objective = { kind: 'officer' | 'sabotage'; target: string } | { kind: 'hold'; turns: number };
+export type ObjectiveKind = 'officer' | 'sabotage' | 'hold' | 'rescue';
+export type Objective = { kind: 'officer' | 'sabotage'; target: string } | { kind: 'hold'; turns: number } | { kind: 'rescue'; target: string; exit: Pos };
+/** What a promoted story soldier can pick up; the rules are in `PERKS`. */
+export type PerkId = 'quick' | 'keen' | 'medic' | 'nimble' | 'deadeye' | 'runner';
 /** The two elite hybrids, and what each one comes out of. */
 export type CreatureRole = 'riftstalker' | 'broodwarden';
 export type SpawnerRole = 'portal' | 'egg';
@@ -78,6 +80,8 @@ export interface Unit {
   patrolIndex: number;
   /** Enemies only, and only from mission 3 of the campaign; undefined for the tutorial and for plain riflemen. */
   role?: EnemyRole;
+  /** Story mode: the perks picked at promotions. */
+  perks?: PerkId[];
 }
 
 export interface Hazard {
@@ -125,6 +129,8 @@ export interface GameState {
   assault?: boolean;
   /** Story mode: the last two enemies show on the map, so no fight ends in a search. */
   mopUp?: boolean;
+  /** Story mode: a win within this many turns pays a bonus. */
+  bonusTurns?: number;
   /** Wins the mission without killing everyone. */
   objective?: Objective;
   /** The look of the map's tiles; set from the map type when the mission is created. */
@@ -189,6 +195,8 @@ export type GameEvent =
   | { type: 'scanned'; unitId: string; found: Pos[] }
   | { type: 'turnEnded'; side: Side }
   /** The mission's first portal or egg has appeared. */
+  /** A soldier reached the captive, who now follows the player's orders. */
+  | { type: 'freed'; unitId: string; at: Pos }
   | { type: 'arrived'; at: Pos }
   | { type: 'gameOver'; winner: Side };
 

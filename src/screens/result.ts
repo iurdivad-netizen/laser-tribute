@@ -1,3 +1,4 @@
+import { isSquad } from '../core/factions';
 import { NO_ART, type Art } from '../art/planetimages';
 import type { MissionResult } from '../core/result';
 import type { Unit } from '../core/types';
@@ -39,7 +40,7 @@ export interface DebriefSoldier {
 
 /** The mission's soldiers in squad order; `promoted` holds 'Name (Rank)' lines. */
 export function debriefSoldiers(units: Unit[], promoted: string[]): DebriefSoldier[] {
-  return units.filter((u) => u.side === 'player').slice(0, 4).map((u) => {
+  return units.filter(isSquad).slice(0, 4).map((u) => {
     const line = promoted.find((p) => p.startsWith(`${u.name} (`));
     return { name: u.name, alive: u.alive, hurt: u.alive && u.hp < u.maxHp, kills: u.kills, rank: line?.slice(u.name.length + 2, -1) };
   });
@@ -54,11 +55,12 @@ export const RESULT = {
 const GEAR_ROOM = RESULT.gear.w - 16;
 
 /** The story's extra result lines: the pay, what did not fit and was sold, and what a defeat cost. */
-export function gearLines(g: Settlement, pay: number): string[] {
+export function gearLines(g: Settlement, pay: number, bonus?: { met: boolean; pay: number }, freed = ''): string[] {
   const sold = describeStash(g.sold);
   const lost = describeStash(g.lost);
   const lines = [
-    pay > 0 ? `Mission pay ${pay}` : '',
+    pay > 0 ? `Mission pay ${pay}${bonus ? (bonus.met ? ` + bonus ${bonus.pay}` : ', bonus missed') : ''}` : '',
+    freed,
     sold ? `Sold: ${sold} (+${g.saleCredits})` : '',
     lost ? `Lost: ${lost}` : '',
   ].filter(Boolean).flatMap((line) => wrapText(line, GEAR_ROOM));

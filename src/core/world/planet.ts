@@ -3,7 +3,7 @@ import { RECIPES } from '../gen';
 /** What holding a region is worth: credits, cheaper market prices, faster healing or cheaper research. */
 export type Reward = 'income' | 'market' | 'clinic' | 'works';
 /** What takes a region, where killing everyone is not the only way. */
-export type RegionGoal = 'officer' | 'sabotage';
+export type RegionGoal = 'officer' | 'sabotage' | 'rescue';
 
 /** What a region is at the start of a story. `start` is the player's landing zone; it is also a map that can be retaken. */
 export type RegionKind = 'start' | 'enemy' | 'neutral' | 'wild';
@@ -92,6 +92,7 @@ const REWARDS: Partial<Record<number, Reward>> = {
 const GOALS: Partial<Record<number, RegionGoal>> = {
   4: 'officer', 8: 'officer', 14: 'officer', 22: 'officer', 23: 'officer', 24: 'officer',
   6: 'sabotage', 12: 'sabotage', 16: 'sabotage', 19: 'sabotage',
+  7: 'rescue', 13: 'rescue', 18: 'rescue',
 };
 
 /** The capital also needs this many regions held, the landing zone included: two gates alone are three fights away. */

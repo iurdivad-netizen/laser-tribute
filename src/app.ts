@@ -1,4 +1,6 @@
-import { setObjective } from './core/objectives';
+import { isCaptive, isInert } from './core/factions';
+import { prepareStoryMission, rescued } from './core/objectives';
+import { bonusMet, bonusPay, bonusText } from './core/world/bonus';
 import { MoodTracker, type Mood } from './audio/music';
 import { moodFor } from './audio/moodfor';
 import { Sound, type SoundPlayer } from './audio/sound';
@@ -23,6 +25,7 @@ import type { DifficultyId } from './core/world/difficulty';
 import { REGIONS } from './core/world/planet';
 import {
   canAttack, canVisit, attackersOf, defenseFor, leaveToGarrison, missionFor, missionSeed, newWorld, regionsHeld, resolve, visit, visitFind, wait, type MissionSpec, type World,
+  NO_BED_CREDITS,
 } from './core/world/world';
 import { ARMORY_KEYS, BUILD_KEYS, buy, missionPay, sell, settleGear, startBuild, storyRulesOf, study } from './core/world/armory';
 import { BASE_RULES, levelsOf } from './core/world/base';
@@ -66,7 +69,8 @@ import {
   PANEL_COUNT, areaOfMap, areaOfRegion, comicHit, drawComic, type ComicArtId, type ComicView,
 } from './screens/comic';
 import { forward, pick, shownLine, skip, startPlay, type ScenePlay } from './sceneplay';
-import { choose, nextScene, see, speakerFor, type SceneLine } from './core/world/story';
+import { PERK_ID, perkScene, takePerk } from './core/world/promotion';
+import { choose, effectText, nextScene, see, speakerFor, type SceneLine } from './core/world/story';
 import { BANTER_ID, markHeard, pickBanter, talkOf } from './core/world/banter';
 import { debriefSoldiers, drawResult, gearLines, resultHit } from './screens/result';
 import { LEGACY_SIZE, clearArea, computeLayout, type Layout } from './ui/layout';
@@ -170,6 +174,7 @@ export class App {
   private scenePlay: ScenePlay | null = null;
   private sceneThen: Screen = 'planet';
   private scenesThisStop = 0;
+  private perksThisStop = 0;
   /** The soldiers' talk about the mission just ended, waiting for the result card to close. */
   private pendingBanter: { ids: string[]; lines: SceneLine[] } | null = null;
   private fallenNow: string[] = [];
@@ -482,11 +487,11 @@ export class App {
     const state = this.createMission(
       def, spec.seed, deployed(w).roster, this.loadout, STORY_KIT_BUDGET, w.stash, storyRulesOf(w), spec.enemyLevel,
     );
-    if (spec.defense) state.assault = true;
-    state.mopUp = true;
-    if (spec.objective) setObjective(state, spec.objective);
+    prepareStoryMission(state, spec);
     this.usedLoadout = this.loadout;
     this.controller = new Controller(state, createUiState('p1'), this.newEffects(), this.sound);
+    if (spec.bonus) this.controller.say(bonusText(spec.bonus), 5000);
+    this.planetNotice = '';
     this.camera = createCamera(this.layout, state.width, state.height);
     this.followSelected();
     this.playedName = REGIONS[spec.region].name.toUpperCase();
@@ -526,7 +531,10 @@ export class App {
       : null;
     this.promoted = promotions(rosterBefore, next.soldiers.map((s) => ({ name: s.name, kills: s.kills + s.trained })));
     this.loot = describeStash(gear.loot);
-    this.gear = gearLines(gear, c.state.status === 'won' && !spec.defense ? missionPay(spec.type) : 0);
+    const bonus = spec.bonus && c.state.status === 'won' ? { met: bonusMet(spec.bonus, c.state), pay: bonusPay(spec.type) } : undefined;
+    const freed = spec.objective === 'rescue' && c.state.status === 'won' ? rescued(c.state) : undefined;
+    const freedText = !freed ? '' : next.soldiers.some((s) => s.name === freed.name) ? `${freed.name} joins the barracks` : `${freed.name}: no free bed (+${NO_BED_CREDITS})`;
+    this.gear = gearLines(gear, c.state.status === 'won' && !spec.defense ? missionPay(spec.type) : 0, bonus, freedText);
     this.fallenNow = next.fallen.slice(fallenBefore).map((f) => f.name);
     this.screen = 'result';
     this.wake();
@@ -705,20 +713,23 @@ export class App {
   private showScenes(then: Screen): void {
     this.sceneThen = then;
     this.scenesThisStop = 0;
+    this.perksThisStop = 0;
     this.nextSceneOrLeave();
   }
 
   private nextSceneOrLeave(): void {
     const w = this.story;
-    const next = this.sceneOn && w && this.scenesThisStop < 3 ? nextScene(w) : null;
+    const perk = this.sceneOn && w && this.perksThisStop < 4 ? perkScene(w) : null;
+    if (perk) this.perksThisStop += 1;
+    const next = perk ?? (this.sceneOn && w && this.scenesThisStop < 3 ? nextScene(w) : null);
     if (!next) {
       // a fast click that ended the last scene must not fall through to the screen behind it
-      if (this.scenesThisStop > 0) this.lock();
+      if (this.scenesThisStop + this.perksThisStop > 0) this.lock();
       this.scenePlay = null;
       this.screen = this.sceneThen;
       return;
     }
-    this.scenesThisStop += 1;
+    if (!perk) this.scenesThisStop += 1;
     this.scenePlay = startPlay(next);
     if (next.id === 'victory' || next.id === 'defeat') this.sound.stinger?.(next.id);
     this.screen = 'scene';
@@ -732,7 +743,7 @@ export class App {
     const w = this.story;
     if (p?.scene.id === BANTER_ID) {
       this.lock(); // no scene may follow, and the last click must not reach the planet
-    } else if (p && w && !w.seen.includes(p.scene.id)) {
+    } else if (p && w && p.scene.id !== PERK_ID && !w.seen.includes(p.scene.id)) {
       this.story = see(w, p.scene.id);
       this.saveStory();
     }
@@ -769,7 +780,11 @@ export class App {
     const p = this.scenePlay;
     const w = this.story;
     if (!p || !w || p.phase !== 'choice') return;
-    this.story = choose(w, p.scene, index);
+    if (p.scene.id === PERK_ID) this.story = takePerk(w, index);
+    else {
+      this.story = choose(w, p.scene, index);
+      this.planetNotice = [this.planetNotice, effectText(w, this.story, p.scene.choice![index].effect)].filter(Boolean).join(' ');
+    }
     this.saveStory();
     // days passing can end the story: then only the ending scene is left to show
     if (this.story.status !== 'active') this.sceneThen = 'end';
@@ -791,7 +806,7 @@ export class App {
     if (line) return { speaker: line.as ?? speakerFor(w, line), text: line.text, choices: null, skippable: true, painting, panels };
     const last = p.scene.lines[p.scene.lines.length - 1];
     const choice = p.scene.choice;
-    return { speaker: speakerFor(w, last), text: '', choices: choice ? [choice[0].label, choice[1].label] : null, skippable: false, painting };
+    return { speaker: last.as ?? speakerFor(w, last), text: '', choices: choice ? [choice[0].label, choice[1].label] : null, skippable: false, painting };
   }
 
   /** An item card's painting (a building's for a research upgrade), or null for a picture not loaded yet. */
@@ -900,6 +915,7 @@ export class App {
     this.saveStory();
     this.sceneThen = 'planet';
     this.scenesThisStop = 0;
+    this.perksThisStop = 0;
     this.scenePlay = startPlay({ id: BANTER_ID, when: () => true, lines });
     this.screen = 'scene';
   }
@@ -1200,7 +1216,7 @@ export class App {
         const L = this.layout;
         if (c.ui.card) {
           // the squad strip stays live under the card (it switches soldier); any other click closes it
-          const pick = squadAt(L, p.x, p.y);
+          const pick = squadAt(L, p.x, p.y, c.state.units.filter((u) => u.side === 'player').length);
           if (pick !== null) this.selectSquad(pick);
           else c.ui.card = false;
           return;
@@ -1218,7 +1234,7 @@ export class App {
           this.notice(this.sound.toggleMute());
           return;
         }
-        const squad = squadAt(L, p.x, p.y);
+        const squad = squadAt(L, p.x, p.y, c.state.units.filter((u) => u.side === 'player').length);
         if (squad !== null) {
           this.selectSquad(squad);
           return;
@@ -1267,7 +1283,7 @@ export class App {
     const tile = screenToTile(this.camera, this.layout, c.state.width, c.state.height, p.x, p.y);
     const standing = tile ? unitAt(c.state, tile) : undefined;
     if (standing && (standing.side === 'player' || visibleToSide(c.state, 'player', standing.pos))) return null;
-    const accept = (u: Unit): boolean => (mode === 'snap' || mode === 'aimed' || mode === 'stab' ? u.side === 'enemy' : u.side === 'player');
+    const accept = (u: Unit): boolean => (mode === 'snap' || mode === 'aimed' || mode === 'stab' ? u.side === 'enemy' && !isCaptive(u) : u.side === 'player');
     return unitAtScreen(c.state, this.camera, this.layout, p.x, p.y, accept);
   }
 
@@ -1465,7 +1481,7 @@ export class App {
     let seen = false;
     if (this.screen === 'mission' && c && c.state.status === 'playing') {
       const grid = visibleGrid(c.state, 'player');
-      seen = c.state.units.some((u) => u.alive && u.side === 'enemy' && grid[u.pos.y]?.[u.pos.x]);
+      seen = c.state.units.some((u) => u.alive && u.side === 'enemy' && !isInert(u) && grid[u.pos.y]?.[u.pos.x]);
     }
     const tracked = this.mood.update(seen, now);
     const story = { active: this.story !== null, fight: this.story !== null && this.pendingSpec !== null };

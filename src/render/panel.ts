@@ -1,6 +1,7 @@
 import { objectiveText } from '../core/objectives';
 import { hostile } from '../core/factions';
 import { CONFIG, GADGETS, THROWABLES, WEAPONS } from '../core/config';
+import { reloadCost } from '../core/actions/reload';
 import { rankShort } from '../core/ranks';
 import { shotLine, shotPreview, weaponLine } from '../core/stats';
 import type { GameState, ThrowableId, Unit } from '../core/types';
@@ -32,7 +33,7 @@ export function actionCost(u: Unit, id: ButtonId): number | null {
     case 'aimed': return WEAPONS[u.weapon].aimedAp;
     case 'throw': return THROWABLES[u.throwable].apCost;
     case 'stab': return CONFIG.knife.apCost;
-    case 'reload': return CONFIG.reloadAp;
+    case 'reload': return reloadCost(u);
     case 'door': return CONFIG.doorCost;
     case 'pickup': return CONFIG.pickupCost;
     case 'turn': return CONFIG.turnCostPer45;
@@ -74,9 +75,17 @@ export function panelButtonAt(layout: Layout, px: number, py: number): ButtonId 
   return layout.actions.find((a) => inRect(a.rect, px, py))?.id ?? null;
 }
 
-/** Which of the four squad buttons is at the position (0 to 3), or null. */
-export function squadAt(layout: Layout, px: number, py: number): number | null {
-  const i = layout.squad.findIndex((r) => inRect(r, px, py));
+/** The squad strip's buttons for `count` soldiers: a fifth, freed on a rescue, shares the last place. */
+export function squadSlots(layout: Layout, count: number): Rect[] {
+  if (count <= layout.squad.length) return layout.squad;
+  const last = layout.squad[layout.squad.length - 1];
+  const w = Math.floor(last.w / 2);
+  return [...layout.squad.slice(0, -1), { ...last, w }, { ...last, x: last.x + w, w: last.w - w }];
+}
+
+/** Which squad button is at the position (from 0), or null. */
+export function squadAt(layout: Layout, px: number, py: number, count = 4): number | null {
+  const i = squadSlots(layout, count).findIndex((r) => inRect(r, px, py));
   return i < 0 ? null : i;
 }
 
@@ -154,7 +163,7 @@ export function drawPanel(
     line = cost === null ? name : `${name}: ${cost} AP`;
   }
   if (!line) {
-    line = `TURN ${state.turnNumber}  ${state.turn === 'player' ? 'YOUR MOVE' : 'ENEMY MOVE'}  ${objectiveText(state)}`.trimEnd();
+    line = `TURN ${state.turnNumber}${state.bonusTurns ? `/${state.bonusTurns}` : ''}  ${state.turn === 'player' ? 'YOUR MOVE' : 'ENEMY MOVE'}  ${objectiveText(state)}`.trimEnd();
     colour = UI.dim;
   }
   text(clipText(line, (layout.status.w - 4) / scale), layout.status.x + 2, midY(layout.status), colour);
@@ -178,7 +187,7 @@ export function drawPanel(
 
   // the squad strip: one button per soldier with a mini health bar
   const squad = state.units.filter((x) => x.side === 'player');
-  layout.squad.forEach((r, i) => {
+  squadSlots(layout, squad.length).forEach((r, i) => {
     const s = squad[i];
     const selected = !!s && s.id === ui.selectedId && s.alive;
     drawFrame(ctx, r.x, r.y, r.w, r.h, selected ? 'pressed' : s && s.alive ? 'raised' : 'disabled');

@@ -1,3 +1,4 @@
+import { isSquad } from '../factions';
 import { ATTACHMENTS, GADGETS, THROWABLES, WEAPONS, WEAPON_IDS } from '../config';
 import type { GearRules } from '../gear';
 import {
@@ -153,7 +154,7 @@ function deployedGear(used: Loadout): Stash {
 /** What the squad brings home from a won mission, a fallen soldier's gear included. */
 function returnedGear(used: Loadout, finished: GameState): Stash {
   const out = emptyStash();
-  const squad = finished.units.filter((u) => u.side === 'player').slice(0, used.length);
+  const squad = finished.units.filter(isSquad).slice(0, used.length);
   // A swapped-out deployed weapon comes back, and one passed between soldiers counts once.
   // shortcut: undercounts by one if a soldier drops a weapon of kind k while another picks a second k off the ground.
   for (const id of STORED_WEAPONS) {

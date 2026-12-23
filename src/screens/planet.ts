@@ -1,6 +1,8 @@
 import { HOLD_TURNS } from '../core/objectives';
 import { NO_ART, type PlanetArt } from '../art/planetimages';
 import { CAPITAL_REGION, REGIONS, START_REGION, type RegionGoal, type Reward } from '../core/world/planet';
+import { bonusFor, bonusText } from '../core/world/bonus';
+import { COMMANDER, officerFor } from '../core/world/commander';
 import { RECIPES } from '../core/gen';
 import { DAYS, DIFFICULTIES } from '../core/world/difficulty';
 import {
@@ -97,7 +99,7 @@ const REWARD_TEXT: Record<Reward, string> = {
   income: 'INCOME +3 CR A DAY', market: 'MARKET 3% CHEAPER', clinic: 'CLINIC +2 HP A DAY', works: 'LAB WORK 10% OFF',
 };
 
-const GOAL_TEXT: Record<RegionGoal, string> = { officer: 'GOAL: KILL OFFICER', sabotage: 'GOAL: SABOTAGE' };
+const GOAL_TEXT: Record<RegionGoal, string> = { officer: 'GOAL: KILL OFFICER', sabotage: 'GOAL: SABOTAGE', rescue: 'GOAL: RESCUE' };
 
 /** A few stable specks so the plain map backdrop does not look empty; placeholder art until project 3. */
 function drawBackdrop(ctx: CanvasRenderingContext2D): void {
@@ -224,12 +226,16 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
       drawText(ctx, clipText(`MAP: ${RECIPES[r.type].name.toUpperCase()}`, maxPx), col, P.y + 78, UI.dim, 'left');
     }
     if (r.reward) drawText(ctx, clipText(REWARD_TEXT[r.reward], maxPx), col, P.y + 89, UI.green, 'left');
-    if (r.objective && s.holder === 'enemy') drawText(ctx, GOAL_TEXT[r.objective], col, P.y + 100, UI.accent, 'left');
+    const officer = officerFor(w, sel);
+    if (r.objective && s.holder === 'enemy') drawText(ctx, officer ? `GOAL: KILL ${officer.name.toUpperCase()}` : GOAL_TEXT[r.objective], col, P.y + 100, UI.accent, 'left');
     if (sel === CAPITAL_REGION && s.holder === 'enemy' && !capitalOpen(w)) {
       drawText(ctx, '2 GATES, 8 HELD', col, P.y + 100, UI.hint, 'left');
     }
     const label = actLabel(v);
-    if (label === 'ATTACK' && !v.notice) drawText(ctx, `${DAYS.attack} DAYS`, col, P.y + 222, UI.dim, 'left');
+    if (label === 'ATTACK' && !v.notice) {
+      drawText(ctx, sel === CAPITAL_REGION ? `HELD BY ${COMMANDER.toUpperCase()}` : bonusText(bonusFor(r)), col, P.y + 210, UI.accent, 'left');
+      drawText(ctx, `${DAYS.attack} DAYS`, col, P.y + 222, UI.dim, 'left');
+    }
     if (label === 'VISIT') drawText(ctx, `${DAYS.visit} DAYS`, col, P.y + 100, UI.dim, 'left');
     const picture = regionViews(w, sel).map((id) => art.image(id)).find((img) => img) ?? null;
     // a notice longer than three rows reaches up into the picture's place, so it wins

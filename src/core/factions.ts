@@ -5,8 +5,18 @@ import { canSee } from './vision';
 export const isAlien = (u: Unit): boolean =>
   u.role === 'riftstalker' || u.role === 'broodwarden' || u.role === 'portal' || u.role === 'egg';
 
-/** The squad, the enemy soldiers and the hybrids all fight each other. */
-export const hostile = (a: Unit, b: Unit): boolean => a.side !== b.side || isAlien(a) !== isAlien(b);
+/** The prisoner of a rescue, until a soldier reaches him: then he changes side. */
+export const isCaptive = (u: Unit): boolean => u.role === 'captive' && u.side === 'enemy';
+
+/** One of the soldiers the player brought, which a freed prisoner is not. */
+export const isSquad = (u: Unit): boolean => u.side === 'player' && u.role !== 'captive';
+
+/** On the enemy's side of the map but no fighter: it neither acts nor has to be killed. */
+export const isInert = (u: Unit): boolean => u.role === 'generator' || isCaptive(u);
+
+/** The squad, the enemy soldiers and the hybrids all fight each other; nobody fights a captive. */
+export const hostile = (a: Unit, b: Unit): boolean =>
+  !isCaptive(a) && !isCaptive(b) && (a.side !== b.side || isAlien(a) !== isAlien(b));
 
 /** Can `unit`'s own faction see `pos`? */
 export const seenByFaction = (s: GameState, unit: Unit, pos: Pos): boolean =>

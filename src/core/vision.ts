@@ -1,4 +1,5 @@
-import { isAlien } from './factions';
+import { isAlien, isInert } from './factions';
+import { PERK_RULES, hasPerk } from './perks';
 import { CONFIG, WEAPONS } from './config';
 import {
   FACING_VECTORS, chebyshev, distance, inBounds, isBlocking, posEq, tileAt,
@@ -62,11 +63,11 @@ export function hasLineOfSight(s: GameState, from: Pos, to: Pos, ignoreSmoke = f
 
 /** How far a unit sees: its weapon's own sight (the sniper rifle's is longer), else the standard range. */
 export function sightOf(u: Unit): number {
-  return WEAPONS[u.weapon].sight ?? CONFIG.sightRange;
+  return (WEAPONS[u.weapon].sight ?? CONFIG.sightRange) + (hasPerk(u, 'keen') ? PERK_RULES.sight : 0);
 }
 
 export function canSee(s: GameState, unit: Unit, pos: Pos): boolean {
-  if (!unit.alive || unit.role === 'generator') return false; // a machine sees nothing
+  if (!unit.alive || isInert(unit)) return false; // a machine sees nothing, a captive tells nobody
   if (chebyshev(unit.pos, pos) <= 1) return true;
   if (distance(unit.pos, pos) > sightOf(unit)) return false;
   if (smokeAt(s, unit.pos) || smokeAt(s, pos)) return false; // inside smoke you see (and are seen) only from next to it

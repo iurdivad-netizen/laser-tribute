@@ -1,3 +1,4 @@
+import { bonusPay } from '../src/core/world/bonus';
 import { missionPay } from '../src/core/world/armory';
 import { describe, expect, it } from 'vitest';
 import { generateMission } from '../src/core/gen';
@@ -135,7 +136,7 @@ describe('resolve', () => {
     const spec = missionFor(w, target(w));
     const next = resolve(w, spec, finished(w, spec, 'won', [], [2, 1]), defaultLoadout(), kitCost(w));
     // two regions are held while the 3 days pass: income 2 * 4 per day, plus 3 from the region's reward
-    expect(next.credits).toBe(150 - kitCost(w) + 5 * 3 + missionPay(spec.type) + (2 * 4 + 3) * DAYS.attack);
+    expect(next.credits).toBe(150 - kitCost(w) + 5 * 3 + missionPay(spec.type) + bonusPay(spec.type) + (2 * 4 + 3) * DAYS.attack);
     expect(next.soldiers.map((s) => s.kills)).toEqual([2, 1, 0, 0]);
     expect(next.regions[spec.region].holder).toBe('player');
     expect(next.day).toBe(DAYS.attack);

@@ -1,4 +1,5 @@
 import { bandage, BANDAGES, bandageSmall, mixFace, shrinkFace, type Pixels } from '../art/facemix';
+import { COMMANDER } from '../core/world/commander';
 import { hireFace, originalPick } from '../art/facepick';
 import { HIRES, PORTRAITS } from '../art/portraits';
 
@@ -25,6 +26,7 @@ const made = new WeakMap<Make, Map<string, CanvasImageSource | null>>();
 
 /** A soldier's face, chosen by the name and kept (so it is made once). A hurt one wears bandages. Without a DOM (node tests) there is none: `null`. */
 export function faceImage(name: string, small: boolean, make: Make = canvasMake, hurt = false): CanvasImageSource | null {
+  if (name === COMMANDER) return null; // nobody has seen that face: the scene shows the initial
   if (make === canvasMake && typeof document === 'undefined') return null; // no canvas: no face, even one made earlier
   let cache = made.get(make);
   if (!cache) made.set(make, (cache = new Map()));

@@ -1,3 +1,4 @@
+import { isInert, isSquad } from './factions';
 import type { GameState } from './types';
 
 export interface MissionResult {
@@ -10,8 +11,8 @@ export interface MissionResult {
 }
 
 export function summarize(state: GameState): MissionResult {
-  const players = state.units.filter((u) => u.side === 'player');
-  const enemies = state.units.filter((u) => u.side === 'enemy' && u.role !== 'generator');
+  const players = state.units.filter(isSquad);
+  const enemies = state.units.filter((u) => u.side === 'enemy' && !isInert(u));
   return {
     won: state.status === 'won',
     survivors: players.filter((u) => u.alive).length,

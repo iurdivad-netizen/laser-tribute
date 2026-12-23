@@ -7,6 +7,7 @@ import { themeOfMap } from './themes';
 import { LOADOUT, applyLoadout, type Loadout } from './loadout';
 import type { Stash } from './stash';
 import { parseMap } from './mission';
+import { applyPerks } from './perks';
 import { applyRank } from './ranks';
 import type { GameState, Pos } from './types';
 import { updateExplored } from './vision';
@@ -166,6 +167,7 @@ export function createMission(
         if (roster[i]) {
           u.name = roster[i].name;
           applyRank(u, roster[i].kills + (roster[i].trained ?? 0));
+          if (roster[i].perks) applyPerks(u, roster[i].perks!);
         }
       });
   }
