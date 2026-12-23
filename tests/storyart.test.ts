@@ -22,7 +22,7 @@ describe('the story paintings', () => {
   it('gives every scene one: memorials, the two endings, and the camp for the rest', () => {
     for (const s of SCENES) {
       const want = s.id.startsWith('memorial-') ? 'story_memorial'
-        : s.id === 'victory' ? 'story_victory' : s.id === 'defeat' ? 'story_defeat' : 'story_camp';
+        : s.id === 'victory' || s.id === 'krail-escape' ? 'story_victory' : s.id === 'defeat' ? 'story_defeat' : 'story_camp';
       expect(scenePainting(s.id), s.id).toBe(want);
     }
     expect(SCENES.filter((s) => scenePainting(s.id) === 'story_memorial')).toHaveLength(4);

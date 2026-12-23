@@ -19,14 +19,14 @@ const stub = (status: 'won' | 'lost'): PlayMission => (spec, world, loadout) => 
 };
 
 describe('the story bot and scenes', () => {
-  it('plays every scene once, in a sensible order, and ends with the victory', () => {
+  it('plays every scene once, in a sensible order, and ends with the victory and the commander\'s last message', () => {
     for (let seed = 1; seed <= 3; seed++) {
       const run = runStory(seed, 'calm', stub('won'));
       expect(run.status, `seed ${seed}`).toBe('won');
       expect(new Set(run.scenes).size).toBe(run.scenes.length);
       expect(run.scenes[0]).toBe('landing');
       for (const id of ['first-blood', 'citadel-open']) expect(run.scenes, `seed ${seed}`).toContain(id);
-      expect(run.scenes[run.scenes.length - 1]).toBe('victory');
+      expect(run.scenes.slice(-2)).toEqual(['victory', 'krail-escape']);
       expect(run.scenes.every((id) => SCENES.some((s) => s.id === id))).toBe(true);
       expect(run.final.seen).toEqual(run.scenes);
     }

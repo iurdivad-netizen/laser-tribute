@@ -31,7 +31,7 @@ const EDGES: Record<TitleArtId, { sky: string; ground: string }> = {
 /** The painting a story scene plays over. */
 export function scenePainting(sceneId: string): TitleArtId {
   if (sceneId.startsWith('memorial-')) return 'story_memorial';
-  if (sceneId === 'victory') return 'story_victory';
+  if (sceneId === 'victory' || sceneId === 'krail-escape') return 'story_victory';
   if (sceneId === 'defeat') return 'story_defeat';
   return 'story_camp';
 }
