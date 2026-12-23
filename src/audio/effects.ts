@@ -1,7 +1,7 @@
 export const SOUND_NAMES = [
   'pistol', 'rifle', 'hit', 'ricochet', 'stab', 'explosion', 'deathSoldier', 'deathEnemy',
   'reload', 'empty', 'door', 'step', 'pickup', 'alert', 'click', 'error', 'win', 'lose', 'heal', 'scan', 'crit',
-  'smg', 'shotgun', 'sniper', 'lance', 'spitter', 'throw', 'smokepop', 'flashbang', 'incendiary', 'burn', 'fire', 'helicopter', 'arrival',
+  'smg', 'shotgun', 'sniper', 'lance', 'spitter', 'throw', 'smokepop', 'flashbang', 'incendiary', 'burn', 'fire', 'helicopter', 'arrival', 'static',
 ] as const;
 
 export type SoundName = (typeof SOUND_NAMES)[number];
@@ -41,6 +41,11 @@ export const EFFECTS: Record<SoundName, Segment[]> = {
   arrival: [
     noise(0, 0.5, 0.9), tone('sawtooth', 90, 28, 0, 0.7, 0.6),
     ...[190, 180, 168, 154].flatMap((f, i) => ha(f, 0.55 + i * 0.18, 0.11)), ...ha(138, 1.27, 0.2),
+  ],
+  // a radio finding its station: a steady hiss (overlapping bursts, since each one fades fast) with a garbled voice in it
+  static: [
+    ...repeat(14, 0.05, (i, at) => [noise(at, 0.8, i % 4 === 3 ? 0.064 : 0.16)]),
+    { ...tone('sawtooth', 210, 150, 0.15, 0.25, 1.2), band: 900 }, { ...tone('sawtooth', 170, 190, 0.45, 0.3, 1.2), band: 1300 },
   ],
   pistol: [noise(0, 0.08, 0.5), tone('square', 900, 200, 0, 0.09, 0.3)],
   rifle: [noise(0, 0.14, 0.7), tone('sawtooth', 600, 90, 0, 0.16, 0.35)],
@@ -110,7 +115,7 @@ export const BUS_OF: Record<SoundName, Bus> = {
   deathEnemy: 'sfx', reload: 'sfx', empty: 'sfx', door: 'sfx', step: 'sfx', crit: 'sfx',
   smg: 'sfx', shotgun: 'sfx', sniper: 'sfx', lance: 'sfx', spitter: 'sfx', throw: 'sfx', smokepop: 'sfx', flashbang: 'sfx', incendiary: 'sfx', burn: 'sfx',
   fire: 'sfx', helicopter: 'sfx',
-  pickup: 'ui', alert: 'ui', click: 'ui', error: 'ui', heal: 'ui', scan: 'ui', win: 'ui', lose: 'ui',
+  pickup: 'ui', alert: 'ui', click: 'ui', error: 'ui', heal: 'ui', scan: 'ui', static: 'ui', win: 'ui', lose: 'ui',
 };
 export const BUS_GAIN: Record<Bus, number> = { sfx: 1, ui: 0.8 };
 

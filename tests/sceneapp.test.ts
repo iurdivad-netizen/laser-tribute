@@ -201,6 +201,31 @@ describe('scenes in the app', () => {
   });
 });
 
+describe('the commander on the radio', () => {
+  it('opens with static, once for lines in a row and again after an answer', () => {
+    const played: string[] = [];
+    const sound = { play: (n: string) => void played.push(n), unlock: () => undefined, toggleMute: () => '', changeVolume: () => '', muted: false, volume: 1 };
+    const h = setup(memory(), { sound });
+    h.newStory();
+    h.drain();
+    const statics = () => played.filter((n) => n === 'static').length;
+    h.app.story = { ...h.app.story!, status: 'won', seen: ALL_BUT('krail-escape') };
+    (h.app as unknown as { showScenes(then: string): void }).showScenes('end');
+    expect(statics()).toBe(0); // the squad speaks first
+    h.click(NEXT);
+    expect(statics()).toBe(1);
+    h.click(NEXT);
+    h.click(NEXT);
+    expect(statics()).toBe(1);
+    h.app.story = { ...hold(h.app.story!, [1, 2, 4]), status: 'active', seen: ALL_BUT('krail-hello') };
+    (h.app as unknown as { showScenes(then: string): void }).showScenes('planet');
+    expect(statics()).toBe(2);
+    h.click(NEXT);
+    h.click(NEXT);
+    expect(statics()).toBe(3);
+  });
+});
+
 describe('scene input safety', () => {
   const offerStop = () => {
     const h = setup();

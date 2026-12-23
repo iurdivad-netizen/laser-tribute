@@ -2,6 +2,7 @@ import type { CreatureRole, EnemyRole, Facing, Side, SpawnerRole, StockWeaponId,
 import { creatureFigure } from './creatures';
 import { ORIGINALS } from '../core/world/story';
 import { FIGURE_DATA, FIGURE_HEIGHT, FIGURE_WIDTH } from './figures.generated';
+import { recolour, type Ramp } from './recolour';
 
 export const FIGURE_W = FIGURE_WIDTH;
 export const FIGURE_H = FIGURE_HEIGHT;
@@ -12,7 +13,7 @@ export const overhang = (f: { width: number }): number => (f.width - FIGURE_W) >
 
 export type FigureView = 'n' | 'ne' | 'e' | 'se' | 's';
 export type OriginalFigure = Lowercase<(typeof ORIGINALS)[number]>;
-export type FigureSide = 'squad' | 'enemy' | Exclude<EnemyRole, CreatureRole | SpawnerRole | 'generator' | 'captive'> | OriginalFigure;
+export type FigureSide = 'squad' | 'enemy' | Exclude<EnemyRole, CreatureRole | SpawnerRole | 'generator'> | OriginalFigure;
 
 export const METAL = '#d0d0d0';
 export const TIP = '#ffffff';
@@ -105,6 +106,25 @@ export const WEAPON_STAMPS: Record<StockWeaponId, Record<FigureView, WeaponStamp
   },
 };
 
+/** A prisoner is a recruit out of uniform: the helmet's blue becomes hair, the blue below the chin a prison suit. */
+const CHIN_ROW = 15;
+const HAIR: Ramp = { shadow: '#2a1a12', mid: '#6b4428', light: '#9a6a42' };
+const PRISON_SUIT: Ramp = { shadow: '#7a3208', mid: '#e0701a', light: '#ffab52' };
+const UNIFORM = { lo: 0, hi: 0.3 };
+const isUniform = (hex: string): boolean => parseInt(hex.slice(5, 7), 16) - parseInt(hex.slice(1, 3), 16) > 40;
+
+const figureData = (side: FigureSide): (typeof FIGURE_DATA)['squad'] => FIGURE_DATA[side === 'captive' ? 'squad' : side];
+
+/** The pixels of `rows`, the first of them on figure row `top`, in the side's own colours. */
+function paint(side: FigureSide, rows: string[], top: number): (string | null)[] {
+  const { palette } = figureData(side);
+  const pixels = rows.flatMap((row) => [...row].map((ch) => (ch === '.' ? null : palette[DIGITS.indexOf(ch)])));
+  if (side !== 'captive') return pixels;
+  const dressed = (ramp: Ramp) => recolour({ name: '', width: FIGURE_W, height: rows.length, pixels }, ramp, '', UNIFORM).pixels;
+  const [hair, suit] = [dressed(HAIR), dressed(PRISON_SUIT)];
+  return pixels.map((p, i) => (p && isUniform(p) ? (top + Math.floor(i / FIGURE_W) < CHIN_ROW ? hair : suit)[i] : p));
+}
+
 const bodies = new Map<string, Figure>();
 const armed = new Map<string, Figure>();
 const masks = new Map<string, Uint8Array>();
@@ -113,10 +133,7 @@ export function bodyFigure(side: FigureSide, view: FigureView): Figure {
   const key = `${side}_${view}`;
   let f = bodies.get(key);
   if (!f) {
-    const { palette, views } = FIGURE_DATA[side];
-    const pixels: (string | null)[] = [];
-    for (const row of views[view]) for (const ch of row) pixels.push(ch === '.' ? null : palette[DIGITS.indexOf(ch)]);
-    f = { name: key, width: FIGURE_W, height: FIGURE_H, pixels };
+    f = { name: key, width: FIGURE_W, height: FIGURE_H, pixels: paint(side, figureData(side).views[view], 0) };
     bodies.set(key, f);
   }
   return f;
@@ -124,11 +141,11 @@ export function bodyFigure(side: FigureSide, view: FigureView): Figure {
 
 /** The body with the drawn legs of a walking step in place of its own, for the sides that have them. */
 function walkedPixels(body: Figure, side: FigureSide, view: FigureView, step: 0 | 1): (string | null)[] | null {
-  const { palette, walk } = FIGURE_DATA[side];
+  const { walk } = figureData(side);
   if (!walk) return null;
   const legs = walk[view][step];
-  const top = (FIGURE_H - legs.length) * FIGURE_W;
-  return [...body.pixels.slice(0, top), ...legs.flatMap((row) => [...row].map((ch) => (ch === '.' ? null : palette[DIGITS.indexOf(ch)])))];
+  const top = FIGURE_H - legs.length;
+  return [...body.pixels.slice(0, top * FIGURE_W), ...paint(side, legs, top)];
 }
 
 /**
@@ -193,7 +210,8 @@ export function armedFigure(side: FigureSide, view: FigureView, weapon: WeaponId
     const inside = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < FIGURE_W && y < FIGURE_H;
     const stamp = WEAPON_STAMPS[STAMP_OF[weapon]][view];
     let tip: [number, number] | null = null;
-    stamp.rows.forEach((row, r) => [...row].forEach((ch, c) => {
+    // a prisoner has no weapon
+    if (side !== 'captive') stamp.rows.forEach((row, r) => [...row].forEach((ch, c) => {
       if (ch === '.') return;
       const x = at.x + c - stamp.hand[0];
       const y = at.y + r - stamp.hand[1];
@@ -237,7 +255,8 @@ export function figureMask(f: Figure, flip: boolean): Uint8Array {
 /** Which set of figures a unit wears: an enemy with a role has its own, and so has each of the four original soldiers. */
 export function figureSide(side: Side, role?: EnemyRole, name?: string): FigureSide {
   // the creatures have their own art; anything that asks for their side gets the plain enemy
-  if (side !== 'player' && role !== 'captive') return role && !creatureFigure(role) ? (role as FigureSide) : 'enemy';
+  if (role === 'captive') return 'captive';
+  if (side !== 'player') return role && !creatureFigure(role) ? (role as FigureSide) : 'enemy';
   return name && (ORIGINALS as readonly string[]).includes(name) ? (name.toLowerCase() as OriginalFigure) : 'squad';
 }
 
