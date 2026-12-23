@@ -735,6 +735,7 @@ export class App {
     if (!perk) this.scenesThisStop += 1;
     this.scenePlay = startPlay(next);
     if (next.id === 'victory' || next.id === 'defeat') this.sound.stinger?.(next.id);
+    this.tuneIn();
     this.screen = 'scene';
     this.hover = null;
     this.lock();
@@ -760,12 +761,21 @@ export class App {
     if (to.phase === 'choice' && from.phase !== 'choice') this.lock();
   }
 
+  /** Static as the enemy commander's broadcast comes on, but not between two lines in a row. */
+  private tuneIn(before?: string): void {
+    if (this.sceneView()?.speaker === COMMANDER && before !== COMMANDER) this.sound.play('static', 0.6);
+  }
+
   private sceneForward(): void {
     const p = this.scenePlay;
     if (!p) return;
+    const before = this.sceneView()?.speaker;
     const next = forward(p);
     if (next === 'done') this.finishScene();
-    else this.enterPlay(p, next);
+    else {
+      this.enterPlay(p, next);
+      this.tuneIn(before);
+    }
     this.sound.play('click', 0.9);
   }
 

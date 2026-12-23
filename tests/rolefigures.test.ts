@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
 import { corpseLook } from '../src/art/corpse';
+import { corpsePose } from '../src/art/corpse';
 import { FIGURE_H, FIGURE_W, RISE, bodyFigure, figureMask, unitFigure } from '../src/art/figure';
 import { createMission, MISSIONS } from '../src/core/missions';
 import type { Facing } from '../src/core/types';
@@ -59,7 +60,7 @@ describe('enemy role figures', () => {
     enemy.pos = { x: soldier.pos.x, y: soldier.pos.y - 1 };
     // a pixel that a role figure fills and the plain enemy does not, in any role and facing
     let hit: { role: (typeof ROLES)[number]; facing: Facing; i: number } | null = null;
-    for (const role of ROLES) for (const facing of [0, 1, 2, 3, 4] as Facing[]) {
+    for (const role of ROLES) for (const facing of [0, 1, 2, 3, 4] as const) {
       const own = unitFigure('enemy', facing, enemy.weapon, role);
       const plain = unitFigure('enemy', facing, enemy.weapon);
       const a = figureMask(own.figure, own.flip);
@@ -86,5 +87,20 @@ describe('enemy role figures', () => {
       s.explored = s.explored.map((row) => row.map(() => true));
       expect(corpseLook(s, u).image.name).toMatch(new RegExp(`^corpse_${role}_p\\d$`));
     }
+  });
+});
+
+describe('the prisoner', () => {
+  const at = (side: 'player' | 'enemy', facing: Facing, pose: 'stand' | 'step0' = 'stand') => unitFigure(side, facing, 'pistol', 'captive', 'Voss', pose).figure;
+  const blue = (p: string | null) => p !== null && parseInt(p.slice(5, 7), 16) - parseInt(p.slice(1, 3), 16) > 40;
+
+  it('wears a prison suit and carries nothing, before and after the rescue', () => {
+    for (const facing of [0, 1, 2, 3, 4] as const) {
+      const f = at('enemy', facing);
+      expect(at('player', facing)).toBe(f);
+      expect(f.pixels.map((p) => p !== null)).toEqual(bodyFigure('squad', (['n', 'ne', 'e', 'se', 's'] as const)[facing]).pixels.map((p) => p !== null));
+      for (const g of [f, at('player', facing, 'step0')]) expect(g.pixels.some(blue), `${facing}`).toBe(false);
+    }
+    expect(corpsePose('captive', 0).pixels).not.toEqual(corpsePose('squad', 0).pixels);
   });
 });
