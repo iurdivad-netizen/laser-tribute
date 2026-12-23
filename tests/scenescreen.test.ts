@@ -45,7 +45,7 @@ describe('scene hits', () => {
   });
 
   it('keeps every rectangle inside the screen and the buttons apart', () => {
-    const rects = [SCENE.box, SCENE.portrait, SCENE.skip, ...SCENE.choices];
+    const rects = [SCENE.box, SCENE.portrait, SCENE.next, SCENE.skip, ...SCENE.choices];
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0);
       expect(r.y).toBeGreaterThanOrEqual(0);
@@ -81,5 +81,11 @@ describe('drawing a scene', () => {
   it('hides SKIP when the scene cannot be skipped', () => {
     expect(runs({ ...line, skippable: false }).map((r) => r.text)).not.toContain('SKIP');
     expect(runs(line).map((r) => r.text)).toContain('SKIP');
+  });
+
+  it('shows NEXT beside SKIP on comic panels only, and tapping it moves on', () => {
+    expect(runs(line).map((r) => r.text)).not.toContain('NEXT');
+    expect(runs({ ...line, panels: ['comic_victory_1'] }).map((r) => r.text)).toEqual(expect.arrayContaining(['NEXT', 'SKIP']));
+    expect(sceneHit(SCENE.next.x + SCENE.next.w - 1, SCENE.next.y + 1, line, 5)).toBe('next');
   });
 });

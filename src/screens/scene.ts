@@ -28,9 +28,11 @@ export const SCENE = {
   box: { x: 20, y: 250, w: 440, h: 130 },
   /** The slot the portrait art (project 3c) will fill; until then the speaker's initial. */
   portrait: { x: 32, y: 262, w: 64, h: 64 },
+  /** Drawn over comic panels only; a tap anywhere but SKIP moves on. */
+  next: { x: 312, y: 356, w: 64, h: 18 },
   skip: { x: 384, y: 356, w: 64, h: 18 },
   choices: [{ x: 108, y: 326, w: 216, h: 20 }, { x: 108, y: 350, w: 216, h: 20 }],
-} as const satisfies { box: Rect; portrait: Rect; skip: Rect; choices: readonly [Rect, Rect] };
+} as const satisfies { box: Rect; portrait: Rect; next: Rect; skip: Rect; choices: readonly [Rect, Rect] };
 
 export type SceneHitResult = 'next' | 'skip' | { kind: 'choice'; index: 0 | 1 };
 
@@ -91,5 +93,6 @@ export function drawScene(ctx: CanvasRenderingContext2D, v: SceneView, art: Art<
     wrapText(v.text, TEXT_W).forEach((row, i) => drawText(ctx, row, TEXT_X, b.y + 32 + i * ROW, UI.text));
     drawText(ctx, 'CLICK OR SPACE', b.x + 12, b.y + b.h - 16, UI.hint);
   }
+  if (v.panels && !v.choices) drawButton(ctx, SCENE.next, 'NEXT');
   if (v.skippable) drawButton(ctx, SCENE.skip, 'SKIP');
 }

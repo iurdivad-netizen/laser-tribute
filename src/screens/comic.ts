@@ -54,8 +54,9 @@ export const COMIC = {
     { x: 6, y: 196, w: 232, h: 168 },
     { x: 242, y: 196, w: 232, h: 168 },
   ],
+  next: { x: 338, y: 374, w: 64, h: 18 },
   skip: { x: 410, y: 374, w: 64, h: 18 },
-} as const satisfies { panels: readonly Rect[]; skip: Rect };
+} as const satisfies { panels: readonly Rect[]; next: Rect; skip: Rect };
 
 /** The picture of panel `i` (0 to 4). */
 function panelArt(i: number, area: PlanetArea): ComicArtId {
@@ -82,5 +83,6 @@ export function drawComic(ctx: CanvasRenderingContext2D, v: ComicView, art: Art<
     }
   });
   drawText(ctx, 'CLICK OR SPACE', 12, VIEW.height - 20, UI.hint);
+  drawButton(ctx, COMIC.next, 'NEXT');
   drawButton(ctx, COMIC.skip, 'SKIP');
 }
