@@ -1,5 +1,5 @@
 import { DIGITS, FACES, canvas, set, type BakedFace, type BakedPortrait, type FaceName, type Pixels, type Portrait } from './facemix';
-import { FACE_DATA, HIRE_DATA } from './faces.generated';
+import { COMMANDER_DATA, FACE_DATA, HIRE_DATA } from './faces.generated';
 
 function decode({ palette, rows }: BakedFace): Pixels {
   const colours = palette.map((hex) => [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)));
@@ -15,3 +15,6 @@ export const PORTRAITS = Object.fromEntries(FACES.map((name) => [name, portrait(
 
 /** The painted faces the hires wear. */
 export const HIRES: Pixels[] = HIRE_DATA.map(decode);
+
+/** The enemy commander, before the broadcast scrambles the picture. */
+export const COMMANDER_FACE: Pixels = decode(COMMANDER_DATA);

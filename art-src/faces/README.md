@@ -143,3 +143,9 @@ cheek and a rounder face, same collar and framing. Edge-connected background set
 
 06 had a round collar. The high collar of 08 was copied onto it from row 46 down (cloth and outline, not skin), by code.
 No image generator was used.
+
+## The enemy commander
+
+`face_krail.png` is Commander Krail, painted with PixelLab (`create_image_pixen`, 1 generation, 2026-12-23, job
+`d450d117-327c-45b4-9902-ff0586f06650`), 64 x 64. The cap badge came out like a skull and was repainted by hand as a plain
+diamond. The game never shows the picture as it is: `src/art/broadcast.ts` turns it into a scrambled broadcast.
