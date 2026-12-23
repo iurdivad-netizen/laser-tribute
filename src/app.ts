@@ -1,3 +1,5 @@
+import { BROADCAST_MS, BROADCAST_STILL } from './art/broadcast';
+import { COMMANDER } from './core/world/commander';
 import { isCaptive, isInert } from './core/factions';
 import { prepareStoryMission, rescued } from './core/objectives';
 import { bonusMet, bonusPay, bonusText } from './core/world/bonus';
@@ -275,6 +277,7 @@ export class App {
       this.clock() < this.noticeUntil ||
       this.clock() < this.newArmedUntil ||
       (this.screen === 'title' && (!this.reducedMotion || arrivalActive(now))) || // the searchlights sweep
+      (this.screen === 'scene' && !this.reducedMotion && now - this.lastDrawn >= BROADCAST_MS && this.sceneView()?.speaker === COMMANDER) ||
       (this.screen === 'mission' && !!this.controller?.animating(now));
     if (yes) this.lastDrawn = now; // the caller draws now, which restarts the beat
     return yes;
@@ -1606,7 +1609,7 @@ export class App {
     }
     if (this.screen === 'scene') {
       const v = this.sceneView();
-      if (v) this.inMenuSpace(ctx, () => drawScene(ctx, v, this.titleArt, this.comicArt));
+      if (v) this.inMenuSpace(ctx, () => drawScene(ctx, v, this.titleArt, this.comicArt, this.reducedMotion ? BROADCAST_STILL : now));
       return;
     }
     if (this.screen === 'comic') {

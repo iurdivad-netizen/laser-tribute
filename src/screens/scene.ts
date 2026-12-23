@@ -2,7 +2,8 @@ import { NO_ART, type Art } from '../art/planetimages';
 import { textWidth } from '../ui/font';
 import { UI, drawButton, drawFrame, type Rect } from '../ui/frame';
 import { drawText } from '../ui/text';
-import { faceImage } from './faces';
+import { COMMANDER } from '../core/world/commander';
+import { commanderImage, faceImage } from './faces';
 import { drawBackdrop, type TitleArtId } from './titleart';
 import { COMIC, type ComicArtId } from './comic';
 
@@ -64,7 +65,7 @@ export function sceneHit(px: number, py: number, view: Pick<SceneView, 'choices'
   return 'next';
 }
 
-export function drawScene(ctx: CanvasRenderingContext2D, v: SceneView, art: Art<TitleArtId> = NO_ART, comic: Art<ComicArtId> = NO_ART): void {
+export function drawScene(ctx: CanvasRenderingContext2D, v: SceneView, art: Art<TitleArtId> = NO_ART, comic: Art<ComicArtId> = NO_ART, now = 0): void {
   drawBackdrop(ctx, art, v.painting ?? 'story_camp', SCENE_LIFT);
   v.panels?.forEach((id, i) => {
     const at = COMIC.panels[i];
@@ -76,7 +77,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, v: SceneView, art: Art<
   drawFrame(ctx, b.x, b.y, b.w, b.h, 'raised');
   const p = SCENE.portrait;
   drawFrame(ctx, p.x, p.y, p.w, p.h, 'inset');
-  const face = faceImage(v.speaker, false);
+  const face = v.speaker === COMMANDER ? commanderImage(now) : faceImage(v.speaker, false);
   if (face) {
     ctx.drawImage(face, p.x, p.y, p.w, p.h);
     ctx.strokeStyle = UI.dark;

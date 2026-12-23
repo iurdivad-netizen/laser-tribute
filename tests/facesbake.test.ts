@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { prepareHires, preparePortraits, reduceColours, renderFacesModule } from '../scripts/build-faces.mjs';
+import { prepareCommander, prepareHires, preparePortraits, reduceColours, renderFacesModule } from '../scripts/build-faces.mjs';
 import { BACKGROUND, get, type Pixels } from '../src/art/facemix';
-import { HIRES, PORTRAITS } from '../src/art/portraits';
+import { BROADCAST_FRAMES, broadcast } from '../src/art/broadcast';
+import { COMMANDER_FACE, HIRES, PORTRAITS } from '../src/art/portraits';
 
 const colours = ({ rgba }: Pixels) => new Set(Array.from({ length: rgba.length / 4 }, (_, i) => rgba.slice(i * 4, i * 4 + 3).join())).size;
 const row = (face: Pixels, y: number) => face.rgba.slice(y * 256, (y + 1) * 256);
@@ -18,6 +19,16 @@ describe('the generated face data', () => {
     // joined: comparing 48 typed arrays element by element takes seconds
     const flat = (faces: Pixels[]) => faces.map(({ w, h, rgba }) => `${w} ${h} ${rgba.join()}`);
     expect(flat(HIRES)).toEqual(flat(prepareHires()));
+    expect(flat([COMMANDER_FACE])).toEqual(flat([prepareCommander()]));
+  });
+
+  it('scrambles the commander: every picture of the loop differs, repeats exactly and stays opaque', () => {
+    const before = COMMANDER_FACE.rgba.join();
+    const loop = Array.from({ length: BROADCAST_FRAMES }, (_, i) => broadcast(COMMANDER_FACE, i));
+    expect(new Set(loop.map((f) => f.rgba.join())).size).toBe(BROADCAST_FRAMES);
+    expect(broadcast(COMMANDER_FACE, 5).rgba).toEqual(loop[5].rgba);
+    for (const f of loop) expect(f.rgba.every((v, i) => i % 4 !== 3 || v === 255)).toBe(true);
+    expect(COMMANDER_FACE.rgba.join()).toBe(before);
   });
 
   it('puts the shared background all round Chen, also between the loose hair and the face', () => {
@@ -32,7 +43,7 @@ describe('the generated face data', () => {
   it('refuses a picture with more colours than the format holds', () => {
     const portraits = preparePortraits();
     for (let i = 0; i < 63; i++) portraits.chen.rgba.set([i, 0, 0, 255], i * 4);
-    expect(() => renderFacesModule(portraits, [])).toThrow('colours');
+    expect(() => renderFacesModule(portraits, [], prepareCommander())).toThrow('colours');
   });
 });
 

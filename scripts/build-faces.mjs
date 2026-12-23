@@ -130,9 +130,11 @@ export function reduceColours({ w, h, rgba }, limit) {
 
 const hireFile = (n) => `${NEW}/hires/hire_${String(n).padStart(2, '0')}.png`;
 
-function readHire(n) {
-  const { width: w, height: h, rgba } = decodePng(readFileSync(join(ROOT, hireFile(n))));
-  if (w !== 64 || h !== 64) throw new Error(`${hireFile(n)} is ${w} x ${h}, not 64 x 64`);
+const readHire = (n) => readFace(hireFile(n));
+
+function readFace(file) {
+  const { width: w, height: h, rgba } = decodePng(readFileSync(join(ROOT, file)));
+  if (w !== 64 || h !== 64) throw new Error(`${file} is ${w} x ${h}, not 64 x 64`);
   return { w, h, rgba: new Uint8ClampedArray(rgba) };
 }
 
@@ -150,6 +152,9 @@ export const prepareHires = () => Array.from({ length: HIRE_COUNT }, (_, i) => {
   }
   return reduceColours(face, DIGITS.length);
 });
+
+/** The enemy commander, as painted: the game scrambles the picture itself. */
+export const prepareCommander = () => reduceColours(readFace(`${NEW}/face_krail.png`), DIGITS.length);
 
 /** Colours as 'rrggbb', and 64 rows of 64 indexes into them. */
 function bake(rgba, label) {
@@ -171,7 +176,7 @@ const entry = (fields, { palette, rows }) => [
   '    ],',
 ].join('\n');
 
-export function renderFacesModule(portraits, hires) {
+export function renderFacesModule(portraits, hires, commander) {
   const mixing = Object.entries(portraits).map(([name, { rgba, ...measures }]) =>
     `  ${name}: {\n${entry(measures, bake(rgba, `portrait ${name}`))}\n  },`);
   const painted = hires.map(({ rgba }, i) => `  {\n${entry({}, bake(rgba, `hire face ${i + 1}`))}\n  },`);
@@ -185,12 +190,16 @@ ${mixing.join('\n')}
 export const HIRE_DATA: BakedFace[] = [
 ${painted.join('\n')}
 ];
+
+export const COMMANDER_DATA: BakedFace = {
+${entry({}, bake(commander.rgba, 'the commander'))}
+};
 `;
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const portraits = preparePortraits();
   const hires = prepareHires();
-  writeFileSync(join(ROOT, 'src/art/faces.generated.ts'), renderFacesModule(portraits, hires));
+  writeFileSync(join(ROOT, 'src/art/faces.generated.ts'), renderFacesModule(portraits, hires, prepareCommander()));
   console.log(`wrote src/art/faces.generated.ts: ${Object.keys(portraits).length} portraits, ${hires.length} hire faces`);
 }
