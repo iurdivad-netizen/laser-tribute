@@ -6,8 +6,8 @@ import type { Region } from './planet';
 /** An optional goal of an attack: win within `turns`, or with the whole squad at full health at the end. */
 export type Bonus = { kind: 'fast'; turns: number } | { kind: 'unhurt' };
 
-/** An officer can be reached quickly; a prisoner has to be walked back out. */
-const turnsFor = (r: Region): number => (r.objective === 'officer' ? 6 : r.objective === 'rescue' ? 18 : 12);
+/** A prisoner has to be walked back out. */
+const turnsFor = (r: Region): number => (r.objective === 'rescue' ? 18 : 12);
 
 /** Even regions ask for speed, odd ones for a clean fight. */
 export const bonusFor = (r: Region): Bonus => (r.id % 2 === 0 ? { kind: 'fast', turns: turnsFor(r) } : { kind: 'unhurt' });

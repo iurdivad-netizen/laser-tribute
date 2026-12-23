@@ -6,7 +6,7 @@ import { chebyshev, distance, facingFromDelta, inBounds, posEq, tileAt, unitAt }
 import { findPath } from './path';
 import type { Command, GameEvent, GameState, Pos, Result, Unit } from './types';
 import { canSee } from './vision';
-import { hostile, isAlien, isInert, seenByFaction } from './factions';
+import { hostile, isAlien, isInert, seenByFaction, spares } from './factions';
 
 const MAX_COMMANDS_PER_TURN = 500;
 
@@ -65,7 +65,7 @@ export function flankGoal(s: GameState, unit: Unit, target: Pos): Pos | null {
 
 /** Everyone the unit fights, nearest first. */
 const nearestFoes = (s: GameState, unit: Unit): Unit[] =>
-  s.units.filter((u) => u.alive && !isInert(u) && hostile(unit, u)).sort((a, b) => distance(unit.pos, a.pos) - distance(unit.pos, b.pos));
+  s.units.filter((u) => u.alive && !isInert(u) && hostile(unit, u) && !spares(s, unit, u)).sort((a, b) => distance(unit.pos, a.pos) - distance(unit.pos, b.pos));
 
 /** The Broodwarden: claw whoever is beside it, else run at the nearest one it sees, or failing that smells. */
 function clawMoves(s: GameState, unit: Unit): Command[] {
@@ -87,7 +87,7 @@ function candidates(s: GameState, unit: Unit): Command[] {
   const dry = unit.ammo < 1 && unit.clips < 1;
   const beside = dry ? nearestFoes(s, unit).find((u) => chebyshev(unit.pos, u.pos) === 1) : undefined;
   if (beside) out.push({ type: 'Stab', unitId: unit.id, targetId: beside.id });
-  const targets = s.units.filter((u) => u.alive && !isInert(u) && hostile(unit, u) && seenByFaction(s, unit, u.pos));
+  const targets = s.units.filter((u) => u.alive && !isInert(u) && hostile(unit, u) && !spares(s, unit, u) && seenByFaction(s, unit, u.pos));
 
   if (targets.length > 0) {
     const target = pickTarget(s, unit, targets)!;

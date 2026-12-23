@@ -1,6 +1,5 @@
-import { isCaptive, isInert } from './factions';
+import { isAlien, isCaptive, isInert } from './factions';
 import { CONFIG } from './config';
-import { isSpawner } from './creatures';
 import { chebyshev, unitAt } from './geometry';
 import { hasLineOfSight } from './vision';
 import type { Bonus } from './world/bonus';
@@ -64,13 +63,23 @@ export function prepareStoryMission(s: GameState, rules: StoryRules): void {
   if (rules.objective) setObjective(s, rules.objective, rules.prisoner);
 }
 
-/** The enemy in charge: an officer if there is one, else a soldier; the farthest from the squad. */
+/** The enemy in charge: an officer if there is one, else a soldier. The officer takes over the post farthest from the squad. */
 function officerOf(s: GameState): Unit | undefined {
-  const enemies = living(s, 'enemy').filter((u) => !isSpawner(u) && !isInert(u));
+  const enemies = living(s, 'enemy').filter((u) => !isAlien(u) && !isInert(u));
   const officers = enemies.filter((u) => u.role === 'officer');
   // one already given his name stays the one in charge
-  return officers.find((u) => u.name !== u.id.toUpperCase())
-    ?? [...(officers.length ? officers : enemies)].sort((a, b) => away(s, b.pos) - away(s, a.pos))[0];
+  const named = officers.find((u) => u.name !== u.id.toUpperCase());
+  if (named) return named;
+  const farthest = (units: Unit[]): Unit | undefined => [...units].sort((a, b) => away(s, b.pos) - away(s, a.pos))[0];
+  const deepest = farthest(enemies);
+  const officer = farthest(officers) ?? deepest;
+  if (officer && deepest && officer !== deepest) {
+    const post = ({ pos, facing, patrol, patrolIndex }: Unit) => ({ pos, facing, patrol, patrolIndex });
+    const [near, far] = [post(officer), post(deepest)];
+    Object.assign(officer, far);
+    Object.assign(deepest, near);
+  }
+  return officer;
 }
 
 /** Gives a fresh story mission its goal. Without one, or with nowhere to put a generator or a prisoner, the squad has to kill everyone. */

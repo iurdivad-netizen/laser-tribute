@@ -7,12 +7,12 @@ import { runEnemyTurn } from '../src/core/ai';
 import { CREATURES, WEAPONS, WEAPON_IDS, unlockedWeapons } from '../src/core/config';
 import { defaultLoadout } from '../src/core/loadout';
 import { STASH_KEYS, emptyStash, nextStash } from '../src/core/stash';
-import { hitChance } from '../src/core/combat';
+import { applyReactionFire, hitChance } from '../src/core/combat';
 import { lootFrom } from '../src/core/loot';
 import { createMission, MISSIONS } from '../src/core/missions';
 import { storyRulesOf } from '../src/core/world/armory';
 import { newWorld } from '../src/core/world/world';
-import type { GameState, SpawnerRole, Unit } from '../src/core/types';
+import type { GameEvent, GameState, SpawnerRole, Unit } from '../src/core/types';
 import { corridorRows, makeState } from './helpers';
 
 const start = (role: SpawnerRole): GameState => {
@@ -147,6 +147,23 @@ describe('hybrid creatures', () => {
     const shots = runEnemyTurn(s).events.filter((e) => e.type === 'shot');
     expect(shots.some((e) => e.unitId === s.units[1].id && e.targetId === s.units[2].id)).toBe(true);
     expect(shots.some((e) => e.unitId === s.units[2].id && e.targetId === s.units[1].id)).toBe(true);
+  });
+
+  it.each(['riftstalker', 'broodwarden'] as const)('a %s leaves the officer of an officer mission alone, and nobody else', (role) => {
+    const hits = (target: string | null): number => {
+      const s = makeState(corridorRows('P........EE'));
+      const [, officer, creature] = s.units;
+      officer.ap = 0; // or it knifes the creature first
+      Object.assign(creature, { role, weapon: 'rifle', hp: 120, maxHp: 120, facing: 6, alert: true, ap: 64, maxAp: 64 });
+      if (target) s.objective = { kind: 'officer', target: target === 'officer' ? officer.id : target };
+      s.turn = 'enemy';
+      const events: GameEvent[] = [...runEnemyTurn(s).events];
+      if (role === 'riftstalker') applyReactionFire(s, officer, events);
+      return events.filter((e) => (e.type === 'shot' || e.type === 'stab') && e.unitId === creature.id && e.targetId === officer.id).length;
+    };
+    expect(hits('officer')).toBe(0);
+    expect(hits('someone else')).toBeGreaterThan(0);
+    expect(hits(null)).toBeGreaterThan(0);
   });
 
   it('claws an enemy soldier and leaves them nothing to remember', () => {

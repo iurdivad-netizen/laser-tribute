@@ -1,4 +1,4 @@
-import { hostile, isAlien } from './factions';
+import { hostile, isAlien, spares } from './factions';
 import { ATTACHMENTS, CONFIG, CREATURES, CRIT, GADGETS, ROLES, WEAPONS } from './config';
 import { NEIGHBORS_4, distance, inBounds, tileAt } from './geometry';
 import { PERK_RULES, hasPerk } from './perks';
@@ -109,7 +109,7 @@ export function fireBurst(s: GameState, shooter: Unit, target: Unit, mode: ShotM
 export function applyReactionFire(s: GameState, mover: Unit, events: GameEvent[]): void {
   for (const o of s.units) {
     if (!mover.alive) return;
-    if (!o.alive || !o.alert || !hostile(o, mover)) continue;
+    if (!o.alive || !o.alert || !hostile(o, mover) || spares(s, o, mover)) continue;
     const w = WEAPONS[o.weapon];
     if (o.ap < w.snapAp) continue;
     if (o.ammo < 1) continue;
