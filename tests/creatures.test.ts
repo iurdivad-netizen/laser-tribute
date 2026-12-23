@@ -18,7 +18,7 @@ import { corridorRows, makeState } from './helpers';
 const start = (role: SpawnerRole): GameState => {
   const s = makeState(corridorRows('P...........E'));
   s.ambush = { role, turn: 1 };
-  Object.assign(s.units[1], { ammo: 0, clips: 0 }); // or the enemy soldier shoots what appears
+  Object.assign(s.units[1], { ammo: 0, clips: 0, maxAp: 19 }); // or the enemy soldier attacks what appears: no rounds, no AP to knife
   return s;
 };
 const endBoth = (s: GameState): GameState => {

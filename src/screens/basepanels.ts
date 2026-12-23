@@ -156,8 +156,8 @@ export function panelRows(id: PanelId, w: World): PanelRow[] {
     case 'wait':
       return BASE_RULES.waitOptions.map((d) => ({
         label: d === 1 ? 'WAIT 1 DAY' : `WAIT ${d} DAYS`,
-        detail: `INCOME +${netIncomePerDay(w) * d}`,
-        enabled: w.status === 'active',
+        detail: w.assault ? 'ATTACK PENDING' : `INCOME +${netIncomePerDay(w) * d}`,
+        enabled: w.status === 'active' && !w.assault,
       }));
   }
 }

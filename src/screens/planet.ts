@@ -55,7 +55,8 @@ const inside = (b: Rect, px: number, py: number, slop: number): boolean =>
 
 /** What a menu-space point is on: the nearest region within reach, or a button. The slop widens everything for a finger. */
 export function planetHit(px: number, py: number, slop = 0, assault = false): PlanetHit | null {
-  if (assault) { // an attack must be answered first; only the way back to the title stays open
+  if (assault) { // an attack must be answered first; only the base (to kit out) and the way back to the title stay open
+    if (inside(PLANET.base, px, py, slop)) return { kind: 'base' };
     if (inside(PLANET.defend, px, py, slop)) return { kind: 'defend' };
     if (inside(PLANET.leave, px, py, slop)) return { kind: 'leave' };
     return inside(PLANET.back, px, py, slop) ? { kind: 'back' } : null;
@@ -248,7 +249,7 @@ export function drawPlanet(ctx: CanvasRenderingContext2D, v: PlanetView, art: Pl
   }
   const label = actLabel(v);
   const open = !w.assault;
-  drawButton(ctx, PLANET.base, 'BASE', open ? 'raised' : 'disabled');
+  drawButton(ctx, PLANET.base, 'BASE', 'raised');
   drawButton(ctx, PLANET.act, label ?? 'NO ACTION', open && (label === 'ATTACK' || label === 'VISIT') ? 'raised' : 'disabled');
   if (v.armedAbandon) {
     drawFrame(ctx, PLANET.abandon.x, PLANET.abandon.y, PLANET.abandon.w, PLANET.abandon.h, 'raised');

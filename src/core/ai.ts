@@ -83,6 +83,10 @@ function candidates(s: GameState, unit: Unit): Command[] {
   if (isSpawner(unit)) return out; // a portal or an egg only waits
   if (unit.role === 'broodwarden') return clawMoves(s, unit);
   if (unit.ammo < 1 && unit.clips > 0) out.push({ type: 'Reload', unitId: unit.id });
+  // no rounds left: it knifes whoever is beside it, and a sniper gives up its post so it cannot plug a corridor
+  const dry = unit.ammo < 1 && unit.clips < 1;
+  const beside = dry ? nearestFoes(s, unit).find((u) => chebyshev(unit.pos, u.pos) === 1) : undefined;
+  if (beside) out.push({ type: 'Stab', unitId: unit.id, targetId: beside.id });
   const targets = s.units.filter((u) => u.alive && u.role !== 'generator' && hostile(unit, u) && seenByFaction(s, unit, u.pos));
 
   if (targets.length > 0) {
@@ -111,13 +115,13 @@ function candidates(s: GameState, unit: Unit): Command[] {
         facing: facingFromDelta(target.pos.x - unit.pos.x, target.pos.y - unit.pos.y),
       });
     }
-    const step = !falling && unit.role !== 'sniper' && unit.ap >= CONFIG.doorCost ? stepToward(s, unit, (unit.role === 'flanker' && flankGoal(s, unit, target.pos)) || target.pos, true) : null;
+    const step = !falling && (unit.role !== 'sniper' || dry) && unit.ap >= CONFIG.doorCost ? stepToward(s, unit, (unit.role === 'flanker' && flankGoal(s, unit, target.pos)) || target.pos, true) : null;
     if (step) out.push((step.type === 'Move' && coverStep(s, unit, target.pos, step.to)) || step);
     return out;
   }
 
   // in a defence a sniper advances too: one posted in a doorway would shut the others out
-  if (isHurt(unit) || (unit.role === 'sniper' && !s.assault)) return out; // a badly hurt soldier stays where it is: no hunting, no patrol; a sniper holds its post
+  if (isHurt(unit) || (unit.role === 'sniper' && !s.assault && !dry)) return out; // a badly hurt soldier stays where it is: no hunting, no patrol; a sniper holds its post
   const patrolGoal = unit.patrol.length > 0 ? unit.patrol[unit.patrolIndex] : null;
   // a hybrid keeps no post and shares no memory: it goes for the nearest foe
   // so do the attackers of a defence
