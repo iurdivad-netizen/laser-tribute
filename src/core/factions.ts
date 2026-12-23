@@ -18,6 +18,10 @@ export const isInert = (u: Unit): boolean => u.role === 'generator' || isCaptive
 export const hostile = (a: Unit, b: Unit): boolean =>
   !isCaptive(a) && !isCaptive(b) && (a.side !== b.side || isAlien(a) !== isAlien(b));
 
+/** Hybrids leave the officer of an officer mission alone: that kill has to be the squad's. */
+export const spares = (s: GameState, unit: Unit, target: Unit): boolean =>
+  isAlien(unit) && s.objective?.kind === 'officer' && s.objective.target === target.id;
+
 /** Can `unit`'s own faction see `pos`? */
 export const seenByFaction = (s: GameState, unit: Unit, pos: Pos): boolean =>
   s.units.some((u) => u.alive && !hostile(unit, u) && canSee(s, u, pos));

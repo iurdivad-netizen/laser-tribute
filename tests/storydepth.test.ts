@@ -22,6 +22,7 @@ import { perkScene, perksEarned, takePerk } from '../src/core/world/promotion';
 import { SCENES, choose, effectText, nextScene, see } from '../src/core/world/story';
 import { VISITS } from '../src/core/world/visits';
 import { missionFor, newWorld, resolve, type Holder, type World } from '../src/core/world/world';
+import { chebyshev } from '../src/core/geometry';
 import { faceImage } from '../src/screens/faces';
 import { parseStory } from '../src/storysave';
 
@@ -41,7 +42,7 @@ const load = (w: object, version = 6) => parseStory(JSON.stringify({ version, wo
 const fight = (w: World, id: number, perks?: PerkId[]): GameState => {
   const spec = missionFor(w, id);
   const roster = deployed(w).roster.map((r, i) => (i === 0 && perks ? { ...r, perks } : r));
-  const s = createMission(generateMission(spec.type, spec.variation, spec.difficulty, true), spec.seed, roster);
+  const s = createMission(generateMission(spec.type, spec.variation, spec.difficulty, true), spec.seed, roster, undefined, undefined, undefined, undefined, spec.enemyLevel);
   prepareStoryMission(s, spec);
   return s;
 };
@@ -173,6 +174,22 @@ describe('the enemy commander', () => {
     }
     expect(officerFor(see(w, 'krail-gate-22'), 22)).toBeUndefined();
     expect(officerFor(w, 1)).toBeUndefined();
+  });
+
+  it('posts the officer of an officer mission deepest, trading places with whoever stood there', () => {
+    const places = (s: GameState) => s.units.filter((u) => u.side === 'enemy').map((u) => `${u.pos.x},${u.pos.y},${u.facing},${JSON.stringify(u.patrol)}`).sort();
+    for (const r of REGIONS.filter((x) => x.objective === 'officer')) {
+      for (let seed = 1; seed <= 4; seed++) {
+        const w = { ...open(r.id), seed };
+        const spec = missionFor(w, r.id);
+        const before = createMission(generateMission(spec.type, spec.variation, spec.difficulty, true), spec.seed, deployed(w).roster, undefined, undefined, undefined, undefined, spec.enemyLevel);
+        const s = fight(w, r.id);
+        const depth = (u: GameState['units'][number]) => Math.min(...s.units.filter((x) => x.side === 'player').map((x) => chebyshev(x.pos, u.pos)));
+        const target = s.units.find((u) => u.id === (s.objective as { target: string }).target)!;
+        expect(depth(target), `${r.name} ${seed}`).toBe(Math.max(...s.units.filter((u) => u.side === 'enemy').map(depth)));
+        expect(places(s)).toEqual(places(before));
+      }
+    }
   });
 
   it('has no recruit face', () => {
