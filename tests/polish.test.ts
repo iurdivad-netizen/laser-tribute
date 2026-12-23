@@ -63,6 +63,7 @@ describe('enemies without ammo (extra coverage)', () => {
   it('several dry enemies never shoot and the turn still ends', () => {
     const s = makeState(corridorRows('P...EE'));
     s.turn = 'enemy';
+    unit(s, 'p1').hp = 100000; // survive their knives
     for (const id of ['e1', 'e2']) {
       unit(s, id).facing = 6;
       unit(s, id).ammo = 0;
@@ -71,6 +72,5 @@ describe('enemies without ammo (extra coverage)', () => {
     const out = runEnemyTurn(s);
     expect(out.events.some((e) => e.type === 'shot')).toBe(false);
     expect(out.state.turn).toBe('player');
-    expect(unit(out.state, 'p1').hp).toBe(50);
   });
 });

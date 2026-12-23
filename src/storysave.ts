@@ -9,7 +9,7 @@ import { EXCHANGES } from './core/world/bantertext';
 import { DIFFICULTY_IDS, type DifficultyId } from './core/world/difficulty';
 import { CAPITAL_REGION, PLANET_VERSION, REGIONS } from './core/world/planet';
 import { nextScene, see, sceneById } from './core/world/story';
-import { maxHpOf, type Holder, type PoolSoldier, type RegionState, type World, type WorldStatus } from './core/world/world';
+import { capitalOpen, maxHpOf, type Holder, type PoolSoldier, type RegionState, type World, type WorldStatus } from './core/world/world';
 import { browserStorage, isInt, isObj, loadout, soldiers, stash, type SaveStorage } from './save';
 
 export const STORY_SAVE_KEY = 'laser-tribute-story';
@@ -243,6 +243,8 @@ export function parseStory(text: string | null): StorySave | null {
   };
   if (version < 3) world = markPastSeen(world);
   if (version < 4) world = toArmory(world);
+  // a locked Citadel was never "open": a save from an easier rule hears the announcement again when it really opens
+  if (!capitalOpen(world)) world.seen = world.seen.filter((id) => id !== 'citadel-open');
   return { world, loadout: loadout(raw.loadout) };
 }
 

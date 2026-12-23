@@ -81,15 +81,16 @@ describe('enemies and ammo', () => {
     expect(aiNextCommand(enemyTurn())).toMatchObject({ type: 'AimedShot', unitId: 'e1' });
   });
 
-  it('an enemy with no ammo and no clips never shoots, and the turn still ends', () => {
+  it('an enemy with no ammo and no clips never shoots, closes in with its knife, and the turn still ends', () => {
     const s = enemyTurn();
     unit(s, 'e1').ammo = 0;
     unit(s, 'e1').clips = 0;
+    unit(s, 'p1').hp = 100000; // survive the knife
     const out = runEnemyTurn(s);
     expect(out.events.some((e) => e.type === 'shot')).toBe(false);
     expect(out.events.some((e) => e.type === 'moved')).toBe(true); // it still advances
+    expect(out.events.some((e) => e.type === 'stab')).toBe(true);
     expect(out.state.turn).toBe('player');
-    expect(unit(out.state, 'p1').hp).toBe(50);
   });
 
   it('an enemy empties its gun, reloads once, and runs dry after its spare clip', () => {

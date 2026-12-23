@@ -864,7 +864,7 @@ export class App {
     this.saveStory();
     this.afterTimePassed();
     // an attack that came while waiting is answered on the planet, before anything else
-    if (next.assault && next.status === 'active') {
+    if (next.assault && !w.assault && next.status === 'active') {
       this.closeInfo();
       this.selectedRegion = null;
       this.planetNotice = '';
