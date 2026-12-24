@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
 import { PALETTE } from '../src/art/palette';
 import { SPRITE_ROWS } from '../src/art/sprites';
-import { FIGURE_H, FIGURE_W, armedFigure } from '../src/art/figure';
+import { FIGURE_H, FIGURE_W, soldierFigure } from '../src/art/figure';
 
 interface Op { colour: string; x: number; y: number; w: number; h: number }
 
@@ -97,7 +97,7 @@ describe('Atlas figures', () => {
   it('bakes a figure once, one rectangle per opaque pixel in its own colour, and draws it 1:1', () => {
     const { atlas, canvases } = makeAtlas();
     const { ctx, calls } = fakeCtx();
-    const f = armedFigure('squad', 's', 'rifle');
+    const f = soldierFigure('squad', 4, 'rifle');
     expect(atlas.drawImage(ctx, f, 32.4, 47.6)).toBe(true);
     expect(atlas.drawImage(ctx, f, 0, 0)).toBe(true);
     expect(canvases).toHaveLength(1);
@@ -113,7 +113,7 @@ describe('Atlas figures', () => {
   it('keeps a mirrored copy as a separate cache entry with the pixels mirrored', () => {
     const { atlas, canvases } = makeAtlas();
     const { ctx } = fakeCtx();
-    const f = armedFigure('squad', 'ne', 'rifle');
+    const f = soldierFigure('squad', 1, 'rifle');
     atlas.drawImage(ctx, f, 0, 0);
     atlas.drawImage(ctx, f, 0, 0, { flip: true });
     atlas.drawImage(ctx, f, 0, 0, { flip: true });
@@ -127,7 +127,7 @@ describe('Atlas figures', () => {
   it('draws nothing and does not throw when there is no canvas', () => {
     const atlas = new Atlas(() => null);
     const { ctx, calls } = fakeCtx();
-    expect(atlas.drawImage(ctx, armedFigure('enemy', 'e', 'pistol'), 0, 0, { flip: true })).toBe(false);
+    expect(atlas.drawImage(ctx, soldierFigure('enemy', 2, 'pistol'), 0, 0, { flip: true })).toBe(false);
     expect(calls).toHaveLength(0);
   });
 });

@@ -1,7 +1,7 @@
 /**
  * The weapons and the grenade that lie on the floor, painted with the shape painter of prop-paint.mjs: side views with a lit
  * top edge, a shaded underside, wood and metal tones, and the dark outline added by the painter. They stay in the upper part
- * of the tile (rows 1 to 8), so a pickup under a corpse still shows (see tests/imagesdata.test.ts).
+ * of the tile (rows 1 to 8).
  */
 import { paint } from './prop-paint.mjs';
 

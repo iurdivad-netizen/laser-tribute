@@ -191,7 +191,7 @@ export type GameEvent =
       stunned: string[];
     }
   | { type: 'burned'; unitId: string; damage: number; at: Pos }
-  | { type: 'healed'; unitId: string; targetId: string; amount: number; at: Pos }
+  | { type: 'healed'; unitId: string; targetId: string; amount: number; from: Pos; at: Pos }
   | { type: 'scanned'; unitId: string; found: Pos[] }
   | { type: 'turnEnded'; side: Side }
   /** The mission's first portal or egg has appeared. */

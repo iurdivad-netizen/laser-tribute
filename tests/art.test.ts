@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE, TRANSPARENT } from '../src/art/palette';
-import { RISE } from '../src/art/figure';
+import { HEAD_RISE } from '../src/art/figure';
 import {
   ARMOUR_PIP, SPRITE_SIZE, directionTo, flipHorizontal, floorVariant, frameFor, parseSprite, pipPositions,
   rankPips, recolorRows, rotateRows,
@@ -115,18 +115,18 @@ describe('rankPips and pipPositions', () => {
 
   it('places the pips in a row in the status row above the health bar, left to right', () => {
     expect(pipPositions(0)).toEqual([]);
-    expect(pipPositions(3)).toEqual([{ x: 2, y: -RISE - 9 }, { x: 4, y: -RISE - 9 }, { x: 6, y: -RISE - 9 }]);
+    expect(pipPositions(3)).toEqual([{ x: 2, y: -HEAD_RISE - 9 }, { x: 4, y: -HEAD_RISE - 9 }, { x: 6, y: -HEAD_RISE - 9 }]);
   });
 });
 
 describe('rank pips and the armour pip sit above every figure', () => {
   it('lie wholly above the figure and its health bar, and apart from each other', () => {
-    // figure space: row 0 is the top of the figure, which stands RISE px above the feet tile; the bar is 4 px over it
-    const barTop = -RISE - 6;
+    // figure space: row 0 is the top of the figure, which stands HEAD_RISE px above the feet tile; the bar is 4 px over it
+    const barTop = -HEAD_RISE - 6;
     const marks = [...pipPositions(3).map((p) => ({ x: p.x, y: p.y, w: 1, h: 2 })), { ...ARMOUR_PIP }];
     for (const m of marks) {
       expect(m.y + m.h, `mark at ${m.x},${m.y}`).toBeLessThanOrEqual(barTop);
-      expect(m.y + RISE + m.h, `mark at ${m.x},${m.y} touches the figure`).toBeLessThanOrEqual(-4);
+      expect(m.y + HEAD_RISE + m.h, `mark at ${m.x},${m.y} touches the figure`).toBeLessThanOrEqual(-4);
       expect(m.x).toBeGreaterThanOrEqual(0);
       expect(m.x + m.w).toBeLessThanOrEqual(16);
     }

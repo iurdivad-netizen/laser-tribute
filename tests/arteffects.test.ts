@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Effects, aimPoint } from '../src/render/effects';
+import { STAB_LANDS_MS } from '../src/art/creatures';
 
 const T = 16;
 const sprites = (fx: Effects, now: number) => fx.frames(now).filter((d) => d.type === 'sprite');
@@ -18,7 +19,7 @@ describe('shot effects', () => {
     const fx = new Effects();
     fx.add([shot(true)], 0);
     const first = fxs(fx, 10).find((d) => d.key.startsWith('muzzle'))!;
-    expect(first).toMatchObject({ key: 'muzzle_e', frame: 0, x: 2 * T + 8 + 6, y: 3 * T, flip: false });
+    expect(first).toMatchObject({ key: 'muzzle_e', frame: 0, x: 2 * T + 8 + 6, y: 3 * T - 6, flip: false });
     expect(fxs(fx, 150).find((d) => d.key === 'muzzle_e')!.frame).toBeGreaterThan(0);
     expect(fxs(fx, 1000)).toEqual([]);
   });
@@ -36,6 +37,14 @@ describe('shot effects', () => {
     expect(at({ x: 5, y: 5 }, { x: 1, y: 5 })).toMatchObject({ key: 'muzzle_e', flip: true });
   });
 
+  it('a long gun point-blank flashes and sparks the way it is fired, without a streak flying back', () => {
+    const fx = new Effects();
+    fx.add([{ ...shot(true), from: { x: 1, y: 1 }, impact: { x: 2, y: 1 } }], 0, { muzzle: () => ({ x: 25, y: -11 }) });
+    expect(fxs(fx, 10).find((d) => d.key.startsWith('muzzle'))).toMatchObject({ key: 'muzzle_e', x: 16 + 25, y: 16 - 11, flip: false });
+    expect(fxs(fx, 110).find((d) => d.key.startsWith('hit'))).toMatchObject({ key: 'hit_e', flip: false });
+    expect(fx.frames(20).some((d) => d.type === 'line')).toBe(false);
+  });
+
   it('a hit sparks on the target, a miss chips where it lands, as the streak arrives, then fade', () => {
     const play = (hit: boolean) => {
       const fx = new Effects();
@@ -44,7 +53,7 @@ describe('shot effects', () => {
     };
     const hit = play(true);
     expect(fxs(hit, 50).some((d) => d.key === 'hit_e')).toBe(false); // the streak is still flying
-    expect(fxs(hit, 110).find((d) => d.key === 'hit_e')).toMatchObject({ x: 6 * T + 8, y: 3 * T, alpha: 1 });
+    expect(fxs(hit, 110).find((d) => d.key === 'hit_e')).toMatchObject({ x: 6 * T + 8, y: 3 * T - 6, alpha: 1 });
     expect(fxs(hit, 360).find((d) => d.key === 'hit_e')!.alpha).toBeLessThan(1);
     const miss = play(false);
     expect(fxs(miss, 110).map((d) => d.key)).toEqual(['footstep_e', 'muzzle_e', 'miss_e']);
@@ -56,9 +65,9 @@ describe('shot effects', () => {
   it('a bright streak flies from the chest of the shooter to the chest of the target, with a faint trail behind it', () => {
     const fx = new Effects();
     fx.add([shot(true)], 0);
-    const from = { x: 2 * T + 8, y: 3 * T + 8 - 8 };
-    const to = { x: 6 * T + 8, y: 3 * T + 8 - 8 };
-    expect(aimPoint({ x: 1, y: 1 })).toEqual({ x: 16 + 8, y: 16 + 8 - 8 });
+    const from = { x: 2 * T + 8, y: 3 * T + 8 - 14 };
+    const to = { x: 6 * T + 8, y: 3 * T + 8 - 14 };
+    expect(aimPoint({ x: 1, y: 1 })).toEqual({ x: 16 + 8, y: 16 + 8 - 14 });
     const head = (now: number) => Math.max(...lines(fx, now).map((l) => l.to.x));
     expect(head(20)).toBeGreaterThan(from.x);
     expect(head(20)).toBeLessThan(head(60));
@@ -85,22 +94,10 @@ describe('stab, death, grenade and reload effects', () => {
   it('a stab thrusts from the chest towards the target, turned to its heading', () => {
     const fx = new Effects();
     fx.add([{ type: 'stab', unitId: 'p1', targetId: 'e1', hit: true, damage: 60, from: { x: 1, y: 1 }, at: { x: 2, y: 1 } }], 0);
-    expect(fx.frames(10).filter((d) => d.type === 'fx')).toEqual([{ type: 'fx', key: 'stab_e', frame: 0, x: 1 * T + 8, y: 1 * T, flip: false, alpha: 1 }]);
+    expect(fx.frames(STAB_LANDS_MS - 40).filter((d) => d.type === 'fx')).toEqual([{ type: 'fx', key: 'stab_e', frame: 0, x: 1 * T + 8, y: 1 * T - 6, flip: false, alpha: 1 }]);
     const south = new Effects();
     south.add([{ type: 'stab', unitId: 'p1', targetId: 'e1', hit: false, damage: 0, from: { x: 1, y: 1 }, at: { x: 1, y: 2 } }], 0);
-    expect(south.frames(10).find((d) => d.type === 'fx')).toMatchObject({ key: 'stab_s' });
-    expect(fx.frames(5000)).toEqual([]);
-  });
-
-  it('a death splashes blood and fades out', () => {
-    const fx = new Effects();
-    fx.reducedMotion = true; // no hit-stop: this test is about the splash's own timing
-    fx.add([{ type: 'died', unitId: 'e1', at: { x: 4, y: 4 } }], 0);
-    const splash = sprites(fx, 100)[0] as { name: string; x: number; y: number; alpha: number };
-    expect(splash).toMatchObject({ name: 'splash', x: 4 * T, y: 4 * T });
-    const early = (sprites(fx, 50)[0] as { alpha: number }).alpha;
-    const late = (sprites(fx, 400)[0] as { alpha: number }).alpha;
-    expect(late).toBeLessThan(early);
+    expect(south.frames(STAB_LANDS_MS - 40).find((d) => d.type === 'fx')).toMatchObject({ key: 'stab_s' });
     expect(fx.frames(5000)).toEqual([]);
   });
 
@@ -119,9 +116,9 @@ describe('stab, death, grenade and reload effects', () => {
     }
   });
 
-  it('the reload flash is still a rectangle that fades', () => {
+  it('a flashbang whites out its tile and fades', () => {
     const fx = new Effects();
-    fx.add([{ type: 'reloaded', unitId: 'p1', ammo: 5, at: { x: 1, y: 1 } }], 0);
+    fx.add([{ type: 'grenade', kind: 'flash', hazards: [], stunned: [], unitId: 'p1', at: { x: 1, y: 1 }, hits: [], doorsDestroyed: [] }], 0);
     const rect = fx.frames(50).find((d) => d.type === 'rect') as { x: number; y: number; alpha: number };
     expect(rect).toMatchObject({ x: T, y: T });
     expect(rect.alpha).toBeLessThan(1);
@@ -143,8 +140,8 @@ describe('stab, death, grenade and reload effects', () => {
 describe('drawing the frames', () => {
   it('stamps sprites through the atlas with their scale and resets the alpha afterwards', () => {
     const fx = new Effects();
-    fx.reducedMotion = true; // no hit-stop: this test is about the splash's own drawing
-    fx.add([{ type: 'died', unitId: 'e1', at: { x: 4, y: 4 } }], 0);
+    fx.reducedMotion = true; // no hit-stop: this test is about the spark's own drawing
+    fx.add([{ type: 'burned', unitId: 'e1', at: { x: 4, y: 4 }, damage: 3 }], 0);
     const drawn: unknown[][] = [];
     const art = { draw: (...a: unknown[]) => { drawn.push(a); return true; } };
     const alphas: number[] = [];
@@ -155,14 +152,14 @@ describe('drawing the frames', () => {
     } as unknown as CanvasRenderingContext2D;
     fx.draw(ctx, 50, art as never);
     expect(drawn).toHaveLength(1);
-    expect(drawn[0][1]).toBe('splash');
+    expect(drawn[0][1]).toBe('spark');
     expect(drawn[0][4]).toEqual({ scale: 1 });
     expect(alphas[alphas.length - 1]).toBe(1);
   });
 
   it('draws nothing for sprites when no atlas is given, and does not throw', () => {
     const fx = new Effects();
-    fx.add([{ type: 'died', unitId: 'e1', at: { x: 4, y: 4 } }], 0);
+    fx.add([{ type: 'burned', unitId: 'e1', at: { x: 4, y: 4 }, damage: 3 }], 0);
     const ctx = { fillRect() {}, set globalAlpha(_v: number) {} } as unknown as CanvasRenderingContext2D;
     expect(() => fx.draw(ctx, 50)).not.toThrow();
   });

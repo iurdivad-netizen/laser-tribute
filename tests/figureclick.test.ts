@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/app';
-import { FIGURE_W, RISE, figureMask, unitFigure } from '../src/art/figure';
+import { FIGURE_W, RISE, figureMask, overhang, unitFigure } from '../src/art/figure';
 import { createMission } from '../src/core/missions';
 import type { Unit } from '../src/core/types';
 import { setZoom, tileToScreen } from '../src/render/camera';
@@ -20,19 +20,20 @@ function inMission() {
   return { app, wait: () => { t += 500; } };
 }
 
-/** The screen point of an opaque pixel of the unit's figure that lies in the part above his feet tile. */
+/** The screen point of an opaque pixel of the unit's figure over the tile above his feet tile. */
 function headPoint(app: App, u: Unit) {
   const { figure, flip } = unitFigure(u.side, u.facing, u.weapon);
   const mask = figureMask(figure, flip);
-  let i = 0;
-  while (mask[i] === 0) i++;
+  const out = overhang(figure);
+  let i = (RISE - 14) * FIGURE_W;
+  while (mask[i] === 0 || i % FIGURE_W < out || i % FIGURE_W >= out + 16) i++;
   const lx = i % FIGURE_W;
   const ly = Math.floor(i / FIGURE_W);
   expect(ly).toBeLessThan(RISE);
   const c = app.controller!;
   const s = tileToScreen(app.camera, app.layout, c.state.width, c.state.height, u.pos);
   const k = s.tile / 16;
-  return { x: s.x + (lx + 0.5) * k, y: s.y + (ly - RISE + 0.5) * k };
+  return { x: s.x + (lx - out + 0.5) * k, y: s.y + (ly - RISE + 0.5) * k };
 }
 
 describe('clicking and hovering a figure', () => {

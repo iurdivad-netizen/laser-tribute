@@ -1,21 +1,20 @@
 import type { Atlas } from '../art/atlas';
-import { ATTACK_MS, CLAW_LANDS_MS, FALL_MS, type HybridAct } from '../art/creatures';
+import { ATTACK_MS, STAB_LANDS_MS, FALL_MS, type UnitAct } from '../art/creatures';
 import { directionTo, frameFor } from '../art/sprite';
-import type { Pose } from '../art/figure';
+import { THROW_AT } from '../art/figure';
 import type { SpriteName } from '../art/sprites';
 import { CONFIG } from '../core/config';
 import { defaultFont, drawText } from '../ui/text';
-import type { GameEvent, Pos } from '../core/types';
+import { faceToward } from '../core/geometry';
+import type { Facing, GameEvent, Pos } from '../core/types';
 import { drawFireFx, fireFxDuration, fireFxFrame, fireFxKey, type FireFx, type FireFxKey } from './firefx';
 
 const T = CONFIG.tileSize;
 
 type Effect =
   | { kind: 'move'; unitId: string; from: Pos; to: Pos; start: number; dur: number; eased: boolean; stride: 0 | 1 }
-  | { kind: 'fire'; unitId: string; start: number; dur: number }
   | { kind: 'hurt'; unitId: string; start: number; dur: number }
-  | { kind: 'act'; pose: 'fire' | 'fall'; unitId: string; start: number; dur: number }
-  | { kind: 'throw'; unitId: string; start: number; dur: number }
+  | { kind: 'act'; pose: 'fire' | 'throw' | 'stab' | 'flinch' | 'reload' | 'heal' | 'fall'; unitId: string; facing?: Facing; start: number; dur: number }
   | { kind: 'hold'; unitId: string; start: number; dur: number }
   | { kind: 'veil'; at: Pos[]; start: number; dur: number }
   | { kind: 'door'; at: Pos; open: boolean; explored?: boolean[][]; start: number; dur: number }
@@ -23,7 +22,7 @@ type Effect =
   | { kind: 'impact'; tier: { trauma: number; freeze: number }; start: number; dur: number }
   | { kind: 'kick'; unitId: string; dx: number; dy: number; start: number; dur: number }
   | { kind: 'text'; text: string; px: Pos; colour: string; scale: number; start: number; dur: number }
-  | { kind: 'shot'; from: Pos; to: Pos; hit: boolean; start: number; dur: number }
+  | { kind: 'shot'; from: Pos; to: Pos; muzzle?: Pos; hit: boolean; start: number; dur: number }
   | { kind: 'flash'; at: Pos; color: string; start: number; dur: number }
   | { kind: 'sprite'; frames: SpriteName[]; px: Pos; scale: number; fade: boolean; start: number; dur: number }
   | { kind: 'fx'; key: FireFxKey; px: Pos; flip: boolean; start: number; dur: number };
@@ -42,6 +41,8 @@ export interface AddContext {
   seen?: boolean[];
   sideOf?: (unitId: string) => 'player' | 'enemy' | undefined;
   hybrid?: (unitId: string) => boolean;
+  /** Where a soldier's muzzle is when he fires that way, in pixels from the top left of his tile. */
+  muzzle?: (unitId: string, facing: Facing) => Pos | null;
   /** What the player had explored before the command, so a door held up by a lob hides the room behind it. */
   explored?: boolean[][];
 }
@@ -68,14 +69,18 @@ export const ENEMY_STEP_MS = 300;
 /** Two steps this close together are one walk. */
 const WALK_GAP_MS = 60;
 const HURT_MS = 90;
-/** How long a shooter's recoil and firing pose last. */
+/** How long a shot pushes the shooter's figure back. */
 const FIRE_MS = 150;
 /** How long a thrown grenade is in the air: its blast, and the deaths it causes, wait this long. */
 export const LOB_MS = 300;
 /** pixelfx's dust is pale on the dark floors, so it is drawn faint. */
 const DUST_ALPHA = 0.45;
-/** How long the thrower keeps his arm up. */
-const THROW_MS = 220;
+/** How long a throw lasts, the follow-through included. */
+const THROW_MS = 300;
+/** How long a soldier is rocked by a hit, takes to change a magazine, and kneels to heal. */
+const FLINCH_MS = 200;
+const RELOAD_MS = 560;
+const HEAL_MS = 520;
 /** How far below the tile's middle the smoke pop's baked point goes, so its cloud is centred on the tile. */
 const SMOKEPOP_DROP = 20;
 const FLOAT_MS = 700;
@@ -84,7 +89,7 @@ export const easeOutQuad = (p: number): number => 1 - (1 - p) * (1 - p);
 export const easeOutCubic = (p: number): number => 1 - (1 - p) ** 3;
 
 /** How far above its tile's centre a soldier's chest is: shots and blows start and end there, not at the feet. */
-export const AIM_RAISE = 8;
+export const AIM_RAISE = 14;
 export const aimPoint = (p: Pos): Pos => ({ x: p.x * T + T / 2, y: p.y * T + T / 2 - AIM_RAISE });
 const tilePx = (p: Pos) => ({ x: p.x * T, y: p.y * T });
 
@@ -192,22 +197,26 @@ export class Effects {
     // one steady glide. A lone step (an enemy's, a reaction) eases out.
     const walking = (unitId: string, start: number) =>
       this.list.some((e) => e.kind === 'move' && e.unitId === unitId && start - (e.start + e.dur) < WALK_GAP_MS);
-    let landing = 0; // set by a thrown grenade or a swung claw: it and the deaths after it happen when it comes down
+    let landing = 0; // set by a shot, a thrown grenade or a blow: the deaths after it happen when it lands
     events.forEach((e, i) => {
       const seen = ctx.seen?.[i] ?? true;
       const now = this.clock(rawNow);
+      // whoever does something new is done with what he did before, or he would go back to it afterwards
+      if (['moved', 'shot', 'stab', 'grenade', 'reloaded', 'healed'].includes(e.type) && 'unitId' in e) {
+        this.list = this.list.filter((o) => o.kind !== 'act' || o.unitId !== e.unitId || o.pose === 'fall' || o.start >= now);
+      }
       const hurt = (unitId: string) => (ctx.sideOf?.(unitId) === 'player' ? '#ff6b6b' : '#ffe14d');
       if (e.type === 'moved') {
         // the legs take turns along a walk; a lone step starts with the first. Kept apart from the list, which draw()
         // empties of finished steps in the short gap between two steps of a walk.
         const last = this.strides.get(e.unitId);
         const stride = last && now - last.end < WALK_GAP_MS ? ((1 - last.stride) as 0 | 1) : 0;
-        // a hybrid's step fills the whole time to the next one, so it prowls on instead of stopping on every tile; one
+        // an enemy's step fills the whole time to the next one, so it walks on instead of stopping on every tile; one
         // still under way (out of sight the steps come faster) gives way to it. Shot at on the way (reaction fire comes in
         // the same batch), it takes the short step, to be where the shot lands.
-        const hybrid = !!ctx.hybrid?.(e.unitId);
-        const prowls = hybrid && !events.some((o) => o.type === 'shot' && o.targetId === e.unitId);
-        if (hybrid) this.list = this.list.filter((o) => o.kind !== 'move' || o.unitId !== e.unitId);
+        const enemy = ctx.sideOf?.(e.unitId) === 'enemy';
+        const prowls = enemy && !events.some((o) => o.type === 'shot' && o.targetId === e.unitId);
+        if (enemy) this.list = this.list.filter((o) => o.kind !== 'move' || o.unitId !== e.unitId);
         const dur = prowls ? ENEMY_STEP_MS : STEP_MS;
         this.strides.set(e.unitId, { stride, end: now + dur });
         this.list.push({ kind: 'move', unitId: e.unitId, from: e.from, to: e.to, start: now, dur, eased: !prowls && !walking(e.unitId, now), stride });
@@ -218,37 +227,43 @@ export class Effects {
           if (e.hit && e.crit) this.impact(FEEL.crit, rawNow);
           this.float(e.hit ? String(e.damage) : 'MISS', e.impact, e.hit ? hurt(e.targetId) : '#9aa0b5', now, e.crit ? 2 : 1);
         }
-        this.list.push({ kind: 'shot', from: e.from, to: e.impact, hit: e.hit, start: now, dur: SHOT_MS });
+        const facing = faceToward(e.from, e.impact) ?? undefined;
+        const gun = facing !== undefined && ctx.muzzle?.(e.unitId, facing);
+        const from = gun ? { x: e.from.x * T + gun.x, y: e.from.y * T + gun.y } : aimPoint(e.from);
+        const to = aimPoint(e.impact);
         const dir = directionTo(e.from, e.impact);
+        // a long gun point-blank already reaches the target: no streak, which would fly back
+        if ((to.x - from.x) * dir.x + (to.y - from.y) * dir.y > 0) {
+          this.list.push({ kind: 'shot', from: e.from, to: e.impact, hit: e.hit, start: now, dur: SHOT_MS, ...(gun && { muzzle: from }) });
+        }
         // the shooter's gun kicks back and the boots scuff up dust: once for a burst, whose rounds all arrive together
-        if (!this.list.some((f) => f.kind === 'fire' && f.unitId === e.unitId && f.start === now)) {
+        if (!this.list.some((f) => f.kind === 'act' && f.unitId === e.unitId && f.start === now)) {
           this.kick(e.unitId, -dir.x * RECOIL_PX, -dir.y * RECOIL_PX, now, FIRE_MS);
           if (seen && !this.reducedMotion) this.dust(e.from, now);
         }
-        this.list.push({ kind: 'fire', unitId: e.unitId, start: now, dur: FIRE_MS });
-        this.list.push({ kind: 'act', pose: 'fire', unitId: e.unitId, start: now, dur: ATTACK_MS });
+        this.list.push({ kind: 'act', pose: 'fire', unitId: e.unitId, facing, start: now, dur: ATTACK_MS });
         if (e.hit) this.kick(e.targetId, dir.x * STAGGER_PX, dir.y * STAGGER_PX, now + 60, 170); // the target rocks away
         if (e.hit) this.list.push({ kind: 'hurt', unitId: e.targetId, start: now + LANDS_MS, dur: HURT_MS });
-        // pixelfx flashes: at the muzzle, a little out from the chest towards the target, and where the shot lands
-        const from = aimPoint(e.from);
-        const to = aimPoint(e.impact);
+        if (e.hit) landing = LANDS_MS;
+        if (e.hit) this.flinch(e.targetId, now + LANDS_MS, ctx);
+        // pixelfx flashes: at the muzzle (without one, a little out from the chest towards the target) and where the shot lands
+        const chest = aimPoint(e.from); // the way they point
         const reach = Math.hypot(to.x - from.x, to.y - from.y) || 1;
-        const muzzle = { x: from.x + ((to.x - from.x) / reach) * MUZZLE_OUT, y: from.y + ((to.y - from.y) / reach) * MUZZLE_OUT };
-        if (!ctx.hybrid?.(e.unitId)) this.fx('muzzle', muzzle, from, to, now); // a hybrid's own frames draw its blast
-        this.fx(!e.hit ? 'miss' : e.crit ? 'crit' : 'hit', to, from, to, now + LANDS_MS);
+        const muzzle = gun ? from : { x: from.x + ((to.x - from.x) / reach) * MUZZLE_OUT, y: from.y + ((to.y - from.y) / reach) * MUZZLE_OUT };
+        if (!ctx.hybrid?.(e.unitId)) this.fx('muzzle', muzzle, chest, to, now); // a hybrid's own frames draw its blast
+        this.fx(!e.hit ? 'miss' : e.crit ? 'crit' : 'hit', to, chest, to, now + LANDS_MS);
       } else if (e.type === 'arrived') {
         // felt even out of sight: the whole view quakes, with a blast where it stands
         this.impact(FEEL.arrival, rawNow);
         const floor = { x: e.at.x * T + T / 2, y: e.at.y * T + T / 2 };
         this.fx('frag', floor, floor, floor, now);
       } else if (e.type === 'stab') {
-        if (e.claw) {
-          // a claw is swung before it lands: the blow, and a death it causes, wait for it
-          landing = CLAW_LANDS_MS;
-          this.list.push({ kind: 'act', pose: 'fire', unitId: e.unitId, start: now, dur: ATTACK_MS });
-          const dir = directionTo(e.from, e.at);
-          if (e.hit) this.kick(e.targetId, dir.x * RECOIL_PX, dir.y * RECOIL_PX, now + landing, 170);
-        }
+        // a claw is swung, and a knife drawn back, before it lands: the blow, and a death it causes, wait for it
+        landing = STAB_LANDS_MS;
+        this.list.push({ kind: 'act', pose: e.claw ? 'fire' : 'stab', unitId: e.unitId, facing: faceToward(e.from, e.at) ?? undefined, start: now, dur: ATTACK_MS });
+        const dir = directionTo(e.from, e.at);
+        const shove = e.claw ? RECOIL_PX : STAGGER_PX;
+        if (e.hit) this.kick(e.targetId, dir.x * shove, dir.y * shove, now + landing, 170);
         if (seen) {
           if (e.hit) this.impact(FEEL.stab, rawNow, landing);
           this.float(e.hit ? String(e.damage) : 'MISS', e.at, e.hit ? hurt(e.targetId) : '#9aa0b5', now + landing);
@@ -257,27 +272,29 @@ export class Effects {
         const from = aimPoint(e.from);
         const to = aimPoint(e.at);
         if (e.hit) this.list.push({ kind: 'hurt', unitId: e.targetId, start: now + landing, dur: HURT_MS });
+        if (e.hit) this.flinch(e.targetId, now + landing, ctx);
         if (e.claw) this.fx(e.hit ? 'hit' : 'miss', to, from, to, now + landing); // its own frames draw the swing
-        else this.fx('stab', from, from, to, now);
+        else this.fx('stab', from, from, to, now + STAB_LANDS_MS - 50);
       } else if (e.type === 'died') {
         if (seen) this.impact(FEEL.kill, rawNow, landing);
         if (landing) this.list.push({ kind: 'hold', unitId: e.unitId, start: now, dur: landing });
         this.list.push({ kind: 'act', pose: 'fall', unitId: e.unitId, start: now + landing, dur: FALL_MS });
-        // a hybrid's fall is drawn, and its blood is green
-        if (!ctx.hybrid?.(e.unitId)) this.sprite(['splash'], tilePx(e.at), now + landing, 450, { fade: true });
       } else if (e.type === 'grenade') {
         // pixelfx blasts, standing on the middle of the tile the grenade lands on
         const floor = { x: e.at.x * T + T / 2, y: e.at.y * T + T / 2 };
         if (e.from) {
           landing = LOB_MS;
-          this.list.push({ kind: 'throw', unitId: e.unitId, start: now, dur: THROW_MS });
+          this.list.push({ kind: 'act', pose: 'throw', unitId: e.unitId, facing: faceToward(e.from, e.at) ?? undefined, start: now, dur: THROW_MS });
           this.list.push({ kind: 'lob', from: e.from, to: e.at, start: now, dur: LOB_MS });
           // shortcut: a tile already burning or smoking is veiled too, for the length of one throw
           if (e.hazards.length) this.list.push({ kind: 'veil', at: e.hazards, start: now, dur: LOB_MS });
           for (const d of e.doorsDestroyed) this.list.push({ kind: 'door', at: d, open: !!d.open, explored: ctx.explored, start: now, dur: LOB_MS });
         }
         const blow = now + landing;
-        for (const h of e.hits) if (h.damage > 0) this.list.push({ kind: 'hurt', unitId: h.unitId, start: blow, dur: HURT_MS });
+        for (const h of e.hits) if (h.damage > 0) {
+          this.list.push({ kind: 'hurt', unitId: h.unitId, start: blow, dur: HURT_MS });
+          this.flinch(h.unitId, blow, ctx);
+        }
         if (seen && e.kind !== 'smoke') this.impact(e.kind === 'flash' ? FEEL.flash : FEEL.frag, rawNow, landing);
         if (e.kind === 'flash') {
           this.fx('flashbang', floor, floor, floor, blow);
@@ -293,11 +310,18 @@ export class Effects {
         if (seen) this.float(String(e.damage), e.at, hurt(e.unitId), now);
         this.sprite(['spark'], { x: e.at.x * T, y: e.at.y * T - AIM_RAISE }, now, 220, { fade: true });
       } else if (e.type === 'healed') {
-        this.list.push({ kind: 'flash', at: e.at, color: '100,255,140', start: now, dur: 300 });
+        if (seen) this.float(`+${e.amount}`, e.at, '#64ff8c', now);
+        this.list.push({ kind: 'act', pose: 'heal', unitId: e.unitId, facing: faceToward(e.from, e.at) ?? undefined, start: now, dur: HEAL_MS });
       } else if (e.type === 'reloaded') {
-        this.list.push({ kind: 'flash', at: e.at, color: '120,200,255', start: now, dur: 250 });
+        if (seen) this.float('RELOAD', e.at, '#78c8ff', now);
+        this.list.push({ kind: 'act', pose: 'reload', unitId: e.unitId, start: now, dur: RELOAD_MS });
       }
     });
+  }
+
+  /** A soldier rocks back when he is hit; the creatures have no such frames. */
+  private flinch(unitId: string, start: number, ctx: AddContext): void {
+    if (!ctx.hybrid?.(unitId)) this.list.push({ kind: 'act', pose: 'flinch', unitId, start, dur: FLINCH_MS });
   }
 
   /** A short nudge of a unit's figure along (dx, dy) pixels that fades out; none under reduced motion. */
@@ -345,38 +369,14 @@ export class Effects {
     return this.list.filter((e): e is Extract<Effect, { kind: 'door' }> => e.kind === 'door' && now < e.start + e.dur);
   }
 
-  /** A walking unit bobs up one pixel for the first half of each step. */
-  unitBob(unitId: string, rawNow: number): -1 | 0 {
+  /** What a unit is doing: its fall, else the last of its attacks and steps to start, else standing (breathing by the clock). */
+  unitAct(unitId: string, rawNow: number): UnitAct {
     const now = this.clock(rawNow);
-    for (const e of this.list) {
-      if (e.kind !== 'move' || e.unitId !== unitId) continue;
-      const p = (now - e.start) / e.dur;
-      if (p < 0 || p >= 1) continue;
-      return p < 0.5 ? -1 : 0;
-    }
-    return 0;
-  }
-
-  /** Which figure a unit shows: a step frame in the first half of each walking step, the firing or throwing pose. */
-  unitPose(unitId: string, rawNow: number): Pose {
-    const now = this.clock(rawNow);
-    const live = (e: { unitId: string; start: number; dur: number }) => e.unitId === unitId && now >= e.start && now < e.start + e.dur;
-    if (this.list.some((e) => e.kind === 'throw' && live(e))) return 'throw';
-    if (this.list.some((e) => e.kind === 'fire' && live(e))) return 'fire';
-    for (const e of this.list) {
-      if (e.kind === 'move' && live(e) && now - e.start < e.dur / 2) return e.stride === 0 ? 'step0' : 'step1';
-    }
-    return 'stand';
-  }
-
-  /** What a hybrid is doing: its fall, else the last of its attacks and steps to start, else standing (breathing by the clock). */
-  hybridAct(unitId: string, rawNow: number): HybridAct {
-    const now = this.clock(rawNow);
-    let found: HybridAct | null = null;
+    let found: UnitAct | null = null;
     let since = -Infinity;
     for (const e of this.list) {
       if ((e.kind !== 'act' && e.kind !== 'move') || e.unitId !== unitId || now < e.start || now >= e.start + e.dur) continue;
-      const act: HybridAct = { pose: e.kind === 'act' ? e.pose : e.stride === 0 ? 'step0' : 'step1', age: now - e.start, dur: e.dur };
+      const act: UnitAct = { pose: e.kind === 'act' ? e.pose : e.stride === 0 ? 'step0' : 'step1', age: now - e.start, dur: e.dur, ...(e.kind === 'act' && { facing: e.facing }) };
       if (act.pose === 'fall') return act;
       if (e.start >= since) [found, since] = [act, e.start];
     }
@@ -401,7 +401,7 @@ export class Effects {
       if (p < 0 || p >= 1) continue;
       if (e.kind === 'shot') {
         // a short bright streak flies to the target and leaves a faint trail that fades
-        const from = aimPoint(e.from);
+        const from = e.muzzle ?? aimPoint(e.from);
         const to = aimPoint(e.to);
         const length = Math.hypot(to.x - from.x, to.y - from.y);
         const flown = Math.min(1, p / SHOT_FLIGHT);
@@ -410,6 +410,7 @@ export class Effects {
         out.push({ type: 'line', from, to: head, hit: e.hit, alpha: TRAIL_ALPHA * (1 - p) });
         if (flown < 1) out.push({ type: 'line', from: along(Math.max(0, flown * length - STREAK_PX)), to: head, hit: e.hit, alpha: 1 });
       } else if (e.kind === 'lob') {
+        if (now - e.start < THROW_AT[1]) continue; // still in the hand
         // from above the thrower's shoulder to the floor of the target tile, arcing higher the farther it goes
         const from = { x: aimPoint(e.from).x, y: aimPoint(e.from).y - AIM_RAISE };
         const to = { x: e.to.x * T + T / 2, y: e.to.y * T + T / 2 };

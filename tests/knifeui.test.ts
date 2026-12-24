@@ -65,7 +65,7 @@ describe('stab effects', () => {
       [{ type: 'stab', unitId: 'p1', targetId: 'e1', hit: true, damage: 60, from: { x: 1, y: 1 }, at: { x: 2, y: 1 } }],
       0,
     );
-    expect(fx.frames(50).some((d) => d.type === 'fx' && d.key.startsWith('stab_'))).toBe(true);
+    expect(fx.frames(100).some((d) => d.type === 'fx' && d.key.startsWith('stab_'))).toBe(true);
     expect(fx.frames(5000)).toEqual([]);
   });
 });

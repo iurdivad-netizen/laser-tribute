@@ -104,7 +104,7 @@ describe('soundsFor: other events', () => {
 describe('gadget sounds', () => {
   it('a heal chimes at full volume when audible, quietly otherwise; a scan pings only for the player', () => {
     const s = state();
-    const heal = { type: 'healed', unitId: 'p1', targetId: 'p2', amount: 25, at } as const;
+    const heal = { type: 'healed', unitId: 'p1', targetId: 'p2', amount: 25, from: at, at } as const;
     expect(soundsFor(heal, s, true)).toEqual([{ name: 'heal', volume: 1 }]);
     expect(soundsFor(heal, s, false)).toEqual([{ name: 'heal', volume: 0.35 }]);
     const scan: GameEvent = { type: 'scanned', unitId: 'p1', found: [] };

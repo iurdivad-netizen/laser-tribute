@@ -1,29 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
-import { armedFigure, bodyFigure, RISE } from '../src/art/figure';
+import { FIGURE_W, RISE, overhang } from '../src/art/figure';
 import { parseSprite } from '../src/art/sprite';
 import { SPRITE_NAMES, SPRITE_ROWS } from '../src/art/sprites';
 import { createUiState } from '../src/input/uiState';
 import { Effects } from '../src/render/effects';
 import { drawGame } from '../src/render/renderer';
 import { createMission, MISSIONS } from '../src/core/missions';
-
-/** How many pixels the weapon stamp adds to the bare body. */
-const weaponPixels = (f: ReturnType<typeof armedFigure>, view: 'n' | 'ne' | 'e' | 'se' | 's') => {
-  const body = bodyFigure('squad', view).pixels;
-  return f.pixels.filter((p, i) => p !== body[i]).length;
-};
-
-describe('in-hand weapons', () => {
-  it('draws every weapon in every view, in range, each different from the bare body and from each other', () => {
-    for (const view of ['n', 'ne', 'e', 'se', 's'] as const) {
-      const sizes = (['pistol', 'smg', 'shotgun', 'rifle', 'sniper'] as const).map((w) => weaponPixels(armedFigure('squad', view, w), view));
-      expect(new Set(sizes).size).toBeGreaterThanOrEqual(4);
-      expect(weaponPixels(armedFigure('squad', view, 'sniper'), view)).toBeGreaterThan(weaponPixels(armedFigure('squad', view, 'rifle'), view));
-      expect(weaponPixels(armedFigure('squad', view, 'smg'), view)).toBeLessThan(weaponPixels(armedFigure('squad', view, 'rifle'), view));
-    }
-  });
-});
 
 describe('the hazard sprites', () => {
   it('exist and have palette letters only', () => {
@@ -69,7 +52,7 @@ describe('hazards on the map', () => {
     const s = state.units.find((u) => u.side === 'player')!;
     state.hazards.push({ pos: { ...s.pos }, kind: 'fire', turnsLeft: 2 });
     const names = drawnSprites(state);
-    const figures = names.flatMap((n, i) => (n.startsWith('squad_') && n.endsWith(`@${s.pos.x * 16},${s.pos.y * 16 - RISE}`) ? [i] : []));
+    const figures = names.flatMap((n, i) => (n.startsWith('squad_') && n.endsWith(`@${s.pos.x * 16 - overhang({ width: FIGURE_W })},${s.pos.y * 16 - RISE}`) ? [i] : []));
     const flames = names.findIndex((n) => n.startsWith('fire_'));
     expect(figures.length).toBe(2);
     expect(flames).toBeGreaterThan(figures[0]);

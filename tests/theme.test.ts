@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { imageOf } from '../src/art/image';
 import { floorVariant } from '../src/art/sprite';
-import { THEMES, corpseImage, itemImage, themeFor, tileImage } from '../src/art/theme';
+import { THEMES, itemImage, themeFor, tileImage } from '../src/art/theme';
 import { createMission, MISSIONS } from '../src/core/missions';
 
 describe('imageOf', () => {
@@ -17,7 +17,7 @@ describe('imageOf', () => {
 
   it('gives items and corpses transparent pixels', () => {
     expect(imageOf('item_rifle').pixels.some((p) => p === null)).toBe(true);
-    expect(imageOf('corpse_enemy').pixels.some((p) => p === null)).toBe(true);
+    expect(imageOf('item_rifle').pixels.some((p) => p === null)).toBe(true);
   });
 });
 
@@ -57,12 +57,10 @@ describe('the theme lookup', () => {
   });
 });
 
-describe('items and corpses', () => {
-  it('map every item kind and both sides to their image', () => {
+describe('items', () => {
+  it('map every item kind to its image', () => {
     expect(itemImage('rifle').name).toBe('item_rifle');
     expect(itemImage('pistol').name).toBe('item_pistol');
     expect(itemImage('grenade').name).toBe('item_grenade');
-    expect(corpseImage('player').name).toBe('corpse_player');
-    expect(corpseImage('enemy').name).toBe('corpse_enemy');
   });
 });

@@ -1,6 +1,6 @@
 import { CREATURE_ART } from './creatures.generated';
 import type { Figure, FigureView } from './figure';
-import type { CreatureRole, EnemyRole } from '../core/types';
+import type { CreatureRole, EnemyRole, Facing } from '../core/types';
 
 // The hybrid creatures and what they come from: original art built by scripts/build-creatures.mjs.
 const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-/:;<=>?@[]^_{|}~';
@@ -78,8 +78,8 @@ export const HYBRID_RISE = { riftstalker: 24, broodwarden: 18 } as const;
 
 /** When each of the four attack frames starts, in ms: the riftstalker's shot has left at once and its arm comes down
  *  after it, the broodwarden winds up first and strikes on its third frame. */
-export const CLAW_LANDS_MS = 110;
-const ATTACK_AT = { riftstalker: [0, 90, 180, 270], broodwarden: [0, 50, CLAW_LANDS_MS, 240] } as const;
+export const STAB_LANDS_MS = 110;
+const ATTACK_AT = { riftstalker: [0, 90, 180, 270], broodwarden: [0, 50, STAB_LANDS_MS, 240] } as const;
 export const ATTACK_MS = 350;
 export const FALL_MS = 420;
 const FALL_FRAMES = 6;
@@ -87,8 +87,8 @@ const BREATH_MS = 600;
 /** The rows that sink a pixel, from the top, as it breathes out: none, down to the shoulders, down to the waist. */
 const BREATH = [0, 14, 22, 14];
 
-/** What a hybrid is doing, and for how many ms; a step tells which leg it is on. */
-export interface HybridAct { pose: 'stand' | 'step0' | 'step1' | 'fire' | 'fall'; age: number; dur: number }
+/** What a unit is doing, and for how many ms; a step tells which leg it is on, and a blow which way it goes. Only soldiers aim, throw, stab, flinch, reload and heal. */
+export interface UnitAct { pose: 'stand' | 'step0' | 'step1' | 'aim' | 'fire' | 'throw' | 'stab' | 'flinch' | 'reload' | 'heal' | 'fall'; age: number; dur: number; facing?: Facing }
 
 /** The upper `rows` of a figure a pixel lower, over the row below them. */
 function sunk(f: Figure, name: string, rows: number): Figure {
@@ -113,19 +113,20 @@ export function flashed(f: Figure): Figure {
   return out;
 }
 
-/** The soft shadow a hybrid stands on, drawn see-through. */
-export const HYBRID_SHADOW: Figure = (() => {
-  const [width, height] = [36, 9];
-  const inside = (x: number, y: number) => ((x - 17.5) / 18) ** 2 + ((y - 4) / 4.5) ** 2 <= 1;
-  return { name: 'creature_shadow', width, height, pixels: Array.from({ length: width * height }, (_, i) => (inside(i % width, Math.floor(i / width)) ? '#000000' : null)) };
-})();
+/** The soft shadow a unit stands on, drawn see-through. */
+const shadow = (name: string, width: number, height: number): Figure => {
+  const inside = (x: number, y: number) => ((x - (width - 1) / 2) / (width / 2)) ** 2 + ((y - (height - 1) / 2) / (height / 2)) ** 2 <= 1;
+  return { name, width, height, pixels: Array.from({ length: width * height }, (_, i) => (inside(i % width, Math.floor(i / width)) ? '#000000' : null)) };
+};
+export const HYBRID_SHADOW = shadow('creature_shadow', 36, 9);
+export const SOLDIER_SHADOW = shadow('soldier_shadow', 20, 7);
 
 /** The figure of a hybrid in the middle of what it is doing. */
-export function hybridFigure(role: CreatureRole, view: FigureView, { pose, age, dur }: HybridAct): Figure {
+export function hybridFigure(role: CreatureRole, view: FigureView, { pose, age, dur }: UnitAct): Figure {
   const part = Math.max(0, Math.min(0.999, age / dur));
   if (pose === 'fall') return hybridFrame(role, `fall${Math.floor(part * FALL_FRAMES)}`);
   if (pose === 'fire') return hybridFrame(role, `${view}_fire${ATTACK_AT[role].filter((t) => age >= t).length - 1}`);
-  if (pose !== 'stand') return hybridFrame(role, `${view}_walk${(pose === 'step0' ? 0 : 2) + Math.floor(part * 2)}`);
+  if (pose === 'step0' || pose === 'step1') return hybridFrame(role, `${view}_walk${(pose === 'step0' ? 0 : 2) + Math.floor(part * 2)}`);
   const still = hybridFrame(role, `${view}_stand`);
   const rows = BREATH[Math.floor(age / BREATH_MS) % BREATH.length];
   return rows ? sunk(still, `${role}_${view}_breath${rows}`, rows) : still;

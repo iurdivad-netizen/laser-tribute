@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
-import { RISE } from '../src/art/figure';
+import { FIGURE_W, RISE, overhang } from '../src/art/figure';
 import type { SpriteName } from '../src/art/sprites';
 import { createMission, MISSIONS } from '../src/core/missions';
 import { createUiState } from '../src/input/uiState';
@@ -130,7 +130,7 @@ describe('the world is drawn through the camera', () => {
     expect(scale.args[0]).toBeCloseTo(o.tile / 16, 6);
     expect(rect.args).toEqual([layout.map.x, layout.map.y, layout.map.w, layout.map.h]);
     expect(calls.some((c) => c.name === 'clip')).toBe(true);
-    expect(drawn.some((d) => d.name.startsWith('squad_') && d.x === p1.pos.x * 16 && d.y === p1.pos.y * 16 - RISE)).toBe(true);
+    expect(drawn.some((d) => d.name.startsWith('squad_') && d.x === p1.pos.x * 16 - overhang({ width: FIGURE_W }) && d.y === p1.pos.y * 16 - RISE)).toBe(true);
     // the panel is drawn after the world is restored
     const restore = calls.findIndex((c) => c.name === 'restore');
     const firstPanelFill = calls.findIndex((c, i) => i > restore && c.name === 'fillRect');

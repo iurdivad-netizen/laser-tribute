@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
-import { bodyFigure, type Figure } from '../src/art/figure';
-import { POOL_COLOUR, corpseLook, corpsePose, rotateCCW, rotateCW } from '../src/art/corpse';
-import { imageOf } from '../src/art/image';
+import type { Figure } from '../src/art/figure';
+import { POOL_COLOUR, corpseLook, corpsePose, spreadingPool } from '../src/art/corpse';
 import { createUiState } from '../src/input/uiState';
 import { Effects } from '../src/render/effects';
 import { drawGame } from '../src/render/renderer';
@@ -18,8 +17,6 @@ const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
-const opaque = (f: Figure) => f.pixels.filter((p) => p !== null).length;
-
 /** A dead enemy in a corridor, `before` floor tiles to its west and `after` to its east. */
 function dead(before: number, after: number, id = 'e1') {
   const s = makeState(corridorRows('.'.repeat(before) + 'E' + '.'.repeat(after)));
@@ -30,51 +27,29 @@ function dead(before: number, after: number, id = 'e1') {
   return { s, u };
 }
 
-describe('rotating a figure', () => {
-  const f = bodyFigure('squad', 's');
-  it('turns 16x32 into 32x16 and keeps every pixel', () => {
-    for (const r of [rotateCW(f), rotateCCW(f)]) {
-      expect([r.width, r.height]).toEqual([32, 16]);
-      expect(opaque(r)).toBe(opaque(f));
-    }
-  });
-
-  it('moves each pixel to the place a quarter turn gives it', () => {
-    const n = f.pixels.findIndex((p) => p !== null);
-    const [x, y] = [n % 16, Math.floor(n / 16)];
-    expect(rotateCW(f).pixels[x * 32 + (31 - y)]).toBe(f.pixels[n]); // the top of the figure ends at the right
-    expect(rotateCCW(f).pixels[(15 - x) * 32 + y]).toBe(f.pixels[n]); // and at the left the other way
-  });
-
-  it('is reversible', () => {
-    expect(rotateCCW(rotateCW(f)).pixels).toEqual(f.pixels);
-    expect(rotateCW(rotateCCW(f)).pixels).toEqual(f.pixels);
-  });
-});
-
 describe('the lying poses', () => {
-  for (const side of ['squad', 'enemy'] as const) {
-    it(`give ten different 32x16 poses for the ${side}`, () => {
-      const poses = Array.from({ length: 10 }, (_, i) => corpsePose(side, i));
-      for (const p of poses) expect([p.width, p.height]).toEqual([32, 16]);
-      expect(new Set(poses.map((p) => p.name)).size).toBe(10);
-      expect(new Set(poses.map((p) => p.pixels.join('|'))).size).toBe(10);
-      expect(corpsePose(side, 3)).toBe(corpsePose(side, 3));
-    });
-  }
-
-  it('show the soldier a little darker than alive, with a pool wider than the body behind him', () => {
-    const src = bodyFigure('squad', 's').pixels.find((p) => p !== null)!;
-    const dim = '#' + [1, 3, 5].map((i) => Math.round(parseInt(src.slice(i, i + 2), 16) * 0.8).toString(16).padStart(2, '0')).join('');
-    const pose = corpsePose('squad', 0);
-    expect(pose.pixels).toContain(dim);
-    expect(pose.pixels.filter((p) => p === POOL_COLOUR.base).length).toBeGreaterThan(30);
-    expect(pose.pixels.filter((p) => p === POOL_COLOUR.light).length).toBeGreaterThan(0);
+  it('are five each way: 32x16 with the head to a side, 16x32 with it up, and one curled up on 16x16', () => {
+    const names = new Set<string>();
+    const looks = new Set<string>();
+    for (const side of ['squad', 'enemy'] as const) for (const head of ['left', 'right', 'up'] as const) for (let i = 0; i < 5; i++) {
+      const p = corpsePose(side, i, head);
+      expect([p.width, p.height]).toEqual(head === 'up' ? [16, 32] : [32, 16]);
+      expect(corpsePose(side, i, head)).toBe(p);
+      names.add(p.name);
+      looks.add(p.pixels.join());
+    }
+    expect([names.size, looks.size]).toEqual([30, 30]);
+    expect([corpsePose('squad', 0, 'curled').width, corpsePose('squad', 0, 'curled').height]).toEqual([16, 16]);
   });
 
-  it('use a blood colour that stands out from the floor, in the poses and the one-tile fallback alike', () => {
+  it('lie in a pool that stands out from the floor, and that spreads as the soldier falls', () => {
+    const body = corpsePose('squad', 0, 'left');
+    const wet = (f: Figure) => f.pixels.filter((p) => p === POOL_COLOUR.base || p === POOL_COLOUR.light).length;
+    expect(wet(body)).toBeGreaterThan(20);
     expect(contrast(POOL_COLOUR.base, FLOOR)).toBeGreaterThanOrEqual(1.8);
-    for (const name of ['corpse_player', 'corpse_enemy'] as const) expect(imageOf(name).pixels).toContain(POOL_COLOUR.base);
+    const grown = [0, 0.3, 0.6, 0.99].map((part) => wet(spreadingPool(body, 0, part)));
+    expect(grown[0]).toBe(0);
+    for (let i = 1; i < 4; i++) expect(grown[i]).toBeGreaterThan(grown[i - 1]);
   });
 });
 
@@ -87,36 +62,44 @@ describe('corpseLook', () => {
     expect(names.size).toBeGreaterThanOrEqual(8);
   });
 
-  it('lies over a free neighbour: the west one or the east one', () => {
+  it('lies over a free neighbour: the west one (the picture starts there) or the east one', () => {
     const sides = new Set<number>();
     const { s, u } = dead(4, 4);
     for (let i = 0; i < 40; i++) {
       const look = corpseLook(s, { ...u, id: `e${i}` });
       expect(look.image.width).toBe(32);
-      sides.add(look.extend);
+      sides.add(look.dx);
     }
-    expect([...sides].sort()).toEqual([-1, 1]);
+    expect([...sides].sort()).toEqual([-1, 0]);
   });
 
   it('turns to the other side when the preferred one is a wall', () => {
     for (let i = 0; i < 20; i++) {
-      expect(corpseLook(dead(0, 4, `e${i}`).s, dead(0, 4, `e${i}`).u).extend).toBe(1);
-      expect(corpseLook(dead(4, 0, `e${i}`).s, dead(4, 0, `e${i}`).u).extend).toBe(-1);
+      expect(corpseLook(dead(0, 4, `e${i}`).s, dead(0, 4, `e${i}`).u).dx).toBe(0);
+      expect(corpseLook(dead(4, 0, `e${i}`).s, dead(4, 0, `e${i}`).u).dx).toBe(-1);
     }
   });
 
-  it('falls back to the one-tile corpse between two walls, beside a door, or over an item', () => {
+  it('curls up between walls, and beside a door or an item', () => {
     const one = dead(0, 0);
-    expect(corpseLook(one.s, one.u)).toEqual({ image: imageOf('corpse_enemy'), extend: 0 });
+    expect(corpseLook(one.s, one.u)).toMatchObject({ head: 'curled', dx: 0, dy: 0, image: { width: 16, height: 16 } });
     const door = dead(0, 2);
     door.s.tiles[1][door.u.pos.x + 1].kind = 'door';
-    expect(corpseLook(door.s, door.u).extend).toBe(0);
+    expect(corpseLook(door.s, door.u).head).toBe('curled');
     const east = dead(0, 2);
     east.s.items.push({ id: 'i1', pos: { x: east.u.pos.x + 1, y: 1 }, kind: 'rifle' });
-    expect(corpseLook(east.s, east.u).extend).toBe(0);
-    const own = dead(3, 3);
-    own.s.items.push({ id: 'i1', pos: { ...own.u.pos }, kind: 'rifle' });
-    expect(corpseLook(own.s, own.u).image.name).toBe('corpse_enemy'); // a pickup under the body must stay visible
+    expect(corpseLook(east.s, east.u).head).toBe('curled');
+  });
+
+  it('lies along a corridor that runs up and down', () => {
+    for (const [y, dy] of [[1, 0], [3, -1]] as const) {
+      const { s, u } = dead(0, 0);
+      s.tiles = Array.from({ length: 5 }, (_, r) => s.tiles[1].map((_t, x) => ({ kind: x === u.pos.x && r > 0 && r < 4 ? 'floor' : 'wall', open: false }) as (typeof s.tiles)[0][0]));
+      s.explored = s.tiles.map((row) => row.map(() => true));
+      s.height = 5;
+      u.pos.y = y;
+      expect(corpseLook(s, u)).toMatchObject({ head: 'up', dx: 0, dy, image: { width: 16, height: 32 } });
+    }
   });
 
   it('does not lie over another corpse', () => {
@@ -124,9 +107,9 @@ describe('corpseLook', () => {
       const { s, u } = dead(4, 4, `e${i}`);
       s.units.push({ ...u, id: 'other', pos: { x: u.pos.x + 1, y: 1 } }); // dead too
       s.units.push({ ...u, id: 'other2', pos: { x: u.pos.x - 1, y: 1 } });
-      expect(corpseLook(s, u).extend).toBe(0);
+      expect(corpseLook(s, u).head).toBe('curled');
       s.units.pop();
-      expect(corpseLook(s, u).extend).toBe(-1);
+      expect(corpseLook(s, u).dx).toBe(-1);
     }
   });
 
@@ -134,16 +117,16 @@ describe('corpseLook', () => {
     for (let i = 0; i < 20; i++) {
       const { s, u } = dead(4, 4, `e${i}`);
       s.explored[1][u.pos.x + 1] = false;
-      expect(corpseLook(s, u).extend).toBe(-1);
+      expect(corpseLook(s, u).dx).toBe(-1);
       s.explored[1][u.pos.x - 1] = false;
-      expect(corpseLook(s, u).extend).toBe(0);
+      expect(corpseLook(s, u).head).toBe('curled');
     }
   });
 
   it('gives the squad its own colours', () => {
     const { s, u } = dead(4, 4);
     u.side = 'player';
-    expect(corpseLook(s, u).image.name).toMatch(/^corpse_player/);
+    expect(corpseLook(s, u).image.name).toMatch(/^corpse_squad_\d+_/);
   });
 });
 
@@ -153,12 +136,12 @@ class FakeCanvas implements CanvasLike {
 }
 const ctx = new Proxy({}, { get: () => () => ({ width: 0 }), set: () => true }) as unknown as CanvasRenderingContext2D;
 
-function drawCorpseHalves(s: ReturnType<typeof makeState>) {
+function drawCorpses(s: ReturnType<typeof makeState>) {
   const atlas = new Atlas((w, h) => new FakeCanvas(w, h));
   const drawn: { name: string; x: number; y: number }[] = [];
   const real = atlas.drawImage.bind(atlas);
   atlas.drawImage = (c, fig, x, y, opts = {}) => {
-    if (fig.name.startsWith('corpse_')) drawn.push({ name: fig.name, x, y });
+    if (/^(corpse|item)_/.test(fig.name)) drawn.push({ name: fig.name, x, y });
     return real(c, fig, x, y, opts);
   };
   drawGame(ctx, s, createUiState('p1'), new Effects(), 0, atlas);
@@ -174,30 +157,25 @@ describe('drawing a lying corpse', () => {
     return { s, u };
   }
 
-  it('draws two 16x16 halves over two neighbouring tiles', () => {
+  it('draws the body over its two tiles', () => {
     const { s, u } = seen('e1');
     const look = corpseLook(s, u);
-    expect(look.extend).not.toBe(0);
-    const drawn = drawCorpseHalves(s);
-    expect(drawn).toHaveLength(2);
-    const x0 = (u.pos.x + Math.min(0, look.extend)) * 16;
-    expect(drawn.map((d) => d.x).sort((a, b) => a - b)).toEqual([x0, x0 + 16]);
-    expect(new Set(drawn.map((d) => d.y))).toEqual(new Set([16]));
+    expect(drawCorpses(s)).toEqual([{ name: look.image.name, x: (u.pos.x + look.dx) * 16, y: 16 }]);
   });
 
-  it('draws the whole corpse as one image when it lies on one tile', () => {
+  it('draws the weapon he leaves on top of him', () => {
     const { s, u } = seen('e1');
     s.items.push({ id: 'i9', pos: { ...u.pos }, kind: 'rifle' });
-    expect(drawCorpseHalves(s).map((d) => d.name)).toEqual(['corpse_enemy']);
+    const names = drawCorpses(s).map((d) => d.name);
+    expect(names[names.length - 1]).toBe('item_rifle');
+    expect(names[names.length - 2]).toMatch(/^corpse_enemy_(left|right)/);
   });
 
-  it('never draws over a tile the player has not explored, and still shows a whole body', () => {
+  it('never draws over a tile the player has not explored', () => {
     for (let i = 0; i < 12; i++) {
       const { s, u } = seen(`e${i}`);
       s.explored[1][u.pos.x + 1] = false;
-      const drawn = drawCorpseHalves(s);
-      expect(drawn.map((d) => d.x / 16).every((x) => s.explored[1][x])).toBe(true);
-      expect(drawn.length).toBe(2); // lies over the explored west side instead of being cut in half
+      expect(drawCorpses(s).map((d) => d.x / 16)).toEqual([u.pos.x - 1]);
     }
   });
 });

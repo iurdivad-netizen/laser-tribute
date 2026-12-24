@@ -65,7 +65,8 @@ describe('clamping, following and panning', () => {
     expect(o.y + H * o.tile).toBeGreaterThanOrEqual(phone.map.y + phone.map.h - 0.001);
     const fit = clampCamera({ cx: 3, cy: 3, zoom: 'whole', follow: true }, wide, W, H);
     expect(fit.cx).toBeCloseTo(W / 2, 5);
-    expect(fit.cy).toBeCloseTo(H / 2, 5);
+    const { y, tile } = originOf(fit, wide, W, H);
+    expect(y - wide.map.y).toBeGreaterThanOrEqual(tile * 0.75 - 0.001); // room for the head of a soldier at the top wall
   });
 
   it('followTile centres a soldier (clamped at the edges) and turns following on', () => {
@@ -87,7 +88,7 @@ describe('clamping, following and panning', () => {
     expect(panned.follow).toBe(false);
     const far = panBy(cam, 100000, 100000, phone, W, H);
     expect(originOf(far, phone, W, H).x).toBeLessThanOrEqual(phone.map.x + 0.001);
-    expect(originOf(far, phone, W, H).y).toBeLessThanOrEqual(phone.map.y + 0.001);
+    expect(originOf(far, phone, W, H).y).toBeLessThanOrEqual(phone.map.y + 0.75 * originOf(far, phone, W, H).tile + 0.001);
   });
 
   it('setZoom keeps the centre fixed, and zooming out then in returns to the same view when nothing clamps', () => {
