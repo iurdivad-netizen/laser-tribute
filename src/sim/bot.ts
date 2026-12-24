@@ -113,7 +113,8 @@ export function botCommand(s: GameState, unit: Unit, mode: BotMode = 'basic', go
   const mean = squad.reduce((sum, u) => sum + distance(u.pos, goal), 0) / squad.length;
   if (seen.length === 0 && !relaxed && distance(unit.pos, goal) < mean - LEAD) return mode === 'careful' ? overwatch(unit) : null;
 
-  const path = findPath(s, unit.id, goal, { ignoreOccupantAtGoal: true, openDoors: true });
+  // an enemy nobody sees does not close a passage: the squad would never set out
+  const path = findPath(s, unit.id, goal, { ignoreOccupantAtGoal: true, openDoors: true, seenBy: 'player' });
   if (!path || path.length === 0) return mode === 'careful' ? overwatch(unit) : null;
   const next = path[0];
   const tile = tileAt(s, next);
