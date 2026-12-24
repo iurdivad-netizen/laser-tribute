@@ -4,8 +4,11 @@ import { Atlas } from '../art/atlas';
 import { RISE, unitFigure, type Figure, overhang } from '../art/figure';
 import { SPAWNER_FRAME_MS } from '../art/creatures';
 import { ARMOUR_PIP, pipPositions, rankPips } from '../art/sprite';
+import { fittingImage } from '../art/fittings';
+import { INLAY_TILES, inlayImage } from '../art/inlays';
+import { CAP_ROWS } from '../art/walls';
 import { corpseHalves, corpseLook } from '../art/corpse';
-import { cellHash, decalFor, itemImage, propFor, themeFor, tileImage, wallImage } from '../art/theme';
+import { cellHash, decalFor, doorImage, itemImage, propFor, roomFloor, themeFor, wallImage } from '../art/theme';
 import { CONFIG, THROWABLES } from '../core/config';
 import { EXIT_RADIUS } from '../core/objectives';
 import type { GameState } from '../core/types';
@@ -19,6 +22,7 @@ import type { Effects } from './effects';
 import { DEFAULT_LAYOUT, type PanelExtras, drawPanel } from './panel';
 import { drawCard } from './card';
 import { drawLight, shadeFloor, shadeProp } from './lighting';
+import { sceneryOf } from './scenery';
 import { wallMask } from './wallmask';
 import { RANGE_COLORS, blastTiles, blastVictims, hitLabels, rangeTiles } from './ranges';
 import { SMOKE } from '../art/smoke.generated';
@@ -49,11 +53,23 @@ for (let i = 1; i < 4; i++) {
   SMOKES.push({ ...from, name: `smoke_${i}`, pixels: from.pixels.map((_, p) => from.pixels[(n - 1 - (p % n)) * n + Math.floor(p / n)]) });
 }
 
+/** The floor at a tile, in the pattern of its room; under the ragged edge of a wall, that of an explored room beside it. */
+function floorAt(state: GameState, x: number, y: number): Figure {
+  const { rooms } = sceneryOf(state);
+  let room = rooms[y][x];
+  if (!room && state.tiles[y][x].kind === 'wall') {
+    for (const [nx, ny] of [[x, y + 1], [x, y - 1], [x + 1, y], [x - 1, y]]) if (state.explored[ny]?.[nx]) room ??= rooms[ny][nx];
+  }
+  return roomFloor(themeFor(state), room?.id ?? null, x, y);
+}
+
 function tileFigure(state: GameState, x: number, y: number): Figure {
   const tile = state.tiles[y][x];
-  if (tile.kind === 'wall') return wallImage(themeFor(state), wallMask(state, x, y));
-  // a door as the player last saw it
-  return tileImage(themeFor(state), tile.kind, tile.kind === 'door' && state.doorMemory[y][x], x, y);
+  if (tile.kind === 'wall') return wallImage(themeFor(state), wallMask(state, x, y), x, y);
+  // a door as the player last saw it; the wall it stands in runs up and down when there is wall above it
+  const above = state.tiles[y - 1]?.[x];
+  if (tile.kind === 'door') return doorImage(themeFor(state), !!above && above.kind === 'wall' && !above.low, state.doorMemory[y][x]);
+  return floorAt(state, x, y);
 }
 
 /** Where the map and the panel are on the screen, and which part of the map is shown. */
@@ -122,6 +138,11 @@ export function drawGame(
 
   state = beforeBlast(state, effects, now);
   const visible = visibleGrid(state, 'player');
+  const scenery = sceneryOf(state);
+  const inlaid = (x: number, y: number): Figure | null => {
+    const spot = scenery.inlays.find((i) => x >= i.x && x < i.x + INLAY_TILES && y >= i.y && y < i.y + INLAY_TILES);
+    return spot ? inlayImage(themeFor(state), x - spot.x, y - spot.y) : null;
+  };
 
   for (let y = 0; y < state.height; y++) {
     for (let x = 0; x < state.width; x++) {
@@ -129,10 +150,10 @@ export function drawGame(
       const tile = state.tiles[y][x];
       if (tile.kind === 'wall' && tile.low) {
         // a prop: the floor under it, then the prop of the theme
-        art.drawImage(ctx, tileImage(themeFor(state), 'floor', false, x, y), x * T, y * T);
+        art.drawImage(ctx, floorAt(state, x, y), x * T, y * T);
         shadeFloor(ctx, state, x, y);
         shadeProp(ctx, x, y);
-        const prop = propFor(themeFor(state), tile.prop ?? 0, x, y);
+        const prop = propFor(themeFor(state), tile.prop ?? 0, x, y, scenery.rooms[y][x]?.id ?? null);
         // a tall prop overhangs the tile above, but not into one the player has not seen (the fog would black it out in a cut)
         const overhang = prop.height > T && !(y > 0 && state.explored[y - 1][x]);
         if (overhang) {
@@ -144,9 +165,13 @@ export function drawGame(
         art.drawImage(ctx, prop, x * T, y * T - (prop.height - T));
         if (overhang) ctx.restore();
       } else {
+        // the floor shows round a door and past the ragged edge of rock
+        if (tile.kind === 'door' || (tile.kind === 'wall' && themeFor(state) === 'cave')) art.drawImage(ctx, floorAt(state, x, y), x * T, y * T);
         art.drawImage(ctx, tileFigure(state, x, y), x * T, y * T);
+        const fitting = scenery.fittings[y][x];
+        if (fitting !== null && state.explored[y + 1][x]) art.drawImage(ctx, fittingImage(themeFor(state), fitting), x * T, y * T + CAP_ROWS);
         if (tile.kind === 'floor') {
-          const decal = decalFor(themeFor(state), x, y);
+          const decal = inlaid(x, y) ?? decalFor(themeFor(state), x, y);
           if (decal) art.drawImage(ctx, decal, x * T, y * T);
           shadeFloor(ctx, state, x, y);
         }
@@ -154,7 +179,7 @@ export function drawGame(
     }
   }
   // the light: bright by the squad, fading with distance, dark where the player has been but cannot see now
-  drawLight(ctx, state, visible);
+  drawLight(ctx, state, visible, effects.reducedMotion ? 0 : now);
 
   for (const item of state.items) {
     if (!visible[item.pos.y][item.pos.x]) continue;

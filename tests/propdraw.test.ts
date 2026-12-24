@@ -74,7 +74,7 @@ describe('drawing a prop', () => {
   it('draws a plain wall as before (an autotiled wall image, no prop)', () => {
     const { state } = withProp();
     const names = drawn(state).map((d) => d.name);
-    expect(names.some((n) => /^wall(#\d+)?$/.test(n))).toBe(true);
+    expect(names.some((n) => /^wall@base#\d+\.\d$/.test(n))).toBe(true);
     expect(names.filter((n) => n.startsWith('prop_'))).toHaveLength(1);
   });
 });
