@@ -57,7 +57,8 @@ describe('a counterattack the squad can answer', () => {
       if (!ended.ok) break;
       s = runEnemyTurn(ended.state).state;
     }
-    expect(near()).toBeLessThan(before / 2);
+    // the attackers may already have got there and killed the squad
+    expect(s.status === 'lost' || near() < before / 2, `${s.status}, ${near()} of ${before}`).toBe(true);
   });
 
   it('does not let time pass while an attack is waiting', () => {

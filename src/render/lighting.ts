@@ -1,6 +1,8 @@
 import { defaultCanvas } from '../art/atlas';
 import { CONFIG } from '../core/config';
 import type { GameState } from '../core/types';
+import { FIRE_RGB } from '../art/fittings';
+import { lampGrids } from './scenery';
 
 const T = CONFIG.tileSize;
 
@@ -116,7 +118,9 @@ function layerFor(name: string, width: number, height: number): Layer | null {
 }
 
 /** The colour of the dark: a cold blue-black, so shadow has a mood and is not a grey veil. */
-const DARK_RGB = '5,8,22';
+const DARK_RGB: Record<GameState['theme'], string> = {
+  base: '7,9,20', timber: '16,9,6', steel: '3,10,24', cave: '3,14,14', stone: '13,8,20',
+};
 /** The colour of the squad's light: a warm lamp white. */
 const GLOW_RGB = '255,214,150';
 /** How strong the glow is at a soldier's feet. */
@@ -172,10 +176,19 @@ function drawLayer(ctx: CanvasRenderingContext2D, name: string, s: GameState, va
   ctx.imageSmoothingEnabled = was;
 }
 
+/** Firelight changes a little on every beat of a still screen (see `IDLE_BEAT_MS`), so it costs no extra frames. */
+const FLICKER_MS = 250;
+const FLICKER = [1, 0.84, 0.95, 0.78, 0.9];
+
 /** The light over the tiles: a warm glow by the squad, then the dark (fading with distance, deep where the player cannot see now). */
-export function drawLight(ctx: CanvasRenderingContext2D, s: GameState, visible: boolean[][]): void {
+export function drawLight(ctx: CanvasRenderingContext2D, s: GameState, visible: boolean[][], now = 0): void {
+  for (const [rgb, grid] of lampGrids(s)) {
+    if (rgb === FIRE_RGB) ctx.globalAlpha = FLICKER[Math.floor(now / FLICKER_MS) % FLICKER.length];
+    drawLayer(ctx, `lamp ${rgb}`, s, grid, rgb);
+    ctx.globalAlpha = 1;
+  }
   drawLayer(ctx, 'glow', s, glowGrid(s, visible), GLOW_RGB);
-  drawLayer(ctx, 'dark', s, darknessGrid(s, visible), DARK_RGB);
+  drawLayer(ctx, 'dark', s, darknessGrid(s, visible), DARK_RGB[s.theme]);
   // the stretched layers spill over tiles the player has not seen: they stay plain black, in runs along each row
   ctx.fillStyle = '#000';
   ctx.fillRect(-T, -T, (s.width + 2) * T, T);

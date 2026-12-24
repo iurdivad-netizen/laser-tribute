@@ -34,6 +34,16 @@ describe('mission objectives', () => {
     }
   });
 
+  it('has room for the generator or the prisoner at every garrison the region can have', () => {
+    for (const r of REGIONS.filter((x) => x.objective === 'sabotage' || x.objective === 'rescue')) {
+      for (let n = 1; n <= r.maxGarrison; n++) {
+        const s = createMission(generateMission(r.type, r.variation, missionDifficulty(r, n), true), 3);
+        setObjective(s, r.objective!);
+        expect(s.objective?.kind, `${r.name} with ${n}`).toBe(r.objective);
+      }
+    }
+  });
+
   it('wins when every soldier is dead and the generator still stands', () => {
     const s = fight(6);
     setObjective(s, 'sabotage');

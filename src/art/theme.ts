@@ -4,7 +4,7 @@ import type { Figure } from './figure';
 import { imageOf, type ImageName } from './image';
 import { luminanceRange, recolour, type Ramp } from './recolour';
 import { floorVariant } from './sprite';
-import { wallVariant } from './wallvariant';
+import { buildDoor, buildWall } from './walls';
 
 export type { ThemeId };
 
@@ -26,6 +26,8 @@ export interface Theme {
    * ones (1, 3, 5) of `y`; which of the three a prop tile shows depends on its position (see `propFor`). A tall one overhangs the tile above.
    */
   props: readonly [ImageName, ImageName, ImageName, ImageName, ImageName, ImageName];
+  /** The floors rooms can have besides the first one: a family of `floors`-like pictures under its own ramp. */
+  rooms: readonly { floors: readonly [ImageName, ImageName, ImageName]; ramp: Ramp }[];
   /** The marks that lie on the floor now and then (stains, grates, rubble): scenery only, they change nothing in play. */
   decals: readonly ImageName[];
 }
@@ -34,9 +36,13 @@ const BASE_PIECES = { floors: ['floor_a', 'floor_b', 'floor_c'], wall: 'wall', d
 
 /** The look of a map's tiles: the base pieces, recoloured by a ramp per group. Ramps are tuned by eye in the dev gallery. */
 export const THEMES: Record<ThemeId, Theme> = {
-  base: { name: 'Concrete', ...BASE_PIECES, floors: ['floor_a', 'floor_b', 'floor_c', 'floor_plate', 'floor_plate_b', 'floor_plate_c', 'floor_worn', 'floor_worn_b', 'floor_worn_c'], props: ['prop_supply_crate', 'prop_oil_drum', 'prop_sandbags', 'prop_crate_stack', 'prop_barrier', 'prop_tyres'], decals: ['decal_stain', 'decal_cracks', 'decal_debris', 'decal_scorch', 'decal_paint'] },
+  base: { name: 'Concrete', ...BASE_PIECES,
+    rooms: [{ floors: ['floor_stone', 'floor_stone_b', 'floor_stone_c'], ramp: { shadow: '#1c1e24', mid: '#2f3138', light: '#42454e' } }, { floors: ['floor_steel', 'floor_steel_b', 'floor_steel_c'], ramp: { shadow: '#1d1f22', mid: '#303236', light: '#45484c' } }],
+    floors: ['floor_a', 'floor_b', 'floor_c', 'floor_plate', 'floor_plate_b', 'floor_plate_c', 'floor_worn', 'floor_worn_b', 'floor_worn_c'], props: ['prop_supply_crate', 'prop_oil_drum', 'prop_sandbags', 'prop_crate_stack', 'prop_barrier', 'prop_tyres'], decals: ['decal_stain', 'decal_cracks', 'decal_debris', 'decal_scorch', 'decal_paint'] },
   timber: {
-    name: 'Timber', ...BASE_PIECES, floors: ['floor_timber', 'floor_timber_b', 'floor_timber_c'],
+    name: 'Timber', ...BASE_PIECES,
+    rooms: [{ floors: ['floor_cave', 'floor_cave_b', 'floor_cave_c'], ramp: { shadow: '#231a10', mid: '#3a2c1c', light: '#54412a' } }, { floors: ['floor_stone', 'floor_stone_b', 'floor_stone_c'], ramp: { shadow: '#26201a', mid: '#3c332a', light: '#544839' } }],
+    floors: ['floor_timber', 'floor_timber_b', 'floor_timber_c'],
     props: ['prop_wood_crate', 'prop_barrel', 'prop_plank_stack', 'prop_hay_bale', 'prop_workbench', 'prop_cask'], decals: ['decal_straw', 'decal_scrap', 'decal_stain', 'decal_sawdust', 'decal_board'],
     ramps: {
       floor: { shadow: '#24180f', mid: '#41301f', light: '#5e452e' },
@@ -45,7 +51,9 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
   },
   steel: {
-    name: 'Steel', ...BASE_PIECES, floors: ['floor_steel', 'floor_steel_b', 'floor_steel_c'],
+    name: 'Steel', ...BASE_PIECES,
+    rooms: [{ floors: ['floor_plate', 'floor_plate_b', 'floor_plate_c'], ramp: { shadow: '#161c26', mid: '#2a3442', light: '#3d4a5c' } }, { floors: ['floor_stone', 'floor_stone_b', 'floor_stone_c'], ramp: { shadow: '#1a2028', mid: '#2b333e', light: '#3f4a58' } }],
+    floors: ['floor_steel', 'floor_steel_b', 'floor_steel_c'],
     props: ['prop_machine', 'prop_tank', 'prop_server_rack', 'prop_generator', 'prop_pipe_run', 'prop_console'], decals: ['decal_grate', 'decal_cable', 'decal_stain', 'decal_leak', 'decal_bolts'],
     ramps: {
       floor: { shadow: '#18202a', mid: '#283340', light: '#3c4a5c' },
@@ -54,7 +62,9 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
   },
   cave: {
-    name: 'Cave', ...BASE_PIECES, floors: ['floor_cave', 'floor_cave_b', 'floor_cave_c'],
+    name: 'Cave', ...BASE_PIECES,
+    rooms: [{ floors: ['floor_cave', 'floor_cave_b', 'floor_cave_c'], ramp: { shadow: '#142018', mid: '#22342a', light: '#34503c' } }, { floors: ['floor_cave', 'floor_cave_b', 'floor_cave_c'], ramp: { shadow: '#1e1a14', mid: '#322b22', light: '#4a4032' } }],
+    floors: ['floor_cave', 'floor_cave_b', 'floor_cave_c'],
     props: ['prop_boulder', 'prop_rocks', 'prop_stalagmite', 'prop_crystals', 'prop_bone_pile', 'prop_mushrooms'], decals: ['decal_pebbles', 'decal_puddle', 'decal_moss', 'decal_shards', 'decal_bones'],
     ramps: {
       floor: { shadow: '#161c19', mid: '#222b26', light: '#33403a' },
@@ -63,7 +73,9 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
   },
   stone: {
-    name: 'Stone', ...BASE_PIECES, floors: ['floor_stone', 'floor_stone_b', 'floor_stone_c'],
+    name: 'Stone', ...BASE_PIECES,
+    rooms: [{ floors: ['floor_plate', 'floor_plate_b', 'floor_plate_c'], ramp: { shadow: '#1f1d22', mid: '#322f38', light: '#45414e' } }, { floors: ['floor_cave', 'floor_cave_b', 'floor_cave_c'], ramp: { shadow: '#241d18', mid: '#372d26', light: '#4a3e34' } }],
+    floors: ['floor_stone', 'floor_stone_b', 'floor_stone_c'],
     props: ['prop_pillar', 'prop_urn', 'prop_statue', 'prop_brazier', 'prop_sarcophagus', 'prop_broken_column'], decals: ['decal_rubble', 'decal_chips', 'decal_rune', 'decal_web', 'decal_ash'],
     ramps: {
       floor: { shadow: '#23211e', mid: '#33312d', light: '#44413c' },
@@ -114,6 +126,17 @@ export function tileImage(theme: string, kind: TileKind, open: boolean, x: numbe
   return piece(id, 'floor', t.floors[family * 3 + v], family === 0 ? t.overrides?.[FLOOR_ROLES[v]] : undefined);
 }
 
+/** The floor of a tile in room `room`: rooms share the theme's floors out among them. The gaps between rooms (null) have the first. */
+export function roomFloor(theme: string, room: number | null, x: number, y: number): Figure {
+  const id = themeId(theme);
+  const kinds = THEMES[id].rooms;
+  const pick = room === null ? 0 : (cellHash(room, 5) >>> 9) % (kinds.length + 1);
+  if (pick === 0) return tileImage(id, 'floor', false, x, y);
+  const { floors, ramp } = kinds[pick - 1];
+  const image = floors[floorVariant(x, y)];
+  return cached(`${id}:room${pick}:${image}`, () => recolour(imageOf(image), ramp, `${image}@${id}.${pick}`));
+}
+
 /** The prop image of a theme: variant 0 to 5. An unknown or inherited theme id gives the base theme's. */
 export function propImage(theme: string, variant: 0 | 1 | 2 | 3 | 4 | 5): Figure {
   const id: ThemeId = (THEME_IDS as readonly string[]).includes(theme) ? (theme as ThemeId) : 'base';
@@ -127,9 +150,13 @@ export function cellHash(x: number, y: number): number {
   return (h ^ (h >>> 13)) >>> 0;
 }
 
-/** The prop a prop tile shows: the map's letter picks the kind (0 or 1), the position picks which of that kind's three pictures. */
-export function propFor(theme: string, letter: 0 | 1, x: number, y: number): Figure {
-  const pick = (cellHash(x, y) >>> 8) % 3;
+/**
+ * The prop a prop tile shows: the map's letter picks the kind (0 or 1), the position picks which of that kind's three
+ * pictures. In a room, four in five show the room's own picture, so a store looks like a store.
+ */
+export function propFor(theme: string, letter: 0 | 1, x: number, y: number, room: number | null = null): Figure {
+  const h = cellHash(x, y);
+  const pick = room !== null && (h >>> 16) % 5 !== 0 ? (cellHash(room, 9) >>> 8) % 3 : (h >>> 8) % 3;
   return propImage(theme, (letter + 2 * pick) as 0 | 1 | 2 | 3 | 4 | 5);
 }
 
@@ -145,20 +172,26 @@ export function decalFor(theme: string, x: number, y: number): Figure | null {
   return imageOf(decals[(h >>> 12) % decals.length]);
 }
 
-const wallVariants = new Map<string, Figure>();
-
-/** The wall of a theme with the edges of `mask` (see `wallMask`); mask 0 is the plain wall. Cached per theme and mask. */
-export function wallImage(theme: string, mask: number): Figure {
-  const id: ThemeId = (THEME_IDS as readonly string[]).includes(theme) ? (theme as ThemeId) : 'base';
-  const base = tileImage(id, 'wall', false, 0, 0);
-  if (mask === 0) return base;
-  const key = `${id}:${mask}`;
-  let fig = wallVariants.get(key);
-  if (!fig) {
-    fig = wallVariant(base, mask, `${base.name}#${mask}`);
-    wallVariants.set(key, fig);
-  }
+const built = new Map<string, Figure>();
+function cached(key: string, build: () => Figure): Figure {
+  let fig = built.get(key);
+  if (!fig) built.set(key, (fig = build()));
   return fig;
+}
+
+const themeId = (theme: string): ThemeId => ((THEME_IDS as readonly string[]).includes(theme) ? (theme as ThemeId) : 'base');
+
+/** The wall of a theme with the open sides of `mask` (see `wallMask`), in one of four variants by position. Cached. */
+export function wallImage(theme: string, mask: number, x = 0, y = 0): Figure {
+  const id = themeId(theme);
+  const v = (cellHash(x, y) >>> 4) % 4;
+  return cached(`${id}:${mask}:${v}`, () => buildWall(id, mask, v));
+}
+
+/** The door of a theme: `side` for one in a wall that runs up and down. Cached. */
+export function doorImage(theme: string, side: boolean, open: boolean): Figure {
+  const id = themeId(theme);
+  return cached(`${id}:door:${side}:${open}`, () => buildDoor(id, side, open));
 }
 
 const ITEM_IMAGES: Record<ItemKind, ImageName> = { rifle: 'item_rifle', pistol: 'item_pistol', grenade: 'item_grenade', shotgun: 'item_shotgun', smg: 'item_smg', sniper: 'item_sniper', lance: 'item_lance', spitter: 'item_spitter' };

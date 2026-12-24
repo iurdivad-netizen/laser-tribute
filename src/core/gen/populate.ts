@@ -25,10 +25,10 @@ function tileHash(x: number, y: number): number {
  * item or a wall, never touching another prop, and never on a patrol point, so no prop can shut a route. The places come from
  * a fixed ordering of the tiles by position, not from the random stream, so layouts, enemies and patrols are as they were.
  */
-function scatterProps(g: Grid, keep: Pos[]): void {
+function scatterProps(g: Grid, keep: Pos[], furnished: boolean): void {
   const tiles: Pos[] = [];
   g.forEach((row, y) => row.forEach((ch, x) => { if (ch !== '#' && ch !== '+') tiles.push({ x, y }); }));
-  let left = Math.floor((tiles.length * PROPS_PER_100) / 100);
+  let left = Math.floor((tiles.length * PROPS_PER_100) / 100) - (furnished ? tiles.filter((p) => isSolid(g[p.y][p.x])).length : 0);
   const order = tiles
     .filter((p) => g[p.y][p.x] === '.')
     .sort((a, b) => tileHash(a.x, a.y) - tileHash(b.x, b.y) || a.y - b.y || a.x - b.x);
@@ -47,7 +47,7 @@ function scatterProps(g: Grid, keep: Pos[]): void {
  * Puts the squad in the bottom-left corner area, then enemies out of sight and out of range of it, the pickups,
  * and a two-point patrol for every enemy, and last the props (`scatterProps`). Returns null when the layout cannot host all of that.
  */
-export function populate(g: Grid, rnd: Rnd, r: Recipe, enemies: number): MissionDef | null {
+export function populate(g: Grid, rnd: Rnd, r: Recipe, enemies: number, furnished = false): MissionDef | null {
   const h = g.length;
   const floors: Pos[] = [];
   g.forEach((row, y) => row.forEach((ch, x) => { if (ch === '.') floors.push({ x, y }); }));
@@ -96,6 +96,6 @@ export function populate(g: Grid, rnd: Rnd, r: Recipe, enemies: number): Mission
     patrols[`e${i + 1}`] = [spots[Math.floor(rnd() * spots.length)], { x: start.x, y: start.y }];
   }
 
-  scatterProps(g, Object.values(patrols).flat());
+  scatterProps(g, Object.values(patrols).flat(), furnished);
   return { id: r.id, name: r.name, rows: toRows(g), patrols };
 }

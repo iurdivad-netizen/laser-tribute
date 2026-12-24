@@ -43,7 +43,7 @@ describe('walls are drawn with their edges', () => {
     const { wall } = wallBesideFloor(state);
     const mask = wallMask(state, wall.x, wall.y);
     expect(mask).not.toBe(0);
-    expect(drawn(state).get(`${wall.x},${wall.y}`)).toBe(`wall#${mask}`);
+    expect(drawn(state).get(`${wall.x},${wall.y}`)).toMatch(new RegExp(`^wall@base#${mask}\\.\\d$`));
   });
 
   it('draws the plain wall when the floor beside it is not explored (nothing about unseen tiles shows)', () => {
@@ -56,14 +56,14 @@ describe('walls are drawn with their edges', () => {
     expect(maskNow & 2).toBe(0); // the east side no longer counts
     expect(maskNow).not.toBe(plainBefore);
     const name = drawn(state).get(`${wall.x},${wall.y}`);
-    expect(name).toBe(maskNow === 0 ? 'wall' : `wall#${maskNow}`);
+    expect(name).toMatch(new RegExp(`^wall@base#${maskNow}\\.\\d$`));
   });
 
   it('draws floors, doors and units as before', () => {
     const state = createMission(MISSIONS[0], 1);
     state.explored = state.explored.map((r) => r.map(() => true));
     const names = [...drawn(state).values()];
-    expect(names.some((n) => /^floor_[abc]$/.test(n))).toBe(true);
+    expect(names.some((n) => /^floor_/.test(n))).toBe(true);
     expect(names.filter((n) => n.startsWith('floor')).every((n) => !n.includes('#'))).toBe(true);
   });
 

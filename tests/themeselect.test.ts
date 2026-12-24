@@ -57,13 +57,13 @@ describe('drawing a themed mission', () => {
 
   it('draws the theme tile images, and the soldiers, items and corpses as before', () => {
     const steel = drawn('steel');
-    expect(steel.some((n) => /^wall@steel(#\d+)?$/.test(n))).toBe(true);
-    expect(steel.some((n) => /^floor_steel(_[bc])?@steel$/.test(n))).toBe(true);
+    expect(steel.some((n) => /^wall@steel#\d+\.\d$/.test(n))).toBe(true);
+    expect(steel.some((n) => /^floor_\w+@steel(\.\d)?$/.test(n))).toBe(true);
     expect(steel.some((n) => n.startsWith('squad_'))).toBe(true);
-    expect(steel.filter((n) => /^wall(#\d+)?$/.test(n))).toEqual([]);
+    expect(steel.filter((n) => /^wall@base#\d+\.\d$/.test(n))).toEqual([]);
     const base = drawn('base');
-    expect(base.some((n) => /^wall(#\d+)?$/.test(n))).toBe(true);
-    expect(base.filter((n) => n.includes('@'))).toEqual([]);
+    expect(base.some((n) => /^wall@base#\d+\.\d$/.test(n))).toBe(true);
+    expect(base.filter((n) => /@(timber|steel|cave|stone)/.test(n))).toEqual([]);
     expect(THEMES.steel.ramps).toBeDefined();
     expect(tileImage('steel', 'wall', false, 0, 0)).not.toBe(imageOf('wall'));
   });

@@ -72,13 +72,13 @@ describe('drawing a remembered door', () => {
     const door = () => drawn.filter((d) => d.x === 6 * 16 && d.y === 1 * 16).map((d) => d.name);
 
     drawGame(ctx, state, createUiState('p1'), new Effects(), 0, atlas);
-    expect(door()).toContain('door_closed');
-    expect(door()).not.toContain('door_open');
+    expect(door()).toContain('door@base:side:closed');
+    expect(door()).not.toContain('door@base:side:open');
 
     drawn.length = 0;
     state.doorMemory[1][6] = true;
     drawGame(ctx, state, createUiState('p1'), new Effects(), 0, atlas);
-    expect(door()).toContain('door_open');
+    expect(door()).toContain('door@base:side:open');
   });
 });
 

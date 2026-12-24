@@ -5,7 +5,7 @@ import { FIGURE_H, armedFigure } from './figure';
 import { imageOf, type ImageName } from './image';
 import { floorVariant } from './sprite';
 import { SPRITE_NAMES, SPRITE_ROWS } from './sprites';
-import { THEMES, propImage, tileImage, wallImage } from './theme';
+import { THEMES, doorImage, propImage, tileImage, wallImage } from './theme';
 import { E, N, NE, S, W } from '../render/wallmask';
 import { THEME_IDS } from '../core/themes';
 
@@ -69,9 +69,9 @@ export function drawGallery(ctx: CanvasRenderingContext2D, art: Atlas): void {
     const y0 = 298 + Math.floor(i / 3) * 26;
     const pieces = [
       ...[0, 1, 2].map((v) => tileImage(id, 'floor', false, spot(v).x, spot(v).y)),
-      tileImage(id, 'wall', false, 0, 0),
-      tileImage(id, 'door', false, 0, 0),
-      tileImage(id, 'door', true, 0, 0),
+      wallImage(id, S),
+      doorImage(id, false, false),
+      doorImage(id, false, true),
     ];
     pieces.forEach((fig, k) => art.drawImage(ctx, fig, x0 + k * 17, y0));
     drawText(ctx, THEMES[id].name.toUpperCase(), x0 + 6 * 17 + 4, y0 + 5, '#8a8fa8');
