@@ -1,212 +1,141 @@
 import { describe, expect, it } from 'vitest';
+import { ATTACK_MS, FALL_MS, type UnitAct } from '../src/art/creatures';
 import {
-  FIGURE_H, FIGURE_W, FIRE_TIP, GUNMETAL, METAL, RISE, STOCK, TIP, WEAPON_AT, WEAPON_STAMPS, armedFigure, bodyFigure, figureMask, flipFigure, unitFigure,
-  type FigureSide, type FigureView,
+  FIGURE_H, FIGURE_W, HEAD_RISE, RISE, figureMask, flipFigure, overhang, riseOf, soldierFigure, unitFigure, type Figure, type FigureSide,
 } from '../src/art/figure';
-import type { Facing, StockWeaponId, WeaponId } from '../src/core/types';
+import { HIRES } from '../src/art/portraits';
+import { HIRE_COUNT, muzzleAt } from '../src/art/soldier';
+import type { Facing, WeaponId } from '../src/core/types';
 
-const VIEWS: FigureView[] = ['n', 'ne', 'e', 'se', 's'];
-const SIDES: FigureSide[] = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper', 'alvarez', 'brandt', 'chen', 'dubois'];
-const WEAPONS: StockWeaponId[] = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper'];
-const WEAPON_COLOURS = [GUNMETAL, METAL, STOCK, TIP];
-const DIR: Record<FigureView, [number, number]> = { n: [0, -1], ne: [1, -1], e: [1, 0], se: [1, 1], s: [0, 1] };
-
-/** The pixels a weapon added to a body, as {x, y, colour}. */
-function added(side: FigureSide, view: FigureView, weapon: WeaponId) {
-  const body = bodyFigure(side, view);
-  const armed = armedFigure(side, view, weapon);
-  const out: { x: number; y: number; colour: string }[] = [];
-  armed.pixels.forEach((p, i) => {
-    if (p !== body.pixels[i]) out.push({ x: i % FIGURE_W, y: Math.floor(i / FIGURE_W), colour: p as string });
-  });
-  return out;
+const FACINGS: Facing[] = [0, 1, 2, 3, 4, 5, 6, 7];
+const SIDES: FigureSide[] = ['squad', 'enemy', 'officer', 'rusher', 'flanker', 'sniper', 'alvarez', 'brandt', 'chen', 'dubois', 'captive'];
+const WEAPONS: WeaponId[] = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper', 'lance', 'spitter'];
+const DIR = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+const act = (pose: UnitAct['pose'], age = 0, dur = 100): UnitAct => ({ pose, age, dur });
+const same = (a: Figure, b: Figure): boolean => a.pixels.join() === b.pixels.join();
+/** The rows and columns that have a pixel. */
+function box(f: Figure) {
+  const at = f.pixels.flatMap((p, i) => (p ? [{ x: i % f.width, y: Math.floor(i / f.width) }] : []));
+  const [xs, ys] = [at.map((p) => p.x), at.map((p) => p.y)];
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
 }
 
-describe('figures', () => {
-  it('are 16 wide, about two tiles tall, with RISE the part above the tile', () => {
-    expect(FIGURE_W).toBe(16);
-    expect(FIGURE_H).toBeGreaterThanOrEqual(30);
+describe('soldier figures', () => {
+  it('stand centred on their tile, boots on its last rows, the head HEAD_RISE above it', () => {
     expect(RISE).toBe(FIGURE_H - 16);
-    for (const side of SIDES) for (const view of VIEWS) {
-      const f = bodyFigure(side, view);
-      expect(f.width).toBe(FIGURE_W);
-      expect(f.height).toBe(FIGURE_H);
-      expect(f.pixels).toHaveLength(FIGURE_W * FIGURE_H);
-      expect(f.pixels.some((p) => p !== null), `${side} ${view}`).toBe(true);
+    for (const side of SIDES) for (const facing of FACINGS) {
+      const f = soldierFigure(side, facing, 'pistol');
+      expect([f.width, f.height, f.pixels.length]).toEqual([FIGURE_W, FIGURE_H, FIGURE_W * FIGURE_H]);
+      const { left, right, top, bottom } = box(f);
+      const label = `${side} ${facing}`;
+      expect(Math.abs((left + right) / 2 - overhang(f) - 7.5), label).toBeLessThan(5);
+      expect(bottom - riseOf(f), label).toBeGreaterThanOrEqual(11);
+      expect(bottom - riseOf(f), label).toBeLessThanOrEqual(15);
+      expect(Math.abs(riseOf(f) - top - HEAD_RISE), label).toBeLessThanOrEqual(4);
     }
   });
 
-  it('have their feet on the bottom row in every view', () => {
-    for (const side of SIDES) for (const view of VIEWS) {
-      const f = bodyFigure(side, view);
-      const bottom = f.pixels.slice((FIGURE_H - 1) * FIGURE_W);
-      expect(bottom.some((p) => p !== null), `${side} ${view}`).toBe(true);
+  it('never touch the edge of their picture, whatever they do', () => {
+    const acts = [act('stand'), act('step0', 30), act('step1', 60), act('aim'), act('fire'), act('throw'), act('throw', 70), act('stab', 120), act('flinch'), act('reload', 200), act('heal', 200), act('fall', 60), act('fall', 99)];
+    for (const side of ['squad', 'officer'] as const) for (const facing of FACINGS) for (const a of acts) {
+      const { left, right, top, bottom } = box(soldierFigure(side, facing, 'sniper', a));
+      const label = `${side} ${facing} ${a.pose} ${a.age}`;
+      expect(left, label).toBeGreaterThan(0);
+      expect(right, label).toBeLessThan(FIGURE_W - 1);
+      expect(top, label).toBeGreaterThan(0);
+      expect(bottom, label).toBeLessThan(FIGURE_H);
     }
   });
 
-  it('keep the squad and the enemy apart: different pixels', () => {
-    for (const view of VIEWS) {
-      expect(bodyFigure('squad', view).pixels).not.toEqual(bodyFigure('enemy', view).pixels);
+  it('look different from every side, and are lit from the left on all of them instead of mirrored', () => {
+    const views = FACINGS.map((f) => soldierFigure('squad', f, 'rifle'));
+    expect(new Set(views.map((f) => f.pixels.join())).size).toBe(8);
+    for (const f of [1, 2, 3] as const) expect(same(flipFigure(views[f]), views[8 - f])).toBe(false);
+  });
+
+  it('carry seven different weapons', () => {
+    for (const facing of FACINGS) {
+      expect(new Set(WEAPONS.map((w) => soldierFigure('squad', facing, w).pixels.join())).size, `${facing}`).toBe(WEAPONS.length);
     }
+  });
+
+  it('show the barrel past the shoulder from behind, standing and walking', () => {
+    for (const facing of [1, 7] as const) for (const pose of ['stand', 'step0', 'step1'] as const) {
+      const { left, right } = box(soldierFigure('squad', facing, 'rifle', act(pose)));
+      const past = facing === 1 ? right - (overhang({ width: FIGURE_W }) + 7.5) : overhang({ width: FIGURE_W }) + 7.5 - left;
+      expect(past, `${facing} ${pose}`).toBeGreaterThan(9);
+    }
+  });
+
+  it('are the same object when asked for again', () => {
+    expect(soldierFigure('squad', 2, 'rifle')).toBe(soldierFigure('squad', 2, 'rifle', act('stand')));
   });
 });
 
-describe('the painted weapon', () => {
-  it('points the way each view faces, for every weapon and side', () => {
-    for (const view of VIEWS) {
-      expect([WEAPON_AT[view].dx, WEAPON_AT[view].dy]).toEqual(DIR[view]);
-      for (const side of SIDES) for (const weapon of WEAPONS) {
-        const tip = added(side, view, weapon).filter((p) => p.colour === TIP);
-        expect(tip, `${side} ${weapon} ${view}`).toHaveLength(1);
-        const at = WEAPON_AT[view];
-        const [vx, vy] = DIR[view];
-        if (vx !== 0) expect(Math.sign(tip[0].x - at.x), `${weapon} ${view} x`).toBe(vx);
-        if (vy !== 0) expect(Math.sign(tip[0].y - at.y), `${weapon} ${view} y`).toBe(vy);
-      }
+describe('hires', () => {
+  it('have a look for every portrait, each his own, and keep it by name', () => {
+    expect(HIRE_COUNT).toBe(HIRES.length);
+    const looks = Array.from({ length: HIRE_COUNT }, (_, n) => soldierFigure(`squad_${n}`, 3, 'rifle').pixels.join());
+    expect(new Set(looks).size).toBeGreaterThan(HIRE_COUNT * 0.8); // a few helmets hide much the same head
+    expect(unitFigure('player', 2, 'rifle', undefined, 'Abbott').figure).toBe(soldierFigure('squad_0', 2, 'rifle')); // the first name, the first portrait
+    expect(unitFigure('player', 2, 'rifle', undefined, 'Zhou 2').figure).toBe(unitFigure('player', 2, 'rifle', undefined, 'Zhou 2').figure);
+  });
+});
+
+describe('what a soldier does', () => {
+  const frames = (pose: UnitAct['pose'], dur: number) =>
+    new Set(Array.from({ length: 50 }, (_, i) => soldierFigure('squad', 2, 'rifle', act(pose, (i / 50) * dur, dur)).pixels.join())).size;
+
+  it('has frames of its own: eight a walk, three a shot, a throw and a stab, four a fall, three a breath', () => {
+    expect(frames('step0', 120) + frames('step1', 120)).toBe(8);
+    expect(frames('fire', ATTACK_MS)).toBe(3);
+    expect(frames('throw', 300)).toBe(3);
+    expect(frames('stab', ATTACK_MS)).toBe(3);
+    expect(frames('fall', FALL_MS)).toBe(4);
+    expect([frames('flinch', 200), frames('reload', 560), frames('heal', 520)]).toEqual([2, 3, 2]);
+    expect(frames('stand', 2400)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('fires with the muzzle out in front of him, the way he faces', () => {
+    for (const facing of FACINGS) for (const weapon of WEAPONS) {
+      const m = muzzleAt('squad', weapon, facing)!;
+      const [dx, dy] = DIR[facing];
+      const label = `${weapon} ${facing}`;
+      if (dx) expect(Math.sign(m.x - 8), label).toBe(dx);
+      else expect(Math.abs(m.x - 8), label).toBeLessThanOrEqual(6);
+      if (dy) expect(Math.sign(m.y - muzzleAt('squad', weapon, 2)!.y), label).toBe(dy);
     }
   });
 
-  it('is longer for a rifle than for a pistol in every view, and never empty', () => {
-    for (const view of VIEWS) {
-      const rifle = added('squad', view, 'rifle').length;
-      const pistol = added('squad', view, 'pistol').length;
-      expect(rifle, view).toBeGreaterThan(pistol);
-      expect(pistol, view).toBeGreaterThanOrEqual(2);
-    }
-  });
-
-  it('uses only the weapon colours, and stays inside the figure box', () => {
-    for (const side of SIDES) for (const view of VIEWS) for (const weapon of WEAPONS) {
-      for (const p of added(side, view, weapon)) {
-        expect(WEAPON_COLOURS).toContain(p.colour);
-        expect(p.x).toBeGreaterThanOrEqual(0);
-        expect(p.x).toBeLessThan(FIGURE_W);
-        expect(p.y).toBeGreaterThanOrEqual(0);
-        expect(p.y).toBeLessThan(FIGURE_H);
-      }
-    }
-  });
-
-  it('has one muzzle per stamp, and the hand cell is part of the weapon', () => {
-    for (const weapon of WEAPONS) for (const view of VIEWS) {
-      const { rows, hand } = WEAPON_STAMPS[weapon][view];
-      expect(rows.join('').split('*').length - 1, `${weapon} ${view}`).toBe(1);
-      expect(rows[hand[1]][hand[0]], `${weapon} ${view}`).not.toBe('.');
-    }
-  });
-
-  it('gives the five weapons five different shapes in every view', () => {
-    for (const view of VIEWS) {
-      const shapes = WEAPONS.map((w) => JSON.stringify(added('squad', view, w)));
-      expect(new Set(shapes).size, view).toBe(WEAPONS.length);
-    }
-  });
-
-  it('starts at the body: the first barrel pixel is on or next to an opaque body pixel', () => {
-    for (const side of SIDES) for (const view of VIEWS) {
-      const body = bodyFigure(side, view);
-      const at = WEAPON_AT[view];
-      const opaque = (x: number, y: number) => x >= 0 && y >= 0 && x < FIGURE_W && y < FIGURE_H && body.pixels[y * FIGURE_W + x] !== null;
-      const touches = opaque(at.x, at.y) || opaque(at.x - 1, at.y) || opaque(at.x + 1, at.y) || opaque(at.x, at.y - 1) || opaque(at.x, at.y + 1);
-      expect(touches, `${side} ${view} weapon start ${at.x},${at.y} floats in the air`).toBe(true);
-    }
+  it('ends a fall flat on the floor', () => {
+    const { top, bottom } = box(soldierFigure('squad', 2, 'rifle', act('fall', 99)));
+    expect(bottom - top).toBeLessThan(22);
   });
 });
 
 describe('mirrors and masks', () => {
   it('flips left to right, and flipping twice gives the original', () => {
-    const f = armedFigure('squad', 'ne', 'rifle');
+    const f = soldierFigure('squad', 1, 'rifle');
     const g = flipFigure(f);
-    expect(g.pixels[0 * FIGURE_W + 0]).toBe(f.pixels[0 * FIGURE_W + (FIGURE_W - 1)]);
-    expect(g.pixels[20 * FIGURE_W + 3]).toBe(f.pixels[20 * FIGURE_W + (FIGURE_W - 1 - 3)]);
+    expect(g.pixels[20 * FIGURE_W + 13]).toBe(f.pixels[20 * FIGURE_W + (FIGURE_W - 1 - 13)]);
     expect(flipFigure(g).pixels).toEqual(f.pixels);
   });
 
   it('gives an opaque-pixel mask, mirrored when flipped, and caches it', () => {
-    const f = armedFigure('squad', 'e', 'rifle');
+    const f = soldierFigure('squad', 2, 'rifle');
     const plain = figureMask(f, false);
     const flipped = figureMask(f, true);
-    expect(plain).toHaveLength(FIGURE_W * FIGURE_H);
-    f.pixels.forEach((p, i) => expect(plain[i]).toBe(p === null ? 0 : 1));
-    for (let y = 0; y < FIGURE_H; y++) for (let x = 0; x < FIGURE_W; x++) {
-      expect(flipped[y * FIGURE_W + x]).toBe(plain[y * FIGURE_W + (FIGURE_W - 1 - x)]);
-    }
+    expect([...plain]).toEqual(f.pixels.map((p) => (p === null ? 0 : 1)));
+    expect([...flipped]).toEqual(flipFigure(f).pixels.map((p) => (p === null ? 0 : 1)));
     expect(figureMask(f, false)).toBe(plain);
   });
 
-  it('maps facings 0 to 4 to the five views and 5, 6, 7 to the mirrors of 3, 2, 1, per weapon and side', () => {
-    const expected: [Facing, FigureView, boolean][] = [
-      [0, 'n', false], [1, 'ne', false], [2, 'e', false], [3, 'se', false], [4, 's', false],
-      [5, 'se', true], [6, 'e', true], [7, 'ne', true],
-    ];
-    for (const weapon of WEAPONS) {
-      for (const [facing, view, flip] of expected) {
-        const p = unitFigure('player', facing, weapon);
-        expect(p.flip).toBe(flip);
-        expect(p.figure.name).toBe(`squad_${weapon}_${view}`);
-        const e = unitFigure('enemy', facing, weapon);
-        expect(e.flip).toBe(flip);
-        expect(e.figure.name).toBe(`enemy_${weapon}_${view}`);
-      }
-    }
-  });
-});
-
-describe('posed figures', () => {
-  const rowsChanged = (a: (string | null)[], b: (string | null)[]) =>
-    [...new Set(a.flatMap((p, i) => (p !== b[i] ? [Math.floor(i / FIGURE_W)] : [])))];
-
-  it('walking steps move only the legs, and the two steps differ', () => {
-    for (const side of SIDES) for (const view of VIEWS) {
-      const stand = armedFigure(side, view, 'rifle');
-      const a = armedFigure(side, view, 'rifle', 'step0');
-      const b = armedFigure(side, view, 'rifle', 'step1');
-      for (const step of [a, b]) {
-        const rows = rowsChanged(step.pixels, stand.pixels);
-        expect(rows.length, `${side} ${view}`).toBeGreaterThan(0);
-        // every side has drawn walking legs, 8 rows
-        expect(Math.min(...rows), `${side} ${view}`).toBeGreaterThanOrEqual(FIGURE_H - 8);
-        expect(step.pixels.length).toBe(FIGURE_W * FIGURE_H);
-      }
-      expect(a.pixels).not.toEqual(b.pixels);
-    }
-  });
-
-  it('a step keeps the whole weapon, even one that reaches down over the legs', () => {
-    for (const view of VIEWS) for (const weapon of WEAPONS) {
-      const stand = armedFigure('squad', view, weapon);
-      const step = armedFigure('squad', view, weapon, 'step0');
-      added('squad', view, weapon).forEach(({ x, y }) => expect(step.pixels[y * FIGURE_W + x]).toBe(stand.pixels[y * FIGURE_W + x]));
-    }
-  });
-
-  it('firing lights the muzzle and changes nothing but the weapon', () => {
-    for (const side of SIDES) for (const view of VIEWS) for (const weapon of WEAPONS) {
-      const body = bodyFigure(side, view);
-      const fire = armedFigure(side, view, weapon, 'fire');
-      expect(fire.pixels).toContain(FIRE_TIP);
-      expect(fire.pixels).not.toContain(TIP);
-      fire.pixels.forEach((p, i) => {
-        if (p !== body.pixels[i]) expect([GUNMETAL, METAL, STOCK, FIRE_TIP]).toContain(p);
-      });
-    }
-  });
-
-  it('firing adds a flash one pixel past the muzzle where it fits, and none where it would leave the figure', () => {
-    for (const view of VIEWS) for (const weapon of WEAPONS) {
-      const tip = added('squad', view, weapon).find((p) => p.colour === TIP)!;
-      const fire = armedFigure('squad', view, weapon, 'fire');
-      const x = tip.x + WEAPON_AT[view].dx;
-      const y = tip.y + WEAPON_AT[view].dy;
-      const flashes = fire.pixels.filter((p) => p === FIRE_TIP).length;
-      const fits = x >= 0 && y >= 0 && x < FIGURE_W && y < FIGURE_H;
-      expect(flashes, `${weapon} ${view}`).toBe(fits ? 2 : 1);
-      if (fits) expect(fire.pixels[y * FIGURE_W + x]).toBe(FIRE_TIP);
-    }
-  });
-
-  it('unitFigure passes the pose on and keeps standing figure names unchanged', () => {
-    expect(unitFigure('player', 2, 'rifle').figure.name).toBe('squad_rifle_e');
-    expect(unitFigure('player', 6, 'rifle', undefined, undefined, 'step1')).toEqual({ figure: armedFigure('squad', 'e', 'rifle', 'step1'), flip: true });
+  it('draws a soldier from his own side of the eight, and mirrors only a creature', () => {
+    FACINGS.forEach((facing, i) => {
+      const view = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'][i];
+      expect(unitFigure('player', facing, 'rifle')).toMatchObject({ flip: false, figure: { name: `squad_rifle_${view}` } });
+      expect(unitFigure('enemy', facing, 'rifle')).toMatchObject({ flip: false, figure: { name: `enemy_rifle_${view}` } });
+      expect(unitFigure('enemy', facing, 'rifle', 'riftstalker').flip).toBe(facing > 4);
+    });
   });
 });

@@ -71,18 +71,10 @@ describe('panel ammo helpers', () => {
 });
 
 describe('reload effect', () => {
-  it('flashes at the soldier when a reloaded event arrives', () => {
+  it('says so over the soldier when a reloaded event arrives', () => {
     const fx = new Effects();
     fx.add([{ type: 'reloaded', unitId: 'p1', ammo: 5, at: { x: 1, y: 1 } }], 0);
-    let fills = 0;
-    const ctx = {
-      fillRect() { fills += 1; },
-      set fillStyle(_v: string) {},
-    } as unknown as CanvasRenderingContext2D;
-    fx.draw(ctx, 50);
-    expect(fills).toBe(1);
-    fills = 0;
-    fx.draw(ctx, 5000);
-    expect(fills).toBe(0);
+    expect(fx.frames(50)).toContainEqual(expect.objectContaining({ type: 'text', text: 'RELOAD' }));
+    expect(fx.frames(5000)).toEqual([]);
   });
 });

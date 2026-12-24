@@ -1,3 +1,4 @@
+import { creatureFigure } from '../art/creatures';
 import { riseOf, figureMask, overhang, unitFigure } from '../art/figure';
 import { CONFIG } from '../core/config';
 import type { GameState, Unit } from '../core/types';
@@ -30,6 +31,8 @@ export function unitAtScreen(
     const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name);
     const lx = Math.floor(wx - u.pos.x * T + overhang(figure));
     const ly = Math.floor(wy - (u.pos.y * T - riseOf(figure)));
+    // a gun held out over the next tile does not take that tile's clicks
+    if (!creatureFigure(u.role) && (wx < u.pos.x * T || wx >= (u.pos.x + 1) * T)) continue;
     if (lx < 0 || ly < 0 || lx >= figure.width || ly >= figure.height) continue;
     if (figureMask(figure, flip)[ly * figure.width + lx] === 1) return u;
   }

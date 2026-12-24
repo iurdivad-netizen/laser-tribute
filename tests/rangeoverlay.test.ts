@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
-import { RISE } from '../src/art/figure';
+import { HEAD_RISE } from '../src/art/figure';
 import { createMission, MISSIONS } from '../src/core/missions';
 import type { GameState } from '../src/core/types';
 import { createUiState, type UiState } from '../src/input/uiState';
@@ -163,7 +163,7 @@ describe('health bars', () => {
   it('keep their place above the head', () => {
     const { state, p } = setup();
     for (const b of bars(draw(state, createUiState(p.id)).fills, p.pos.x)) {
-      expect(b.y + b.h).toBeLessThanOrEqual(p.pos.y * 16 - RISE - 4);
+      expect(b.y + b.h).toBeLessThanOrEqual(p.pos.y * 16 - HEAD_RISE - 4);
     }
   });
 });

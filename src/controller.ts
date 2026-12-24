@@ -1,4 +1,6 @@
-import { CLAW_LANDS_MS, isHybrid } from './art/creatures';
+import { STAB_LANDS_MS, isHybrid } from './art/creatures';
+import { figureSide } from './art/figure';
+import { muzzleAt } from './art/soldier';
 import { isCaptive, isInert } from './core/factions';
 import { creatureRemark, type Remarked } from './core/creaturetalk';
 import { soundsFor } from './audio/mapping';
@@ -127,14 +129,18 @@ export class Controller {
       seen: flags.map((f, i) => f || this.isOwn(r.events[i], r.state)),
       sideOf: (id) => r.state.units.find((u) => u.id === id)?.side,
       hybrid: (id) => isHybrid(r.state.units.find((u) => u.id === id)?.role),
+      muzzle: (id, facing) => {
+        const u = r.state.units.find((q) => q.id === id);
+        return u && !isHybrid(u.role) ? muzzleAt(figureSide(u.side, u.role, u.name), u.weapon, facing) : null;
+      },
       explored: before.explored,
     });
     this.lastFlight = r.events.some((ev) => ev.type === 'grenade' && ev.from) ? LOB_MS : 0;
     if (this.sound) {
-      let landing = 0; // a thrown grenade or a swung claw, and the deaths after it, are heard when it lands
+      let landing = 0; // a thrown grenade or a stab, and the deaths after it, are heard when it lands
       r.events.forEach((ev, i) => {
         if (ev.type === 'grenade' && ev.from) landing = LOB_MS;
-        if (ev.type === 'stab' && ev.claw) landing = CLAW_LANDS_MS;
+        if (ev.type === 'stab') landing = STAB_LANDS_MS;
         for (const hit of soundsFor(ev, r.state, flags[i] || this.isOwn(ev, r.state))) {
           this.sound!.play(hit.name, hit.volume, hit.launch ? 0 : landing);
         }

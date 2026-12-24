@@ -1,6 +1,8 @@
 # PixelLab sources
 
-The soldier and enemy figures in `src/art/figures.generated.ts` are converted from these PNGs by `node scripts/build-figures.mjs`.
+Since 2026-12-24 the game draws its soldiers itself: they are modelled in `src/art/soldier.ts` and rendered to pixels by
+`src/art/model.ts`. The soldier folders below (and their walking legs) are the figures they replaced, kept for reference;
+nothing reads them.
 
 - Generator: PixelLab (https://pixellab.ai), standard mode, 8 directions, size 32 (48x48 canvas), high top-down, black outline, flat shading, low detail, chibi proportions, no weapon. Terms: https://pixellab.ai/termsofservice
 - `squad/`: character "Laser Tribute Standard 32", id `ee5cbe29-bf0c-4202-bfc9-3c82b21704cf`, generated 2026-10-07. Prompt: blue-uniform soldier with a big round blue helmet, arms at the sides, no weapon, chunky retro squad game sprite.

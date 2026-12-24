@@ -1,5 +1,5 @@
 import { THEME_IDS, type ThemeId } from '../core/themes';
-import type { GameState, ItemKind, Side, TileKind } from '../core/types';
+import type { GameState, ItemKind, TileKind } from '../core/types';
 import type { Figure } from './figure';
 import { imageOf, type ImageName } from './image';
 import { luminanceRange, recolour, type Ramp } from './recolour';
@@ -200,6 +200,3 @@ export function itemImage(kind: ItemKind): Figure {
   return imageOf(ITEM_IMAGES[kind]);
 }
 
-export function corpseImage(side: Side): Figure {
-  return imageOf(side === 'player' ? 'corpse_player' : 'corpse_enemy');
-}

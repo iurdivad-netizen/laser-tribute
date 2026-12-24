@@ -1,7 +1,8 @@
 import { VIEW } from '../render/layout';
 import { drawText } from '../ui/text';
 import type { Atlas } from './atlas';
-import { FIGURE_H, armedFigure } from './figure';
+import type { Facing } from '../core/types';
+import { soldierFigure } from './figure';
 import { imageOf, type ImageName } from './image';
 import { floorVariant } from './sprite';
 import { SPRITE_NAMES, SPRITE_ROWS } from './sprites';
@@ -12,7 +13,7 @@ import { THEME_IDS } from '../core/themes';
 const SCALE = 3;
 const IMAGE_LIST: ImageName[] = [
   'floor_a', 'floor_b', 'floor_c', 'wall', 'door_closed', 'door_open',
-  'item_rifle', 'item_pistol', 'item_grenade', 'item_shotgun', 'item_smg', 'item_sniper', 'item_lance', 'item_spitter', 'corpse_player', 'corpse_enemy',
+  'item_rifle', 'item_pistol', 'item_grenade', 'item_shotgun', 'item_smg', 'item_sniper', 'item_lance', 'item_spitter',
 ];
 const CELL_W = 58;
 const CELL_H = 56;
@@ -31,7 +32,7 @@ export function drawGallery(ctx: CanvasRenderingContext2D, art: Atlas): void {
     const label = name.replace('door_', 'd_');
     drawText(ctx, label.slice(0, 9), x, y + 16 * SCALE + 2, '#8a8fa8');
   });
-  // the sixteen tile, door, item and corpse images on one row, enlarged 1.75 times so they fit
+  // the fourteen tile, door and item images on one row, enlarged 1.75 times so they fit
   IMAGE_LIST.forEach((name, i) => {
     const x = 4 + i * 29;
     ctx.fillStyle = '#2a2f45';
@@ -42,21 +43,11 @@ export function drawGallery(ctx: CanvasRenderingContext2D, art: Atlas): void {
     art.drawImage(ctx, imageOf(name), 0, 0);
     ctx.restore();
   });
-  // the figures at 2x: squad then enemy, five views each (the other three facings are mirrors), rifle row then pistol row
-  const views = ['n', 'ne', 'e', 'se', 's'] as const;
+  // the figures: squad then enemy from all eight sides, rifle row then pistol row
   const rows: [number, 'rifle' | 'pistol'][] = [[160, 'rifle'], [230, 'pistol']];
   for (const [y, weapon] of rows) {
     (['squad', 'enemy'] as const).forEach((side, s) => {
-      views.forEach((view, v) => {
-        const x = 4 + (s * 5 + v) * 44;
-        ctx.fillStyle = '#2a2f45';
-        ctx.fillRect(x, y, 32, FIGURE_H * 2);
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(2, 2);
-        art.drawImage(ctx, armedFigure(side, view, weapon), 0, 0);
-        ctx.restore();
-      });
+      for (let facing = 0; facing < 8; facing++) art.drawImage(ctx, soldierFigure(side, facing as Facing, weapon), (s * 8 + facing) * 29 - 6, y);
     });
   }
   // one strip per theme at 1x: its three floors, wall, closed door and open door, then its name

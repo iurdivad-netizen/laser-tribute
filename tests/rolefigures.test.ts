@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
 import { corpseLook } from '../src/art/corpse';
 import { corpsePose } from '../src/art/corpse';
-import { FIGURE_H, FIGURE_W, RISE, bodyFigure, figureMask, unitFigure } from '../src/art/figure';
+import { FIGURE_W, RISE, figureMask, overhang, soldierFigure, unitFigure } from '../src/art/figure';
 import { createMission, MISSIONS } from '../src/core/missions';
 import type { Facing } from '../src/core/types';
 import { createUiState } from '../src/input/uiState';
@@ -14,13 +14,13 @@ import { computeLayout } from '../src/ui/layout';
 import { corridorRows, makeState } from './helpers';
 
 const ROLES: ('officer' | 'rusher' | 'flanker' | 'sniper')[] = ['officer', 'rusher', 'flanker', 'sniper'];
-const VIEWS = ['n', 'ne', 'e', 'se', 's'] as const;
+const VIEWS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
 describe('enemy role figures', () => {
   it('give every role its own body in every view, unlike the plain enemy and the other roles', () => {
     for (const view of VIEWS) {
-      const bodies = ['enemy' as const, ...ROLES].map((side) => bodyFigure(side, view).pixels.join('|'));
-      expect(new Set(bodies).size, view).toBe(ROLES.length + 1);
+      const bodies = ['enemy' as const, ...ROLES].map((side) => soldierFigure(side, view, 'rifle').pixels.join('|'));
+      expect(new Set(bodies).size, `${view}`).toBe(ROLES.length + 1);
     }
   });
 
@@ -65,15 +65,16 @@ describe('enemy role figures', () => {
       const plain = unitFigure('enemy', facing, enemy.weapon);
       const a = figureMask(own.figure, own.flip);
       const b = figureMask(plain.figure, plain.flip);
-      const i = a.findIndex((v, n) => v === 1 && b[n] === 0);
-      if (!hit && i >= 0 && i < FIGURE_W * FIGURE_H) hit = { role, facing, i };
+      const out = overhang(own.figure);
+      const i = a.findIndex((v, n) => v === 1 && b[n] === 0 && n % FIGURE_W >= out && n % FIGURE_W < out + 16); // over his own tile
+      if (!hit && i >= 0) hit = { role, facing, i };
     }
     expect(hit).not.toBeNull();
     enemy.role = hit!.role;
     enemy.facing = hit!.facing;
     const s = tileToScreen(camera, layout, state.width, state.height, enemy.pos);
     const k = s.tile / 16;
-    const x = s.x + ((hit!.i % FIGURE_W) + 0.5) * k;
+    const x = s.x + ((hit!.i % FIGURE_W) - overhang({ width: FIGURE_W }) + 0.5) * k;
     const y = s.y + (Math.floor(hit!.i / FIGURE_W) - RISE + 0.5) * k;
     expect(unitAtScreen(state, camera, layout, x, y, (u) => u.id === enemy.id)?.id).toBe(enemy.id);
   });
@@ -85,22 +86,22 @@ describe('enemy role figures', () => {
       u.alive = false;
       u.role = role;
       s.explored = s.explored.map((row) => row.map(() => true));
-      expect(corpseLook(s, u).image.name).toMatch(new RegExp(`^corpse_${role}_p\\d$`));
+      expect(corpseLook(s, u).image.name).toMatch(new RegExp(`^corpse_${role}_(left|right)\\d$`));
     }
   });
 });
 
 describe('the prisoner', () => {
-  const at = (side: 'player' | 'enemy', facing: Facing, pose: 'stand' | 'step0' = 'stand') => unitFigure(side, facing, 'pistol', 'captive', 'Voss', pose).figure;
+  const at = (side: 'player' | 'enemy', facing: Facing) => unitFigure(side, facing, 'pistol', 'captive', 'Voss').figure;
   const blue = (p: string | null) => p !== null && parseInt(p.slice(5, 7), 16) - parseInt(p.slice(1, 3), 16) > 40;
 
   it('wears a prison suit and carries nothing, before and after the rescue', () => {
     for (const facing of [0, 1, 2, 3, 4] as const) {
       const f = at('enemy', facing);
       expect(at('player', facing)).toBe(f);
-      expect(f.pixels.map((p) => p !== null)).toEqual(bodyFigure('squad', (['n', 'ne', 'e', 'se', 's'] as const)[facing]).pixels.map((p) => p !== null));
-      for (const g of [f, at('player', facing, 'step0')]) expect(g.pixels.some(blue), `${facing}`).toBe(false);
+      expect(unitFigure('enemy', facing, 'rifle', 'captive').figure.pixels).toEqual(f.pixels); // whatever his weapon says
+      expect(f.pixels.some(blue), `${facing}`).toBe(false);
     }
-    expect(corpsePose('captive', 0).pixels).not.toEqual(corpsePose('squad', 0).pixels);
+    expect(corpsePose('captive', 0, 'left').pixels).not.toEqual(corpsePose('squad', 0, 'left').pixels);
   });
 });

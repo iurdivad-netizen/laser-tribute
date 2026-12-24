@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
-import { RISE } from '../src/art/figure';
+import { FIGURE_W, HEAD_RISE, RISE, overhang } from '../src/art/figure';
 import { createMission, MISSIONS } from '../src/core/missions';
 import { computeVisible } from '../src/core/vision';
 import { createUiState } from '../src/input/uiState';
 import { Effects } from '../src/render/effects';
 import { drawGame } from '../src/render/renderer';
+import { ATTACK_MS } from '../src/art/creatures';
+
+/** How far a soldier's picture starts left of his tile. */
+const OUT = overhang({ width: FIGURE_W });
 
 const T = 16;
 
@@ -48,17 +52,17 @@ describe('drawGame with sprites', () => {
     expect([...names].some((n) => n.startsWith('squad_'))).toBe(true);
   });
 
-  it('draws a soldier sprite per living soldier, mirrored for facings 5 to 7', () => {
+  it('draws a soldier sprite per living soldier, each seen from his own side of the eight', () => {
     const state = createMission(MISSIONS[0], 1, roster);
     const soldiers = state.units.filter((u) => u.side === 'player');
-    soldiers[0].facing = 6; // west: the mirror of east
+    soldiers[0].facing = 6; // west
     soldiers[1].facing = 0;
     const { atlas, drawn } = spyAtlas();
     drawGame(ctx, state, createUiState('p1'), new Effects(), 0, atlas);
     const units = drawn.filter((d) => d.name.startsWith('squad_'));
     expect(units).toHaveLength(4);
-    expect(units.find((d) => d.name === 'squad_rifle_e')!.flip).toBe(true);
-    expect(units.find((d) => d.name === 'squad_rifle_n')!.flip).toBe(false);
+    expect(units.find((d) => /^squad_\d+_rifle_w(_breath\d)?$/.test(d.name))!.flip).toBe(false);
+    expect(units.find((d) => /^squad_\d+_rifle_n(_breath\d)?$/.test(d.name))!.flip).toBe(false);
   });
 
   it('does not draw an enemy that is out of sight, and draws one that is seen', () => {
@@ -102,7 +106,7 @@ describe('drawGame with sprites', () => {
     const { atlas, drawn } = spyAtlas();
     drawGame(ctx, state, createUiState('p1'), new Effects(), 0, atlas);
     const corpse = drawn.findIndex((d) => d.name.startsWith('corpse_enemy'));
-    const alive = drawn.findIndex((d) => d.name.startsWith('squad_') && d.x === soldier.pos.x * 16 && d.y === soldier.pos.y * 16 - RISE);
+    const alive = drawn.findIndex((d) => d.name.startsWith('squad_') && d.x === soldier.pos.x * 16 - OUT && d.y === soldier.pos.y * 16 - RISE);
     expect(corpse).toBeGreaterThanOrEqual(0);
     expect(alive).toBeGreaterThan(corpse);
   });
@@ -133,7 +137,7 @@ describe('drawGame with sprites', () => {
     const { atlas, drawn } = spyAtlas();
     drawGame(ctx, state, createUiState('p1'), new Effects(), 0, atlas);
     for (const u of state.units.filter((x) => x.side === 'player')) {
-      expect(drawn.some((d) => d.name.startsWith('squad_') && d.x === u.pos.x * 16 && d.y === u.pos.y * 16 - RISE), u.id).toBe(true);
+      expect(drawn.some((d) => d.name.startsWith('squad_') && d.x === u.pos.x * 16 - OUT && d.y === u.pos.y * 16 - RISE), u.id).toBe(true);
     }
   });
 
@@ -146,15 +150,14 @@ describe('drawGame with sprites', () => {
     expect(ys).toEqual([...ys].sort((a, b) => a - b));
   });
 
-  it('draws the head of a soldier on the first walkable row over the border wall, never above the map', () => {
+  it('draws the head of a soldier on the first walkable row over the border wall', () => {
     const state = createMission(MISSIONS[0], 1, roster);
     const p1 = state.units.find((u) => u.id === 'p1')!;
     p1.pos = { x: 1, y: 1 }; // the first walkable row
     const { atlas, drawn } = spyAtlas();
     drawGame(ctx, state, createUiState('p1'), new Effects(), 0, atlas);
-    const fig = drawn.find((d) => d.name.startsWith('squad_') && d.x === 16 && d.y === 16 - RISE);
+    const fig = drawn.find((d) => d.name.startsWith('squad_') && d.x === 16 - OUT && d.y === 16 - RISE);
     expect(fig).toBeDefined();
-    expect(fig!.y).toBeGreaterThanOrEqual(0); // the head rows lie in row 0, the wall; the world starts at y = 0
   });
 
   it('draws an enemy at the edge of vision only when its own tile is in view', () => {
@@ -200,17 +203,6 @@ describe('drawGame with sprites', () => {
   });
 });
 
-describe('Effects.unitBob', () => {
-  it('lifts a walking unit by one pixel for the first half of its step, then settles', () => {
-    const fx = new Effects();
-    fx.add([{ type: 'moved', unitId: 'p1', from: { x: 1, y: 1 }, to: { x: 2, y: 1 } }], 1000);
-    expect(fx.unitBob('p1', 1010)).toBe(-1);
-    expect(fx.unitBob('p1', 1090)).toBe(0);
-    expect(fx.unitBob('p1', 2000)).toBe(0);
-    expect(fx.unitBob('p2', 1010)).toBe(0);
-  });
-});
-
 describe('Effects footstep dust', () => {
   const step = [{ type: 'moved', unitId: 'p1', from: { x: 1, y: 1 }, to: { x: 2, y: 1 } }] as const;
   const dust = (fx: Effects, now: number) => fx.frames(now).filter((f) => f.type === 'fx' && f.key === 'footstep_e');
@@ -228,14 +220,14 @@ describe('Effects footstep dust', () => {
   });
 });
 
-describe('Effects.unitPose', () => {
-  it('alternates the legs along a walk, standing in the second half of each step', () => {
+describe('Effects.unitAct', () => {
+  it('alternates the legs along a walk', () => {
     const fx = new Effects();
     fx.add([{ type: 'moved', unitId: 'p1', from: { x: 1, y: 1 }, to: { x: 2, y: 1 } }], 1000);
     fx.add([{ type: 'moved', unitId: 'p1', from: { x: 2, y: 1 }, to: { x: 3, y: 1 } }], 1120);
     fx.add([{ type: 'moved', unitId: 'p1', from: { x: 3, y: 1 }, to: { x: 4, y: 1 } }], 1240);
-    expect([1010, 1090, 1130, 1210, 1250].map((t) => fx.unitPose('p1', t))).toEqual(['step0', 'stand', 'step1', 'stand', 'step0']);
-    expect(fx.unitPose('p1', 2000)).toBe('stand');
+    expect([1010, 1090, 1130, 1210, 1250].map((t) => fx.unitAct('p1', t).pose)).toEqual(['step0', 'step0', 'step1', 'step1', 'step0']);
+    expect(fx.unitAct('p1', 2000).pose).toBe('stand');
   });
 
   it('keeps alternating when the screen is drawn between two steps of a walk', () => {
@@ -244,7 +236,7 @@ describe('Effects.unitPose', () => {
     fx.add([{ type: 'moved', unitId: 'p1', from: { x: 1, y: 1 }, to: { x: 2, y: 1 } }], 1000);
     fx.draw(ctx, 1125); // the first step has ended and is dropped before the next one comes
     fx.add([{ type: 'moved', unitId: 'p1', from: { x: 2, y: 1 }, to: { x: 3, y: 1 } }], 1130);
-    expect(fx.unitPose('p1', 1140)).toBe('step1');
+    expect(fx.unitAct('p1', 1140).pose).toBe('step1');
   });
 
   it('fires over a step that is still under way', () => {
@@ -253,22 +245,22 @@ describe('Effects.unitPose', () => {
       { type: 'moved', unitId: 'p1', from: { x: 1, y: 1 }, to: { x: 2, y: 1 } },
       { type: 'shot', unitId: 'p1', targetId: 'e1', mode: 'snap', from: { x: 2, y: 1 }, impact: { x: 5, y: 1 }, hit: false, crit: false, damage: 0 },
     ], 1000);
-    expect(fx.unitPose('p1', 1010)).toBe('fire');
+    expect(fx.unitAct('p1', 1010).pose).toBe('fire');
   });
 
   it('a lone step starts with the first leg', () => {
     const fx = new Effects();
     fx.add([{ type: 'moved', unitId: 'e1', from: { x: 1, y: 1 }, to: { x: 1, y: 2 } }], 1000);
     fx.add([{ type: 'moved', unitId: 'e1', from: { x: 1, y: 2 }, to: { x: 1, y: 3 } }], 5000);
-    expect(fx.unitPose('e1', 5010)).toBe('step0');
+    expect(fx.unitAct('e1', 5010).pose).toBe('step0');
   });
 
-  it('only the shooter takes the firing pose, for the length of the recoil', () => {
+  it('only the shooter takes the firing pose, until his gun is down again; who is hit is rocked when it lands', () => {
     const fx = new Effects();
     fx.add([{ type: 'shot', unitId: 'p1', targetId: 'e1', mode: 'snap', from: { x: 1, y: 1 }, impact: { x: 4, y: 1 }, hit: true, crit: false, damage: 3 }], 1000);
-    expect(fx.unitPose('p1', 1050)).toBe('fire');
-    expect(fx.unitPose('p1', 1160)).toBe('stand');
-    expect([1050, 1100, 1150].map((t) => fx.unitPose('e1', t))).toEqual(['stand', 'stand', 'stand']);
+    expect(fx.unitAct('p1', 1050).pose).toBe('fire');
+    expect(fx.unitAct('p1', 1000 + ATTACK_MS).pose).toBe('stand');
+    expect([1050, 1100, 1150].map((t) => fx.unitAct('e1', t).pose)).toEqual(['stand', 'flinch', 'flinch']);
   });
 });
 
@@ -319,7 +311,7 @@ describe('gadget markers', () => {
     armoured.gadget = 'armour';
     const worn = recorder();
     drawGame(worn.ctx, state, createUiState('p1'), new Effects(), 0, spyAtlas().atlas);
-    expect(worn.fills).toContainEqual({ style: '#4da6ff', x: armoured.pos.x * 16 + 12, y: armoured.pos.y * 16 - RISE - 9, w: 2, h: 2 });
+    expect(worn.fills).toContainEqual({ style: '#4da6ff', x: armoured.pos.x * 16 + 12, y: armoured.pos.y * 16 - HEAD_RISE - 9, w: 2, h: 2 });
   });
 
   it('keeps the armour pip clear of the rank pips of a promoted soldier', () => {
@@ -329,7 +321,7 @@ describe('gadget markers', () => {
     const r = recorder();
     drawGame(r.ctx, state, createUiState('p1'), new Effects(), 0, spyAtlas().atlas);
     const x0 = p1.pos.x * 16;
-    const y0 = p1.pos.y * 16 - RISE - 12; // the status row above the head
+    const y0 = p1.pos.y * 16 - HEAD_RISE - 12; // the status row above the head
     const near = (f: { x: number; y: number }) => f.x >= x0 && f.x < x0 + 16 && f.y >= y0 && f.y < y0 + 8;
     const pips = r.fills.filter((f) => f.style === '#ffe14d' && f.w === 1 && f.h === 2 && near(f));
     const armour = r.fills.filter((f) => f.style === '#4da6ff' && near(f));
@@ -386,6 +378,6 @@ describe('gadget markers', () => {
     drawGame(r.ctx, state, createUiState('p1'), new Effects(), 0, spyAtlas().atlas);
     const bars = r.fills.filter((f) => f.style === '#7dff9a' && f.h === 2 && f.x >= p1.pos.x * 16 && f.x < p1.pos.x * 16 + 16);
     expect(bars.length).toBeGreaterThan(0);
-    for (const b of bars) expect(b.y + b.h).toBeLessThanOrEqual(p1.pos.y * 16 - RISE - 4); // a 4 px gap over the head
+    for (const b of bars) expect(b.y + b.h).toBeLessThanOrEqual(p1.pos.y * 16 - HEAD_RISE - 4); // a 4 px gap over the head
   });
 });

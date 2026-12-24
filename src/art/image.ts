@@ -6,7 +6,7 @@ export type { ImageName };
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const cache = new Map<ImageName, Figure>();
 
-/** A tile, door, item, corpse, decal or prop image, built once from the generated data: 16 wide and 16 tall (a prop may be taller). */
+/** A tile, door, item, decal or prop image, built once from the generated data: 16 wide and 16 tall (a prop may be taller). */
 export function imageOf(name: ImageName): Figure {
   let f = cache.get(name);
   if (!f) {

@@ -65,7 +65,7 @@ const DOOR_OPEN = build((x, y) => {
   return (x + y * 3) % 11 === 0 ? 'r' : 'q';
 });
 
-// items lie in the upper part of the tile and a corpse in the lower part, so a pickup under a body still shows
+// items lie in the upper part of the tile
 const ITEM_PISTOL_BASE = [
   ...Array(6).fill(blank()),
   '....kkkkkkkk....',
@@ -139,23 +139,6 @@ const ITEM_PISTOL = shiftRows(ITEM_PISTOL_BASE, -4);
 const ITEM_RIFLE = shiftRows(ITEM_RIFLE_BASE, -4);
 const ITEM_GRENADE = shiftRows(ITEM_GRENADE_BASE, -4);
 
-// a fallen soldier seen from above: helmet at the left, torso, legs to the right, a pool of blood below
-const CORPSE_BASE = [
-  ...Array(5).fill(blank()),
-  '..kHHHkkkkkkkk..',
-  '.kHhHHkTTTTTTTk.',
-  '.kHHHHkTtTTTTTk.',
-  '.kHHHSkTTTTTTLLk',
-  '.kHHHHkTTTTTTLLk',
-  '.kkHHkkTtTTTLLkk',
-  '..kkkkkkkkkkkkk.',
-  '....uuuuuuuu....',
-  blank(),
-  blank(),
-  blank(),
-];
-const CORPSE = shiftRows(CORPSE_BASE, 2);
-
 // walls: four courses of staggered stone blocks. Each block has a lit top row and left edge, a shaded bottom row, one of
 // three body tones, and the odd chip; mortar is darker than any block. The wall variants (outlines, lit north edge) are
 // made from this by the game.
@@ -202,14 +185,6 @@ export const HAND_IMAGES = {
   item_shotgun: { palette: { k: '#0b0c12', a: '#d0d0d0', A: '#8a8a99', O: '#b5651d' }, rows: ITEM_SHOTGUN },
   item_smg: { palette: { k: '#0b0c12', a: '#d0d0d0', A: '#8a8a99', O: '#b5651d' }, rows: ITEM_SMG },
   item_sniper: { palette: { k: '#0b0c12', a: '#d0d0d0', A: '#8a8a99', O: '#b5651d' }, rows: ITEM_SNIPER },
-  corpse_player: {
-    palette: { k: '#0b0a09', H: '#174fa2', h: '#80bdfb', T: '#1a60c2', t: '#2a74cc', S: '#e6b5aa', L: '#121d3a', u: '#b3262c' },
-    rows: CORPSE,
-  },
-  corpse_enemy: {
-    palette: { k: '#0a0202', H: '#852131', h: '#dc5262', T: '#922634', t: '#b66d57', S: '#e4b1a8', L: '#272e35', u: '#b3262c' },
-    rows: CORPSE,
-  },
   ...FLOOR_IMAGES,
   ...DECAL_IMAGES,
   ...PROP_IMAGES,

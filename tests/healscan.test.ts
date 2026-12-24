@@ -19,7 +19,7 @@ describe('Heal', () => {
     expect(unit(r.state, 'p2').hp).toBe(45);
     expect(unit(r.state, 'p1').ap).toBe(60 - 12);
     expect(unit(r.state, 'p1').gadget).toBeNull();
-    expect(r.events).toContainEqual({ type: 'healed', unitId: 'p1', targetId: 'p2', amount: 25, at: { x: 2, y: 1 } });
+    expect(r.events).toContainEqual({ type: 'healed', unitId: 'p1', targetId: 'p2', amount: 25, from: { x: 1, y: 1 }, at: { x: 2, y: 1 } });
   });
 
   it('never goes above max HP, and reports the amount actually healed', () => {

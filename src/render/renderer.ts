@@ -2,13 +2,13 @@ import { isSpawner } from '../core/creatures';
 import { drawFireFx, fireFxFrame, fireFxReady } from './firefx';
 import type { SpriteName } from '../art/sprites';
 import { Atlas } from '../art/atlas';
-import { RISE, riseOf, unitFigure, type Figure, overhang } from '../art/figure';
-import { HYBRID_RISE, HYBRID_SHADOW, SPAWNER_FRAME_MS, flashed, isHybrid } from '../art/creatures';
+import { HEAD_RISE, riseOf, unitFigure, type Figure, overhang } from '../art/figure';
+import { FALL_MS, HYBRID_RISE, HYBRID_SHADOW, SOLDIER_SHADOW, SPAWNER_FRAME_MS, creatureFigure, flashed, isHybrid } from '../art/creatures';
 import { ARMOUR_PIP, pipPositions, rankPips } from '../art/sprite';
 import { fittingImage } from '../art/fittings';
 import { INLAY_TILES, inlayImage } from '../art/inlays';
 import { CAP_ROWS } from '../art/walls';
-import { corpseHalves, corpseLook } from '../art/corpse';
+import { corpseLook, hash, spreadingPool } from '../art/corpse';
 import { cellHash, decalFor, doorImage, itemImage, propFor, roomFloor, themeFor, wallImage } from '../art/theme';
 import { CONFIG, CREATURES, THROWABLES } from '../core/config';
 import { isSquad } from '../core/factions';
@@ -211,25 +211,19 @@ export function drawGame(
   }
 
   // Corpses first, in their own pass, so a living unit standing on (or sliding past) a corpse is drawn on top of it.
-  const falling = (u: Unit): boolean => isHybrid(u.role) && effects.hybridAct(u.id, now).pose === 'fall';
+  const falling = (u: Unit): boolean => (isHybrid(u.role) || !creatureFigure(u.role)) && effects.unitAct(u.id, now).pose === 'fall';
   for (const u of state.units) {
     if (u.alive || effects.standing(u.id, now) || falling(u) || !visible[u.pos.y][u.pos.x]) continue;
-    const { image, extend, body } = corpseLook(state, u);
+    const { image, dx, dy, head, body } = corpseLook(state, u);
     if (body) {
       art.drawImage(ctx, image, u.pos.x * T - overhang(image), u.pos.y * T - riseOf(image), body);
       // it falls on the weapon it leaves, and covers the tiles round it: whatever lies there shows on top
       drawItems((p) => Math.abs(p.x - u.pos.x) <= 1 && (p.y === u.pos.y || p.y === u.pos.y - 1));
       continue;
     }
-    if (extend === 0) {
-      art.drawImage(ctx, image, u.pos.x * T, u.pos.y * T);
-      continue;
-    }
     // a lying soldier is two tiles long; corpseLook only picks tiles the player has explored
-    const left = u.pos.x + Math.min(0, extend);
-    corpseHalves(image).forEach((half, i) => {
-      art.drawImage(ctx, half, (left + i) * T, u.pos.y * T);
-    });
+    art.drawImage(ctx, image, (u.pos.x + dx) * T, (u.pos.y + dy) * T);
+    if (head) drawItems((p) => p.x === u.pos.x && p.y === u.pos.y); // the weapon he leaves lies on top
   }
 
   // fire is drawn row by row with the units, over whoever stands in it or just behind it, smoke over everyone; on every
@@ -258,14 +252,26 @@ export function drawGame(
   // its head overlaps). The sort is stable: units on one row keep their list order.
   const spawnerFrame = Math.floor(now / SPAWNER_FRAME_MS); // the screen is redrawn at least this often
   const figureOf = (u: Unit) => {
-    const f = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now), spawnerFrame, effects.hybridAct(u.id, now));
-    return isHybrid(u.role) && effects.hurt(u.id, now) ? { ...f, figure: flashed(f.figure) } : f;
+    let act = effects.unitAct(u.id, now);
+    let facing = act.facing ?? u.facing;
+    if (!creatureFigure(u.role)) {
+      if (act.pose === 'fall') {
+        // he goes down the way his body will lie
+        facing = ({ left: 2, right: 6, up: 4, curled: 2 } as const)[corpseLook(state, u).head!];
+      } else if (act.pose === 'stand') {
+        // on the alert or about to shoot he aims; else he breathes, each in his own time
+        const aims = u.alert || (aiming && u === selected && ui.mode !== 'throw');
+        const age = effects.reducedMotion ? 0 : now + (hash(u.id) % 8) * 300;
+        act = { ...act, pose: aims ? 'aim' : 'stand', age };
+      }
+    }
+    const f = unitFigure(u.side, facing, u.weapon, u.role, u.name, act, spawnerFrame);
+    return effects.hurt(u.id, now) ? { ...f, figure: flashed(f.figure) } : f;
   };
-  const bobOf = (u: Unit): number => (isHybrid(u.role) ? 0 : effects.unitBob(u.id, now)); // a hybrid's own frames rise and fall
   // the riftstalker's cloak: it shimmers, half gone, while it is out of the range from which a shot finds it well
   const squad = state.units.filter((o) => o.alive && isSquad(o));
   const cloakOf = (u: Unit): number => {
-    if (u.role !== 'riftstalker' || effects.hurt(u.id, now) || ['fire', 'fall'].includes(effects.hybridAct(u.id, now).pose)) return 1;
+    if (u.role !== 'riftstalker' || effects.hurt(u.id, now) || ['fire', 'fall'].includes(effects.unitAct(u.id, now).pose)) return 1;
     if (squad.some((o) => distance(o.pos, u.pos) <= CREATURES.riftstalker.cloakRange)) return 1;
     return effects.reducedMotion ? 0.55 : 0.55 + 0.1 * Math.sin(now / 260);
   };
@@ -284,15 +290,26 @@ export function drawGame(
     ctx.globalAlpha = fadeOthers && u.side === 'player' && u.id !== selected!.id ? 0.5 : 1;
     const off = effects.unitOffset(u.id, now);
     const x0 = Math.round(u.pos.x * T + off.x); // the top-left of the tile the feet stand on
-    const y0 = Math.round(u.pos.y * T + off.y + bobOf(u));
+    const y0 = Math.round(u.pos.y * T + off.y);
     const { figure, flip } = figureOf(u);
     const solid = ctx.globalAlpha;
+    if (!creatureFigure(u.role) && !falling(u)) {
+      ctx.globalAlpha = 0.35 * solid;
+      art.drawImage(ctx, SOLDIER_SHADOW, x0 - overhang(SOLDIER_SHADOW), y0 + T - 7);
+      ctx.globalAlpha = solid;
+    }
     if (isHybrid(u.role)) {
       ctx.globalAlpha = 0.35 * solid;
       art.drawImage(ctx, HYBRID_SHADOW, x0 - overhang(HYBRID_SHADOW), y0 + T - 6);
       ctx.globalAlpha = cloakOf(u) * solid;
     }
-    art.drawImage(ctx, figure, x0 - overhang(figure), y0 - riseOf(figure), { flip });
+    const lie = falling(u) && !isHybrid(u.role) ? corpseLook(state, u) : null;
+    // a falling soldier slides to the middle of the two tiles his body will lie over
+    const part = lie ? Math.min(1, effects.unitAct(u.id, now).age / FALL_MS) : 0;
+    const slide = (d: number, long: boolean): number => (long ? Math.round((T / 2) * part) * (d || 1) : 0);
+    if (lie) art.drawImage(ctx, spreadingPool(lie.image, lie.pose!, part), x0 + lie.dx * T, y0 + lie.dy * T);
+    const [sx, sy] = lie ? [slide(lie.dx, lie.image.width > T), slide(lie.dy, lie.image.height > T)] : [0, 0];
+    art.drawImage(ctx, figure, x0 - overhang(figure) + sx, y0 - riseOf(figure) + sy, { flip });
     ctx.globalAlpha = solid;
     if (falling(u)) continue; // no marks over the dying
     const cx = x0 + T / 2;
@@ -302,8 +319,8 @@ export function drawGame(
       ctx.globalAlpha = alpha;
       // The status stack (pips, bar, alert mark) floats above the head; for a unit on the first walkable row there is no
       // room above the map's top edge, so the stack is pushed down over the head instead of being clipped away.
-      const taller = isHybrid(u.role) ? HYBRID_RISE[u.role] - RISE : 0;
-      const shift = Math.max(0, -(y0 - RISE - taller - (u.alert ? 13 : 9))) - taller;
+      const taller = (isHybrid(u.role) ? HYBRID_RISE[u.role] : creatureFigure(u.role) ? T : HEAD_RISE) - HEAD_RISE;
+      const shift = Math.max(0, -(y0 - HEAD_RISE - taller - (u.alert ? 13 : 9))) - taller;
       if (u.side === 'enemy' && u.role) {
         ctx.fillStyle = ROLE_COLORS[u.role];
         ctx.fillRect(x0 + ARMOUR_PIP.x, y0 + ARMOUR_PIP.y + shift, ARMOUR_PIP.w, ARMOUR_PIP.h);
@@ -317,7 +334,7 @@ export function drawGame(
         }
       }
 
-      const barY = y0 - RISE - 6 + shift; // the bar's bottom is 4 px above the top of the figure
+      const barY = y0 - HEAD_RISE - 6 + shift; // the bar's bottom is 4 px above the top of the figure
       if (u.alive && (u.id === ui.selectedId || u.hp < u.maxHp)) {
         // only the selected unit (which also marks who is selected) and the hurt ones show their health
         ctx.fillStyle = '#000';
@@ -359,7 +376,7 @@ export function drawGame(
     const { figure, flip } = figureOf(u);
     const off = effects.unitOffset(u.id, now);
     ctx.globalAlpha = SMOKE_GHOST * cloakOf(u);
-    art.drawImage(ctx, figure, Math.round(u.pos.x * T + off.x) - overhang(figure), Math.round(u.pos.y * T + off.y + bobOf(u)) - riseOf(figure), { flip });
+    art.drawImage(ctx, figure, Math.round(u.pos.x * T + off.x) - overhang(figure), Math.round(u.pos.y * T + off.y) - riseOf(figure), { flip });
   }
   ctx.globalAlpha = 1;
   if (selectedAt) {

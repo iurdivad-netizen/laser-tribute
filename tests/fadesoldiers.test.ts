@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
-import { RISE } from '../src/art/figure';
+import { FIGURE_W, RISE, overhang } from '../src/art/figure';
 import { createMission, MISSIONS } from '../src/core/missions';
 import type { Mode } from '../src/input/uiState';
 import { createUiState } from '../src/input/uiState';
@@ -29,7 +29,7 @@ function opacities(mode: Mode, mutate: (s: ReturnType<typeof createMission>) => 
   const real = atlas.drawImage.bind(atlas);
   atlas.drawImage = (c, fig, x, y, o = {}) => {
     if (fig.name.startsWith('squad_') || fig.name.startsWith('enemy_')) {
-      const u = state.units.find((q) => q.alive && x === q.pos.x * 16 && y === q.pos.y * 16 - RISE);
+      const u = state.units.find((q) => q.alive && x === q.pos.x * 16 - overhang({ width: FIGURE_W }) && y === q.pos.y * 16 - RISE);
       if (u) seen.set(u.id, alpha);
     }
     return real(c, fig, x, y, o);

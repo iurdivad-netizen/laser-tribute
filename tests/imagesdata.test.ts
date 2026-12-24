@@ -4,7 +4,7 @@ import { IMAGE_DATA } from '../src/art/images.generated';
 
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SOLID = ['floor_a', 'floor_b', 'floor_c', 'wall', 'door_closed', 'door_open'] as const;
-const LOOSE = ['item_rifle', 'item_pistol', 'item_grenade', 'item_shotgun', 'item_smg', 'item_sniper', 'corpse_player', 'corpse_enemy'] as const;
+const LOOSE = ['item_rifle', 'item_pistol', 'item_grenade', 'item_shotgun', 'item_smg', 'item_sniper'] as const;
 type Name = (typeof IMAGE_NAMES)[number];
 
 const rowsOf = (n: Name) => IMAGE_DATA[n].rows;
@@ -22,8 +22,8 @@ function redness(n: Name): number {
 }
 
 describe('the generated image data', () => {
-  it('has the eighty-seven images, each 16 wide and 16 tall (a prop up to 24) with a valid hex palette and valid indexes', () => {
-    expect(IMAGE_NAMES).toHaveLength(87);
+  it('has the eighty-five images, each 16 wide and 16 tall (a prop up to 24) with a valid hex palette and valid indexes', () => {
+    expect(IMAGE_NAMES).toHaveLength(85);
     expect(Object.keys(IMAGE_DATA).sort()).toEqual([...IMAGE_NAMES].sort());
     for (const name of IMAGE_NAMES) {
       const { palette, rows } = IMAGE_DATA[name];
@@ -49,28 +49,12 @@ describe('the generated image data', () => {
     for (const name of SOLID) expect(rowsOf(name).join(''), name).not.toMatch(/\./);
   });
 
-  it('items and corpses have a body and a transparent edge', () => {
+  it('items have a body and a transparent edge', () => {
     for (const name of LOOSE) {
       expect(opaque(name), name).toBeGreaterThanOrEqual(8);
       const border = rowsOf(name).filter((_, y) => y === 0 || y === 15).join('') +
         rowsOf(name).map((r) => r[0] + r[15]).join('');
       expect(border, `${name} has no transparent edge`).toMatch(/\./);
-    }
-  });
-
-  it('an item stays mostly visible under every corpse (a pickup under a body must still show)', () => {
-    const cells = (n: Name) => {
-      const out = new Set<string>();
-      rowsOf(n).forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') out.add(`${x},${y}`); }));
-      return out;
-    };
-    for (const item of ['item_rifle', 'item_pistol', 'item_grenade', 'item_shotgun', 'item_smg', 'item_sniper'] as const) {
-      for (const corpse of ['corpse_player', 'corpse_enemy'] as const) {
-        const body = cells(corpse);
-        const cells_ = [...cells(item)];
-        const shown = cells_.filter((c) => !body.has(c)).length;
-        expect(shown / cells_.length, `${item} under ${corpse}`).toBeGreaterThanOrEqual(0.7);
-      }
     }
   });
 
@@ -87,10 +71,6 @@ describe('the generated image data', () => {
       expect(colour('floor_b', x, y)).toBe(colour('floor_a', 15 - x, y));
       expect(colour('floor_c', x, y)).toBe(colour('floor_a', 15 - x, 15 - y));
     }
-  });
-
-  it('the enemy corpse is redder than the squad corpse', () => {
-    expect(redness('corpse_enemy')).toBeGreaterThan(redness('corpse_player'));
   });
 
   it('matches what the converter makes from the committed sources', () => {

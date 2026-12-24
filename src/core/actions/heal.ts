@@ -22,6 +22,6 @@ export function handleHeal(
   unit.gadget = null;
   const amount = Math.min(hasPerk(unit, 'medic') ? PERK_RULES.heal : GADGETS.medkit.heal, target.maxHp - target.hp);
   target.hp += amount;
-  events.push({ type: 'healed', unitId: unit.id, targetId: target.id, amount, at: { ...target.pos } });
+  events.push({ type: 'healed', unitId: unit.id, targetId: target.id, amount, from: { ...unit.pos }, at: { ...target.pos } });
   return null;
 }

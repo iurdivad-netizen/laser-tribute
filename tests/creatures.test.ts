@@ -4,7 +4,7 @@ import { Effects } from '../src/render/effects';
 import { drawGame } from '../src/render/renderer';
 import { createUiState } from '../src/input/uiState';
 import { Atlas } from '../src/art/atlas';
-import { ATTACK_MS, CLAW_LANDS_MS, FALL_MS, creatureFigure, flashed, hybridFigure } from '../src/art/creatures';
+import { ATTACK_MS, STAB_LANDS_MS, FALL_MS, creatureFigure, flashed, hybridFigure } from '../src/art/creatures';
 import { corpseLook } from '../src/art/corpse';
 import { applyCommand } from '../src/core/apply';
 import { runEnemyTurn } from '../src/core/ai';
@@ -179,8 +179,8 @@ describe('hybrid creatures', () => {
     expect(r.state.units[2].facing).toBe(6); // turned to its prey
     const effects = new Effects();
     effects.add(r.events, 0);
-    expect(effects.hybridAct(s.units[2].id, 200)).toMatchObject({ pose: 'fire', age: 200 });
-    expect(effects.hybridAct(s.units[2].id, 400).pose).toBe('stand');
+    expect(effects.unitAct(s.units[2].id, 200)).toMatchObject({ pose: 'fire', age: 200 });
+    expect(effects.unitAct(s.units[2].id, 400).pose).toBe('stand');
   });
 
   it('strikes after its wind-up: whoever a claw kills stands until it lands, then falls', () => {
@@ -190,11 +190,11 @@ describe('hybrid creatures', () => {
       { type: 'stab', unitId: 'b', targetId: 'r', hit: true, damage: 35, from: { x: 1, y: 1 }, at, claw: true },
       { type: 'died', unitId: 'r', at },
     ], 0);
-    expect(effects.standing('r', CLAW_LANDS_MS - 1)).toBe(true);
-    expect(effects.hybridAct('r', CLAW_LANDS_MS - 1).pose).toBe('stand');
-    expect(effects.standing('r', CLAW_LANDS_MS)).toBe(false);
-    expect(effects.hybridAct('r', CLAW_LANDS_MS).pose).toBe('fall');
-    expect(effects.hybridAct('r', CLAW_LANDS_MS + FALL_MS).pose).toBe('stand');
+    expect(effects.standing('r', STAB_LANDS_MS - 1)).toBe(true);
+    expect(effects.unitAct('r', STAB_LANDS_MS - 1).pose).toBe('stand');
+    expect(effects.standing('r', STAB_LANDS_MS)).toBe(false);
+    expect(effects.unitAct('r', STAB_LANDS_MS).pose).toBe('fall');
+    expect(effects.unitAct('r', STAB_LANDS_MS + FALL_MS).pose).toBe('stand');
   });
 
   it('prowls on from tile to tile without standing up in between, and drops an attack for a later step', () => {
@@ -202,29 +202,29 @@ describe('hybrid creatures', () => {
     const from = { x: 1, y: 1 };
     const to = { x: 2, y: 1 };
     const moved = { type: 'moved', unitId: 'b', from, to } as GameEvent;
-    const hybrid = () => true;
+    const ctx = { hybrid: () => true, sideOf: () => 'enemy' as const };
     const poses = [0, 310, 620].flatMap((t) => {
-      effects.add([moved], t, { hybrid });
-      return [10, 290, 305].map((dt) => effects.hybridAct('b', t + dt).pose);
+      effects.add([moved], t, ctx);
+      return [10, 290, 305].map((dt) => effects.unitAct('b', t + dt).pose);
     });
     expect(poses).toEqual(['step0', 'step0', 'step0', 'step1', 'step1', 'step1', 'step0', 'step0', 'step0']);
-    expect(effects.hybridAct('b', 990).pose).toBe('stand');
-    effects.add([moved], 991, { hybrid });
-    effects.add([moved], 992, { hybrid }); // two at once, as out of sight: the later one alone counts
+    expect(effects.unitAct('b', 990).pose).toBe('stand');
+    effects.add([moved], 991, ctx);
+    effects.add([moved], 992, ctx); // two at once, as out of sight: the later one alone counts
     expect(effects.unitOffset('b', 992).x).toBeCloseTo(-16);
     effects.add([{ type: 'stab', unitId: 'b', targetId: 'r', hit: false, damage: 0, from, at: to, claw: true }], 2000);
-    effects.add([moved], 2300, { hybrid });
-    expect(effects.hybridAct('b', 2290).pose).toBe('fire');
-    expect(effects.hybridAct('b', 2310).pose).toMatch(/^step/);
+    expect(effects.unitAct('b', 2290).pose).toBe('fire');
+    effects.add([moved], 2300, ctx);
+    expect(effects.unitAct('b', 2310).pose).toMatch(/^step/);
   });
 
   it('takes a short step when it is shot at on the way, to be where the shot lands', () => {
     const effects = new Effects();
     const to = { x: 2, y: 1 };
     const shot = { type: 'shot', unitId: 'p', targetId: 'b', hit: true, damage: 0, from: { x: 5, y: 1 }, impact: to } as GameEvent;
-    effects.add([{ type: 'moved', unitId: 'b', from: { x: 1, y: 1 }, to } as GameEvent, shot], 0, { hybrid: (id) => id === 'b' });
-    expect(effects.hybridAct('b', 100).pose).toBe('step0');
-    expect(effects.hybridAct('b', 250).pose).toBe('stand');
+    effects.add([{ type: 'moved', unitId: 'b', from: { x: 1, y: 1 }, to } as GameEvent, shot], 0, { hybrid: (id) => id === 'b', sideOf: (id) => (id === 'b' ? 'enemy' : 'player') });
+    expect(effects.unitAct('b', 100).pose).toBe('step0');
+    expect(effects.unitAct('b', 250).pose).toBe('stand');
   });
 
   it('is see-through while cloaked, also in smoke, and solid close to a soldier or while it falls', () => {

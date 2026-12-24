@@ -13,9 +13,12 @@ export interface Camera {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
+/** How much of a tile is kept free over the map's top row, where the head of a soldier standing by the wall is drawn. */
+const HEADROOM = 0.75;
+
 /** The largest tile (in CSS px, a multiple of one device pixel) at which the whole map fits the map rectangle. */
 function wholeTile(layout: Layout, mapW: number, mapH: number): number {
-  const fit = Math.min(clearArea(layout).w / mapW, clearArea(layout).h / mapH);
+  const fit = Math.min(clearArea(layout).w / mapW, clearArea(layout).h / (mapH + HEADROOM));
   return Math.max(4, Math.floor(fit * layout.dpr) / layout.dpr);
 }
 
@@ -38,7 +41,8 @@ export function clampCamera(cam: Camera, layout: Layout, mapW: number, mapH: num
   const halfW = clearArea(layout).w / 2 / tile;
   const halfH = clearArea(layout).h / 2 / tile;
   const cx = mapW <= halfW * 2 ? mapW / 2 : clamp(cam.cx, halfW, mapW - halfW);
-  const cy = mapH <= halfH * 2 ? mapH / 2 : clamp(cam.cy, halfH, mapH - halfH);
+  const [top, bottom] = [halfH - HEADROOM, mapH - halfH];
+  const cy = bottom <= top ? (top + bottom) / 2 : clamp(cam.cy, top, bottom);
   return { ...cam, cx, cy };
 }
 
