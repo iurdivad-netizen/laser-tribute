@@ -130,57 +130,36 @@ The pale glints on the boots and legs of `n_1`, `e_0` and `e_1` came out cyan in
 jobs `a07e1788-c023-4a62-b830-76b25a100895` and `60fab432-6846-46cb-8230-d3cc8bab2bc2`. A first egg came out looking like a
 plant and was dropped. `node scripts/build-creatures.mjs` reads them; they replace the shapes drawn by code.
 
-## Riftstalker (2026-12-17)
+## Riftstalker and broodwarden (rebuilt 2026-12-24)
 
-`riftstalker/{n,ne,e,se,s}.png`: PixelLab `create_character`, mode v3, 40x40, high top-down, chibi proportions, 2
-generations, id `8d222132-e1ab-48a8-bc96-6ccb8c2b442f`. Prompt: tall alien stalker in teal-grey chitin armour plates, pale
-bony bald elongated skull head, hunched shoulders, long arms with claws, dark cracked armour with brown flesh showing, arms
-at the sides, no weapon. It replaces the SpriteLab sheet, which had only front, side and back, so the diagonals reused one
-thin side view. `scripts/build-creatures.mjs` shrinks each view to 32x32 (commonest colour per cell, edge pixels set back to
-the outline colour) and makes the step and fire frames in code. The figure is now 32 px wide, was 20.
+`riftstalker.png` and `broodwarden.png`: one finished sheet each, 9 x 6 cells of 80x48, feet on the last row, the body's
+middle on the cell's middle, one shared palette per creature (64 and 56 colours, so no colour flickers between frames).
+Rows: s, se, e, ne, n (the other three facings are mirrored), then the death. Columns: stand, four walk frames, four attack
+frames; in the last row six falling frames and the body with its green pool. `node scripts/build-creatures.mjs` reads them.
+The figures are drawn at the 40 px they were made at; until 2026-12-24 they were shrunk to 32 px, which blurred them. The
+breathing is made in code (`src/art/creatures.ts`).
 
-`riftstalker/e_step0.png`, `e_step1.png` (2026-12-20): the side walk, frames 3 and 8 of an `animate_image` job
-`f03dff25-7724-4a8d-9641-98e53019b4cb` (1 generation) from `e.png` padded to 64x64 at (12,12), cropped back to 40x40. They
-replace the code-made side steps; the west view mirrors them.
+Where the frames come from (all still in the PixelLab gallery under these job ids):
 
-`riftstalker/{s,n}_step0.png`, `{s,n}_step1.png` (2026-12-21): the front and back walks, same method (1 generation each).
-Front: frames 3 and 8 of job `3bf22fa6-549a-4466-8077-7cc3fe4260d9`. Back: frames 3 and 6 of job
-`8b1080b3-b023-4d31-b62e-74a3e34498b6`.
+- Riftstalker stand: `create_character` `8d222132-e1ab-48a8-bc96-6ccb8c2b442f` (v3, 40x40). Prompt: tall alien stalker in
+  teal-grey chitin armour plates, pale bony bald elongated skull head, hunched shoulders, long arms with claws, dark cracked
+  armour with brown flesh showing, arms at the sides, no weapon.
+- Riftstalker walk, `animate_image`, 64x64: se `4a9dbd5b-5019-474f-9cae-b845e29c4587` (2, 3, 5, 7), e `f03dff25-7724-4a8d-9641-98e53019b4cb` (2, 4, 7,
+  6), ne `9b374aac-8bc3-410a-863f-00ae7d0638f2` (2, 3, 5, 7). Front and back:
+  `256f8141-9888-4c70-8b07-74b440823c7f`, both on 112x56 (1 generation), s frames 3, 2 and n frames 8, 4, each with its mirror.
+- Riftstalker attack, frames 5 (arm out) and 3 (arm down); the violet blast at the hand is drawn in code, because the
+  generated ones differed in colour and shape from view to view: s `4cf50fa5-545e-4ca2-8062-10e0d1795de3`, se
+  `8889fca0-77cd-4af3-8502-3aa3b759faf4`, e `d5d4e95d-e4dd-40dd-b777-c3c5a6f0982e`, ne `e0992df2-f72d-4fca-9bfa-c85017009ef6`,
+  n `810d6237-1ad4-4627-bd70-4e134104a630`.
+- Broodwarden stand: `broodwarden-gemini.png`, one Gemini picture (Rui's account, 1344x756) of five views on flat green,
+  cut out and shrunk to 40 px wide.
+- Broodwarden walk: job `066c873c-a61d-4993-a425-212d8c3caa22`, all five views on one 144x112 canvas (2 generations).
+- Broodwarden attack: job `2266c508-68f2-41c4-8fa4-1dec13b5d685`, five views on 192x112 (3 generations). Its yellow light
+  trails were patchy; they were taken out and one arc drawn in code instead.
+- The broodwarden's shell is brightened by about a fifth and the black inside its body made maroon, to stand out from dark floors.
+- Both deaths: job `63cf91bd-5a77-439f-9446-22ad61a8190d`, both creatures on 112x56 (1 generation).
 
-`riftstalker/{se,ne}_step0.png`, `{se,ne}_step1.png` (2026-12-21): the diagonal walks, same method, each cropped 40x40 with the
-feet on the bottom row (1 generation each). South-east: frames 2 and 5 of job `4a9dbd5b-5019-474f-9cae-b845e29c4587`.
-North-east: frames 5 and 6 of job `9b374aac-8bc3-410a-863f-00ae7d0638f2`.
-
-`riftstalker/{s,se,e,ne,n}_fire.png` (2026-12-22): the attacks, 60x40 (columns 2-61, feet on the bottom row), shrunk to 48x32
-(1 generation each). s frame 6 of job `4cf50fa5-545e-4ca2-8062-10e0d1795de3`, se frame 7 of
-`8889fca0-77cd-4af3-8502-3aa3b759faf4`, e frame 5 of `d5d4e95d-e4dd-40dd-b777-c3c5a6f0982e`, ne frame 6 of
-`e0992df2-f72d-4fca-9bfa-c85017009ef6`, n frame 6 of `810d6237-1ad4-4627-bd70-4e134104a630`. No walk or attack is made in
-code any more.
-
-## Broodwarden (2026-12-17)
-
-`broodwarden-gemini.png`: one Gemini picture (Rui's account, 1344x756) of five views on flat green, front, front-right, side,
-back-right, back. Prompt, with the old front view (4x, 128x128) attached: redraw the pixel-art alien beast as a clean game
-sprite sheet, same creature, crisp chunky pixel art on a 32 pixel grid, solid 1 pixel black outline, at most 12 colours, flat
-bright green background, one row of five views. Tried first and not used: PixelLab `create_character` v3 from the old front
-view (1 generation, noisy, no outline) and SpriteLab Rotate, Epic and Mythic (the same look as before, and a rounded blob).
-`scripts/build-creatures.mjs` cuts the five views out by the green, shrinks them with one shared scale to 32x32 (commonest
-colour per cell, colours rounded to steps of 20, dark edge pixels set to the outline colour) and makes the attack
-frames in code. `scripts/creature-sheets.json`, the old SpriteLab sheet, is gone.
-
-Side walk (2026-12-18): `broodwarden/e_0.png` and `e_1.png` are frames 1 and 6 of `animate_image` on the side stand frame (padded to
-64x64, 8 frames, 1 generation, job `00c7bfaa-ab5f-46f8-9d36-d9456913acdc`), replacing the code-made side steps.
-The diagonals the same way: `se_0`/`se_1` are frames 2 and 4 of job `38716dbd-ec15-4afb-b144-60da0cdf62aa`, `ne_0`/`ne_1` frames 7 and 3
-of job `0cd5e6be-b176-4d1a-9e8e-90768de42c63`.
-Front and back (2026-12-19): the animations reared the creature up, so only the legs are used: the middle columns (24-39) of rows
-40-47 pasted over the stand frame, `_1` mirrored from the same source. `s_0`/`s_1` are from frame 5 of job
-`5b4fa402-7396-445d-b091-67ab71dbb182`, `n_0`/`n_1` from frame 3 of job `b0001091-571c-47a2-8667-e8a5069cd6c0`.
-
-Attacks (2026-12-20): `{view}_fire.png`, 48x32 (columns 8-55, rows 16-47 of the 64x64 frame) so the claws reach past the
-tile; they replace the code-made attack poses. `animate_image` on each stand frame, 8 frames, 1 generation per view:
-s frame 5 of job `bc51d2a7-27b4-49dd-af59-5791c7796df7`, se 3 of `ed14b713-9663-4d9a-9345-3355bcd65b18`, e 4 of
-`1bbe1f57-1e2e-41f5-9a91-e2f0f3063836`, ne 8 of `c6e7408d-3af8-491b-ac4b-d8307e9234ce`, n 4 of
-`48d53be7-d02b-47cd-90f5-5efdb2c67625`.
+Putting all views on one canvas costs 2 or 3 generations instead of 5, and the views move in step.
 
 ## Portal and egg, redrawn (2026-12-17)
 

@@ -1,5 +1,5 @@
 import type { CreatureRole, EnemyRole, Facing, Side, SpawnerRole, StockWeaponId, WeaponId } from '../core/types';
-import { creatureFigure } from './creatures';
+import { creatureFigure, hybridFigure, isHybrid, type HybridAct } from './creatures';
 import { ORIGINALS } from '../core/world/story';
 import { FIGURE_DATA, FIGURE_HEIGHT, FIGURE_WIDTH } from './figures.generated';
 import { recolour, type Ramp } from './recolour';
@@ -8,6 +8,8 @@ export const FIGURE_W = FIGURE_WIDTH;
 export const FIGURE_H = FIGURE_HEIGHT;
 /** How many pixel rows of a figure stand above the tile its feet are on. */
 export const RISE = FIGURE_H - 16;
+/** The same for a figure of any height. */
+export const riseOf = (f: { height: number }): number => f.height - 16;
 /** How far a figure wider than a soldier sticks out past its tile on the left; it stands centred. */
 export const overhang = (f: { width: number }): number => (f.width - FIGURE_W) >> 1;
 
@@ -262,11 +264,11 @@ export function figureSide(side: Side, role?: EnemyRole, name?: string): FigureS
 
 /** Facings 0 to 4 have their own view; 5, 6, 7 are the horizontal mirror of 3, 2, 1. */
 export function unitFigure(
-  side: Side, facing: Facing, weapon: WeaponId, role?: EnemyRole, name?: string, pose: Pose = 'stand', frame = 0,
+  side: Side, facing: Facing, weapon: WeaponId, role?: EnemyRole, name?: string, pose: Pose = 'stand', frame = 0, act?: HybridAct,
 ): { figure: Figure; flip: boolean } {
   const flip = facing > 4;
   const base = flip ? 8 - facing : facing;
-  const own = creatureFigure(role, FACING_VIEW[base], pose, frame);
+  const own = act && isHybrid(role) ? hybridFigure(role, FACING_VIEW[base], act) : creatureFigure(role, FACING_VIEW[base], frame);
   if (own) return { figure: own, flip };
   return { figure: armedFigure(figureSide(side, role, name), FACING_VIEW[base], weapon, pose), flip };
 }

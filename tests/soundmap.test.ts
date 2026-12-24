@@ -44,6 +44,11 @@ describe('soundsFor: other events', () => {
     expect(soundsFor(stab(true), state(), false)).toEqual([]);
   });
 
+  it('a claw is heard as it swings, its thud only when it lands', () => {
+    const claw = { type: 'stab', unitId: 'e1', targetId: 'p1', hit: true, damage: 60, from: { x: 1, y: 1 }, at, claw: true } as GameEvent;
+    expect(soundsFor(claw, state(), true).map((s) => !!s.launch)).toEqual([true, false]);
+  });
+
   it('a grenade is an explosion, quieter out of sight', () => {
     const ev: GameEvent = { type: 'grenade', kind: 'frag', hazards: [], stunned: [], unitId: 'p1', at, hits: [], doorsDestroyed: [] };
     expect(soundsFor(ev, state(), true)).toEqual([{ name: 'explosion', volume: 1 }]);
