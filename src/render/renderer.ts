@@ -1,19 +1,21 @@
+import { isSpawner } from '../core/creatures';
 import { drawFireFx, fireFxFrame, fireFxReady } from './firefx';
 import type { SpriteName } from '../art/sprites';
 import { Atlas } from '../art/atlas';
-import { RISE, unitFigure, type Figure, overhang } from '../art/figure';
-import { SPAWNER_FRAME_MS } from '../art/creatures';
+import { RISE, riseOf, unitFigure, type Figure, overhang } from '../art/figure';
+import { HYBRID_RISE, HYBRID_SHADOW, SPAWNER_FRAME_MS, flashed, isHybrid } from '../art/creatures';
 import { ARMOUR_PIP, pipPositions, rankPips } from '../art/sprite';
 import { fittingImage } from '../art/fittings';
 import { INLAY_TILES, inlayImage } from '../art/inlays';
 import { CAP_ROWS } from '../art/walls';
 import { corpseHalves, corpseLook } from '../art/corpse';
 import { cellHash, decalFor, doorImage, itemImage, propFor, roomFloor, themeFor, wallImage } from '../art/theme';
-import { CONFIG, THROWABLES } from '../core/config';
+import { CONFIG, CREATURES, THROWABLES } from '../core/config';
+import { isSquad } from '../core/factions';
 import { EXIT_RADIUS } from '../core/objectives';
-import type { GameState } from '../core/types';
+import type { GameState, Pos, Unit } from '../core/types';
 import { visibleGrid } from '../core/vision';
-import { chebyshev } from '../core/geometry';
+import { chebyshev, distance } from '../core/geometry';
 import type { UiState } from '../input/uiState';
 import type { Layout } from '../ui/layout';
 import { drawText } from '../ui/text';
@@ -181,10 +183,12 @@ export function drawGame(
   // the light: bright by the squad, fading with distance, dark where the player has been but cannot see now
   drawLight(ctx, state, visible, effects.reducedMotion ? 0 : now);
 
-  for (const item of state.items) {
-    if (!visible[item.pos.y][item.pos.x]) continue;
-    art.drawImage(ctx, itemImage(item.kind), item.pos.x * T, item.pos.y * T);
-  }
+  const drawItems = (on: (p: Pos) => boolean): void => {
+    for (const item of state.items) {
+      if (visible[item.pos.y][item.pos.x] && on(item.pos)) art.drawImage(ctx, itemImage(item.kind), item.pos.x * T, item.pos.y * T);
+    }
+  };
+  drawItems(() => true);
 
   // What the selected soldier could shoot or throw at (a faint tint on explored tiles), and the blast of a throw at the
   // hovered tile; under the corpses and the units.
@@ -207,9 +211,16 @@ export function drawGame(
   }
 
   // Corpses first, in their own pass, so a living unit standing on (or sliding past) a corpse is drawn on top of it.
+  const falling = (u: Unit): boolean => isHybrid(u.role) && effects.hybridAct(u.id, now).pose === 'fall';
   for (const u of state.units) {
-    if (u.alive || effects.standing(u.id, now) || !visible[u.pos.y][u.pos.x]) continue;
-    const { image, extend } = corpseLook(state, u);
+    if (u.alive || effects.standing(u.id, now) || falling(u) || !visible[u.pos.y][u.pos.x]) continue;
+    const { image, extend, body } = corpseLook(state, u);
+    if (body) {
+      art.drawImage(ctx, image, u.pos.x * T - overhang(image), u.pos.y * T - riseOf(image), body);
+      // it falls on the weapon it leaves, and covers the tiles round it: whatever lies there shows on top
+      drawItems((p) => Math.abs(p.x - u.pos.x) <= 1 && (p.y === u.pos.y || p.y === u.pos.y - 1));
+      continue;
+    }
     if (extend === 0) {
       art.drawImage(ctx, image, u.pos.x * T, u.pos.y * T);
       continue;
@@ -246,8 +257,23 @@ export function drawGame(
   // Living units in order of tile row, the lowest row last, so a figure in front covers the one behind it (and the wall
   // its head overlaps). The sort is stable: units on one row keep their list order.
   const spawnerFrame = Math.floor(now / SPAWNER_FRAME_MS); // the screen is redrawn at least this often
+  const figureOf = (u: Unit) => {
+    const f = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now), spawnerFrame, effects.hybridAct(u.id, now));
+    return isHybrid(u.role) && effects.hurt(u.id, now) ? { ...f, figure: flashed(f.figure) } : f;
+  };
+  const bobOf = (u: Unit): number => (isHybrid(u.role) ? 0 : effects.unitBob(u.id, now)); // a hybrid's own frames rise and fall
+  // the riftstalker's cloak: it shimmers, half gone, while it is out of the range from which a shot finds it well
+  const squad = state.units.filter((o) => o.alive && isSquad(o));
+  const cloakOf = (u: Unit): number => {
+    if (u.role !== 'riftstalker' || effects.hurt(u.id, now) || ['fire', 'fall'].includes(effects.hybridAct(u.id, now).pose)) return 1;
+    if (squad.some((o) => distance(o.pos, u.pos) <= CREATURES.riftstalker.cloakRange)) return 1;
+    return effects.reducedMotion ? 0.55 : 0.55 + 0.1 * Math.sin(now / 260);
+  };
+  // the egg or portal a kill leaves waits until the one it grows from has fallen
+  const early = (u: Unit): boolean =>
+    isSpawner(u) && state.units.some((o) => !o.alive && o.pos.x === u.pos.x && o.pos.y === u.pos.y && effects.standing(o.id, now));
   const living = state.units
-    .filter((u) => (u.alive || effects.standing(u.id, now)) && !(u.side === 'enemy' && !visible[u.pos.y][u.pos.x]))
+    .filter((u) => (u.alive || effects.standing(u.id, now) || falling(u)) && !early(u) && !(u.side === 'enemy' && !visible[u.pos.y][u.pos.x]))
     .sort((p, q) => p.pos.y - q.pos.y);
   let selectedAt: { x: number; y: number } | null = null;
   const statuses: (() => void)[] = []; // pips, bars and alert marks, drawn after the last flame so none hides them
@@ -258,9 +284,17 @@ export function drawGame(
     ctx.globalAlpha = fadeOthers && u.side === 'player' && u.id !== selected!.id ? 0.5 : 1;
     const off = effects.unitOffset(u.id, now);
     const x0 = Math.round(u.pos.x * T + off.x); // the top-left of the tile the feet stand on
-    const y0 = Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now));
-    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now), spawnerFrame);
-    art.drawImage(ctx, figure, x0 - overhang(figure), y0 - RISE, { flip });
+    const y0 = Math.round(u.pos.y * T + off.y + bobOf(u));
+    const { figure, flip } = figureOf(u);
+    const solid = ctx.globalAlpha;
+    if (isHybrid(u.role)) {
+      ctx.globalAlpha = 0.35 * solid;
+      art.drawImage(ctx, HYBRID_SHADOW, x0 - overhang(HYBRID_SHADOW), y0 + T - 6);
+      ctx.globalAlpha = cloakOf(u) * solid;
+    }
+    art.drawImage(ctx, figure, x0 - overhang(figure), y0 - riseOf(figure), { flip });
+    ctx.globalAlpha = solid;
+    if (falling(u)) continue; // no marks over the dying
     const cx = x0 + T / 2;
 
     const alpha = ctx.globalAlpha;
@@ -268,7 +302,8 @@ export function drawGame(
       ctx.globalAlpha = alpha;
       // The status stack (pips, bar, alert mark) floats above the head; for a unit on the first walkable row there is no
       // room above the map's top edge, so the stack is pushed down over the head instead of being clipped away.
-      const shift = Math.max(0, -(y0 - RISE - (u.alert ? 13 : 9)));
+      const taller = isHybrid(u.role) ? HYBRID_RISE[u.role] - RISE : 0;
+      const shift = Math.max(0, -(y0 - RISE - taller - (u.alert ? 13 : 9))) - taller;
       if (u.side === 'enemy' && u.role) {
         ctx.fillStyle = ROLE_COLORS[u.role];
         ctx.fillRect(x0 + ARMOUR_PIP.x, y0 + ARMOUR_PIP.y + shift, ARMOUR_PIP.w, ARMOUR_PIP.h);
@@ -317,14 +352,14 @@ export function drawGame(
     art.drawImage(ctx, SMOKES[(roll >>> 18) % 4], h.pos.x * T - (SMOKE.width - T) / 2 + dx, h.pos.y * T - (SMOKE.height - T) / 2 + dy, { flip: (roll & 1) === 1 });
   }
   // whoever stands behind flames, or in or beside smoke, shows faintly through, so the squad is not lost in them
-  ctx.globalAlpha = SMOKE_GHOST;
   for (const u of living) {
     if (fadeOthers && u.side === 'player' && u.id !== selected!.id) continue; // already see-through; a second layer would undo it
     const inFire = fires.some((h) => h.pos.x === u.pos.x && (h.pos.y === u.pos.y || h.pos.y === u.pos.y + 1));
     if (!inFire && !smoke.some((h) => chebyshev(h.pos, u.pos) <= 1)) continue;
-    const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name, effects.unitPose(u.id, now), spawnerFrame);
+    const { figure, flip } = figureOf(u);
     const off = effects.unitOffset(u.id, now);
-    art.drawImage(ctx, figure, Math.round(u.pos.x * T + off.x) - overhang(figure), Math.round(u.pos.y * T + off.y + effects.unitBob(u.id, now)) - RISE, { flip });
+    ctx.globalAlpha = SMOKE_GHOST * cloakOf(u);
+    art.drawImage(ctx, figure, Math.round(u.pos.x * T + off.x) - overhang(figure), Math.round(u.pos.y * T + off.y + bobOf(u)) - riseOf(figure), { flip });
   }
   ctx.globalAlpha = 1;
   if (selectedAt) {

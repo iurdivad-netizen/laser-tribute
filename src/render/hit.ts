@@ -1,4 +1,4 @@
-import { FIGURE_H, RISE, figureMask, overhang, unitFigure } from '../art/figure';
+import { riseOf, figureMask, overhang, unitFigure } from '../art/figure';
 import { CONFIG } from '../core/config';
 import type { GameState, Unit } from '../core/types';
 import { visibleToSide } from '../core/vision';
@@ -29,8 +29,8 @@ export function unitAtScreen(
   for (const u of front) {
     const { figure, flip } = unitFigure(u.side, u.facing, u.weapon, u.role, u.name);
     const lx = Math.floor(wx - u.pos.x * T + overhang(figure));
-    const ly = Math.floor(wy - (u.pos.y * T - RISE));
-    if (lx < 0 || ly < 0 || lx >= figure.width || ly >= FIGURE_H) continue;
+    const ly = Math.floor(wy - (u.pos.y * T - riseOf(figure)));
+    if (lx < 0 || ly < 0 || lx >= figure.width || ly >= figure.height) continue;
     if (figureMask(figure, flip)[ly * figure.width + lx] === 1) return u;
   }
   return null;

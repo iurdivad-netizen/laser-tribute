@@ -53,7 +53,7 @@ describe('screen shake', () => {
     const fx = new Effects();
     fx.add([shot()], 0);
     expect(fx.shakeOffset(5)).toEqual({ x: 0, y: 0 });
-    fx.add([{ type: 'grenade', kind: 'frag', at: { x: 5, y: 5 } } as unknown as GameEvent], 1000);
+    fx.add([{ type: 'grenade', kind: 'frag', hits: [], at: { x: 5, y: 5 } } as unknown as GameEvent], 1000);
     const moved = [1010, 1030, 1050, 1070, 1090, 1110].some((t) => {
       const o = fx.shakeOffset(t);
       return o.x !== 0 || o.y !== 0;

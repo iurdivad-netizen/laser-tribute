@@ -1,6 +1,6 @@
 import { CREATURE_ART } from './creatures.generated';
-import type { Figure, FigureView, Pose } from './figure';
-import type { EnemyRole } from '../core/types';
+import type { Figure, FigureView } from './figure';
+import type { CreatureRole, EnemyRole } from '../core/types';
 
 // The hybrid creatures and what they come from: original art built by scripts/build-creatures.mjs.
 const CHARS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ!#$%&()*+,-/:;<=>?@[]^_{|}~';
@@ -70,18 +70,83 @@ function figure(name: string, art: { palette: string[]; rows: string[] }): Figur
 /** How long each of the four frames of a portal's and an egg's idle loop shows. */
 export const SPAWNER_FRAME_MS = 250;
 
-/** The figure of a hybrid, portal or egg; null for everyone else. A hybrid has no throwing pose: it stands.
+/** The two that walk and fight, drawn in every view. */
+export const isHybrid = (role?: EnemyRole): role is CreatureRole => role === 'riftstalker' || role === 'broodwarden';
+
+/** How far a hybrid's head stands above its tile, for the marks that float over it. */
+export const HYBRID_RISE = { riftstalker: 24, broodwarden: 18 } as const;
+
+/** When each of the four attack frames starts, in ms: the riftstalker's shot has left at once and its arm comes down
+ *  after it, the broodwarden winds up first and strikes on its third frame. */
+export const CLAW_LANDS_MS = 110;
+const ATTACK_AT = { riftstalker: [0, 90, 180, 270], broodwarden: [0, 50, CLAW_LANDS_MS, 240] } as const;
+export const ATTACK_MS = 350;
+export const FALL_MS = 420;
+const FALL_FRAMES = 6;
+const BREATH_MS = 600;
+/** The rows that sink a pixel, from the top, as it breathes out: none, down to the shoulders, down to the waist. */
+const BREATH = [0, 14, 22, 14];
+
+/** What a hybrid is doing, and for how many ms; a step tells which leg it is on. */
+export interface HybridAct { pose: 'stand' | 'step0' | 'step1' | 'fire' | 'fall'; age: number; dur: number }
+
+/** The upper `rows` of a figure a pixel lower, over the row below them. */
+function sunk(f: Figure, name: string, rows: number): Figure {
+  const at = made.get(name);
+  if (at) return at;
+  const w = f.width;
+  const pixels = [...Array<null>(w).fill(null), ...f.pixels.slice(0, rows * w), ...f.pixels.slice((rows + 1) * w)];
+  const out = { ...f, name: `creature_${name}`, pixels };
+  made.set(name, out);
+  return out;
+}
+
+/** A figure flashed nearly white, for the moment it is hit; the outline stays. */
+export function flashed(f: Figure): Figure {
+  const key = `${f.name}_hit`;
+  let out = made.get(key);
+  if (!out) {
+    const pale = (p: string): string => '#' + [1, 3, 5].map((i) => Math.round(parseInt(p.slice(i, i + 2), 16) * 0.3 + 178).toString(16)).join('');
+    out = { ...f, name: key, pixels: f.pixels.map((p) => (p && parseInt(p.slice(1), 16) & 0xe0e0e0 ? pale(p) : p)) };
+    made.set(key, out);
+  }
+  return out;
+}
+
+/** The soft shadow a hybrid stands on, drawn see-through. */
+export const HYBRID_SHADOW: Figure = (() => {
+  const [width, height] = [36, 9];
+  const inside = (x: number, y: number) => ((x - 17.5) / 18) ** 2 + ((y - 4) / 4.5) ** 2 <= 1;
+  return { name: 'creature_shadow', width, height, pixels: Array.from({ length: width * height }, (_, i) => (inside(i % width, Math.floor(i / width)) ? '#000000' : null)) };
+})();
+
+/** The figure of a hybrid in the middle of what it is doing. */
+export function hybridFigure(role: CreatureRole, view: FigureView, { pose, age, dur }: HybridAct): Figure {
+  const part = Math.max(0, Math.min(0.999, age / dur));
+  if (pose === 'fall') return hybridFrame(role, `fall${Math.floor(part * FALL_FRAMES)}`);
+  if (pose === 'fire') return hybridFrame(role, `${view}_fire${ATTACK_AT[role].filter((t) => age >= t).length - 1}`);
+  if (pose !== 'stand') return hybridFrame(role, `${view}_walk${(pose === 'step0' ? 0 : 2) + Math.floor(part * 2)}`);
+  const still = hybridFrame(role, `${view}_stand`);
+  const rows = BREATH[Math.floor(age / BREATH_MS) % BREATH.length];
+  return rows ? sunk(still, `${role}_${view}_breath${rows}`, rows) : still;
+}
+
+function hybridFrame(role: CreatureRole, frame: string): Figure {
+  const name = `${role}_${frame}`;
+  return figure(name, CREATURE_ART[name]);
+}
+
+/** The figure of a standing hybrid, a portal, an egg or a generator; null for everyone else.
  *  A portal and an egg take `frame`, which wraps round their loop. */
-export function creatureFigure(role?: EnemyRole, view: FigureView = 's', pose: Pose = 'stand', frame = 0): Figure | null {
+export function creatureFigure(role?: EnemyRole, view: FigureView = 's', frame = 0): Figure | null {
   if (role === 'portal' || role === 'egg') {
     const still = `${role}_${frame % 4}`;
     return figure(still, CREATURE_ART[still]);
   }
   if (role === 'generator') return figure('generator', GENERATOR);
-  if (role !== 'riftstalker' && role !== 'broodwarden') return null;
-  const name = `${role}_${view}_${pose === 'throw' ? 'stand' : pose}`;
-  return figure(name, CREATURE_ART[name]);
+  return isHybrid(role) ? hybridFrame(role, `${view}_stand`) : null;
 }
 
-/** What any of them leaves on the floor. */
-export const creatureRemains = (role?: EnemyRole): Figure => (role === 'generator' ? figure('wreck', WRECK) : figure('remains', REMAINS));
+/** What any of them leaves on the floor: a hybrid its body, drawn like a figure; the rest a tile of remains. */
+export const creatureRemains = (role?: EnemyRole): Figure =>
+  isHybrid(role) ? hybridFrame(role, 'dead') : role === 'generator' ? figure('wreck', WRECK) : figure('remains', REMAINS);

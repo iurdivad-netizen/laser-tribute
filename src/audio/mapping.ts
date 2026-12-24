@@ -31,7 +31,10 @@ export function soundsFor(ev: GameEvent, state: GameState, audible: boolean): So
     }
     case 'stab':
       if (!audible) return [];
-      return ev.hit ? [hit('stab', VOLUME.full), hit('hit', VOLUME.impact)] : [hit('stab', VOLUME.full)];
+      return [
+        ev.claw ? { ...hit('stab', VOLUME.full), launch: true } : hit('stab', VOLUME.full),
+        ...(ev.hit ? [hit('hit', VOLUME.impact)] : []),
+      ];
     case 'grenade':
       return ev.from ? [{ ...hit('throw', loud), launch: true }, hit(BLAST[ev.kind], loud)] : [hit(BLAST[ev.kind], loud)];
     case 'burned':

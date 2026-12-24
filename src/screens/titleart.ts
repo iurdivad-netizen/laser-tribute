@@ -309,7 +309,7 @@ export function drawArrival(ctx: CanvasRenderingContext2D, now: number, motion =
   glow.addColorStop(1, 'rgba(200,100,170,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(-22, -22, 44, 44);
-  const art = creatureFigure('portal', 's', 'stand', Math.floor(now / SPAWNER_FRAME_MS))!;
+  const art = creatureFigure('portal', 's', Math.floor(now / SPAWNER_FRAME_MS))!;
   art.pixels.forEach((colour, k) => {
     if (!colour) return;
     const dx = (k % art.width) - EYE.x;

@@ -1,3 +1,4 @@
+import { CLAW_LANDS_MS, isHybrid } from './art/creatures';
 import { isCaptive, isInert } from './core/factions';
 import { creatureRemark, type Remarked } from './core/creaturetalk';
 import { soundsFor } from './audio/mapping';
@@ -12,11 +13,10 @@ import { addToTally, type Tally } from './core/tally';
 import type { Command, Facing, GameEvent, GameState, Pos, Unit, Result } from './core/types';
 import { canSee, visibleToSide } from './core/vision';
 import type { Mode, UiState } from './input/uiState';
-import { LOB_MS, type Effects } from './render/effects';
+import { ENEMY_STEP_MS, LOB_MS, type Effects } from './render/effects';
 import type { ButtonId } from './render/panel';
 
 const STEP_MS = 130;
-const ENEMY_STEP_MS = 300;
 /** Longest stretch of unseen enemy commands run in one block before handing control back to the browser. */
 const ENEMY_BATCH_MS = 10;
 
@@ -126,13 +126,15 @@ export class Controller {
     this.effects.add(r.events, performance.now(), {
       seen: flags.map((f, i) => f || this.isOwn(r.events[i], r.state)),
       sideOf: (id) => r.state.units.find((u) => u.id === id)?.side,
+      hybrid: (id) => isHybrid(r.state.units.find((u) => u.id === id)?.role),
       explored: before.explored,
     });
     this.lastFlight = r.events.some((ev) => ev.type === 'grenade' && ev.from) ? LOB_MS : 0;
     if (this.sound) {
-      let landing = 0; // a thrown grenade and the deaths after it are heard when it comes down
+      let landing = 0; // a thrown grenade or a swung claw, and the deaths after it, are heard when it lands
       r.events.forEach((ev, i) => {
         if (ev.type === 'grenade' && ev.from) landing = LOB_MS;
+        if (ev.type === 'stab' && ev.claw) landing = CLAW_LANDS_MS;
         for (const hit of soundsFor(ev, r.state, flags[i] || this.isOwn(ev, r.state))) {
           this.sound!.play(hit.name, hit.volume, hit.launch ? 0 : landing);
         }

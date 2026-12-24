@@ -1,6 +1,6 @@
 import type { GameState, Unit } from '../core/types';
 import { bodyFigure, figureSide, type Figure, type FigureSide, type FigureView } from './figure';
-import { creatureFigure, creatureRemains } from './creatures';
+import { creatureFigure, creatureRemains, isHybrid } from './creatures';
 import { corpseImage } from './theme';
 
 /** The blood under a body: a bright red that stands out from the dark floor, with a lighter shine. */
@@ -63,6 +63,8 @@ export interface CorpseLook {
   image: Figure;
   /** 0: one tile. 1: two tiles, the unit's tile and the one to its east. -1: the one to its west and the unit's tile. */
   extend: -1 | 0 | 1;
+  /** A hybrid's body: bigger than its tile, centred on it with its foot on the tile's last row, and mirrored or not. */
+  body?: { flip: boolean };
 }
 
 function free(s: GameState, x: number, y: number): boolean {
@@ -77,6 +79,7 @@ function roomFor(s: GameState, x: number, y: number): boolean {
 /** How a dead unit lies: a soldier laid down over two tiles when there is room, else the compact one-tile body. */
 export function corpseLook(s: GameState, u: Unit): CorpseLook {
   const compact: CorpseLook = { image: corpseImage(u.side), extend: 0 };
+  if (isHybrid(u.role)) return { image: creatureRemains(u.role), extend: 0, body: { flip: u.facing > 4 } };
   if (!free(s, u.pos.x, u.pos.y)) return compact; // an item under the body must stay visible
   if (creatureFigure(u.role)) return { image: creatureRemains(u.role), extend: 0 };
   const h = hash(u.id);
