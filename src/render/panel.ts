@@ -151,7 +151,7 @@ export function drawPanel(
 
   // the status line: a message, the preview cost, the mode, or whose move it is
   let line = '';
-  let colour: string = state.status === 'playing' ? UI.accent : UI.green;
+  let colour: string = state.status === 'playing' ? UI.accent : state.status === 'won' ? UI.green : UI.red;
   if (state.status === 'won') line = 'MISSION COMPLETE';
   else if (state.status === 'lost') line = 'MISSION FAILED';
   else if (odds && (now >= ui.messageUntil || ui.messageIsHint)) line = odds;
@@ -163,7 +163,7 @@ export function drawPanel(
     line = cost === null ? name : `${name}: ${cost} AP`;
   }
   if (!line) {
-    line = `TURN ${state.turnNumber}${state.bonusTurns ? `/${state.bonusTurns}` : ''}  ${state.turn === 'player' ? 'YOUR MOVE' : 'ENEMY MOVE'}  ${objectiveText(state)}`.trimEnd();
+    line = `TURN ${state.turnNumber}${state.bonusTurns && state.turnNumber <= state.bonusTurns ? `/${state.bonusTurns}` : ''}  ${state.turn === 'player' ? 'YOUR MOVE' : 'ENEMY MOVE'}  ${objectiveText(state)}`.trimEnd();
     colour = UI.dim;
   }
   text(clipText(line, (layout.status.w - 4) / scale), layout.status.x + 2, midY(layout.status), colour);

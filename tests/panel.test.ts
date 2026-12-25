@@ -3,6 +3,7 @@ import { CONFIG } from '../src/core/config';
 import { DEFAULT_LAYOUT, actionBlocked, actionCost, drawPanel, panelButtonAt } from '../src/render/panel';
 import { createUiState } from '../src/input/uiState';
 import { textWidth, unsupportedChars } from '../src/ui/font';
+import { UI } from '../src/ui/frame';
 import { onText, type TextRun } from '../src/ui/text';
 import { corridorRows, makeState, unit } from './helpers';
 
@@ -62,6 +63,22 @@ describe('panel buttons on the default 480x400 layout', () => {
         expect(overlap, `"${a.text}" overlaps "${b.text}"`).toBe(false);
       }
     }
+  });
+
+  it('counts turns against the speed bonus only while it can still be won', () => {
+    const s = { ...makeState(corridorRows('P..E')), bonusTurns: 12 };
+    const status = (turnNumber: number) => runsOf((ctx) => drawPanel(ctx, { ...s, turnNumber }, createUiState('p1'), 0)).map((r) => r.text).find((t) => /^turn \d/i.test(t));
+    expect(status(12)).toMatch(/^turn 12\/12 /i);
+    expect(status(13)).toMatch(/^turn 13 /i);
+  });
+
+  it('writes MISSION FAILED in red', () => {
+    const colours: string[] = [];
+    const ctx = new Proxy({}, { get: () => () => undefined, set: () => true }) as unknown as CanvasRenderingContext2D;
+    const stop = onText((r) => { if (/mission failed/i.test(r.text)) colours.push(r.colour); });
+    drawPanel(ctx, { ...makeState(corridorRows('P..E')), status: 'lost' }, createUiState('p1'), 0);
+    stop();
+    expect(colours).toEqual([UI.red]);
   });
 
   it('hit-tests every button by its centre', () => {

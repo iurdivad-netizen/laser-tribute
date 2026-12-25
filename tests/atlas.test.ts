@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Atlas, type CanvasLike } from '../src/art/atlas';
+import { Atlas, KEPT_PICTURES, type CanvasLike } from '../src/art/atlas';
 import { PALETTE } from '../src/art/palette';
 import { SPRITE_ROWS } from '../src/art/sprites';
 import { FIGURE_H, FIGURE_W, soldierFigure } from '../src/art/figure';
@@ -94,6 +94,21 @@ describe('Atlas', () => {
 });
 
 describe('Atlas figures', () => {
+  it('keeps a limited number of pictures: the one unused longest goes, and is drawn again when needed', () => {
+    const { atlas, canvases } = makeAtlas();
+    const { ctx } = fakeCtx();
+    const pic = (n: number) => ({ name: `pic${n}`, width: 1, height: 1, pixels: ['#fff'] });
+    for (let n = 0; n < KEPT_PICTURES; n++) atlas.drawImage(ctx, pic(n), 0, 0);
+    atlas.drawImage(ctx, pic(0), 0, 0); // used again, so pic1 is now the oldest
+    atlas.drawImage(ctx, pic(KEPT_PICTURES), 0, 0);
+    expect(canvases).toHaveLength(KEPT_PICTURES + 1);
+    expect(canvases[1].width).toBe(0); // its memory is handed back at once
+    atlas.drawImage(ctx, pic(0), 0, 0);
+    expect(canvases).toHaveLength(KEPT_PICTURES + 1);
+    expect(atlas.drawImage(ctx, pic(1), 0, 0)).toBe(true);
+    expect(canvases).toHaveLength(KEPT_PICTURES + 2);
+  });
+
   it('bakes a figure once, one rectangle per opaque pixel in its own colour, and draws it 1:1', () => {
     const { atlas, canvases } = makeAtlas();
     const { ctx, calls } = fakeCtx();
