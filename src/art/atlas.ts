@@ -24,6 +24,9 @@ export function defaultCanvas(width: number, height: number): CanvasLike | null 
   return null;
 }
 
+/** How many baked pictures stay in memory (a fight shows about 300). In Chrome a soldier's costs some 70 KB, not the 8 KB of its pixels, and a long story draws thousands. */
+export const KEPT_PICTURES = 600;
+
 /** Bakes each sprite once into a small canvas, then stamps it with drawImage. Draws nothing without a canvas. */
 export class Atlas {
   private cache = new Map<string, CanvasLike | null>();
@@ -68,7 +71,8 @@ export class Atlas {
   drawImage(ctx: CanvasRenderingContext2D, fig: Figure, x: number, y: number, opts: { flip?: boolean } = {}): boolean {
     const flip = opts.flip ?? false;
     const key = flip ? `${fig.name}:flip` : fig.name;
-    if (!this.figures.has(key)) {
+    let baked = this.figures.get(key);
+    if (baked === undefined) {
       const source = flip ? flipFigure(fig) : fig;
       const canvas = this.createCanvas(source.width, source.height);
       const c = canvas?.getContext('2d') ?? null;
@@ -79,9 +83,14 @@ export class Atlas {
           c.fillRect(i % source.width, Math.floor(i / source.width), 1, 1);
         });
       }
-      this.figures.set(key, canvas && c ? canvas : null);
-    }
-    const baked = this.figures.get(key) ?? null;
+      baked = canvas && c ? canvas : null;
+      if (this.figures.size >= KEPT_PICTURES) {
+        const [oldest, old] = this.figures.entries().next().value!;
+        this.figures.delete(oldest);
+        if (old) old.width = 0; // frees its pixels now, not at the next garbage collection
+      }
+    } else this.figures.delete(key); // put back below as the newest
+    this.figures.set(key, baked);
     if (!baked) return false;
     ctx.drawImage(baked as unknown as CanvasImageSource, Math.round(x), Math.round(y), baked.width, baked.height);
     return true;

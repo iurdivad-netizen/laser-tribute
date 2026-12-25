@@ -4,13 +4,12 @@ import type { MissionResult } from '../core/result';
 import type { Unit } from '../core/types';
 import { describeStash } from '../core/stash';
 import type { Settlement } from '../core/world/armory';
-import { VIEW } from '../render/layout';
 import { ADVANCE } from '../ui/font';
 import { UI, drawButton, drawFrame } from '../ui/frame';
 import { clipText, drawText } from '../ui/text';
 import { wrapText } from './scene';
 import { faceImage } from './faces';
-import { drawShadedBackdrop, type TitleArtId } from './titleart';
+import { drawShadedBackdrop, FAR, type TitleArtId } from './titleart';
 
 export interface ResultView {
   result: MissionResult;
@@ -84,7 +83,7 @@ export function drawResult(ctx: CanvasRenderingContext2D, v: ResultView, art: Ar
     return;
   }
   ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  ctx.fillRect(-FAR, -FAR, FAR * 2, FAR * 2); // past the menu's edges: a window of another shape shows more
 
   const c = RESULT.card;
   drawFrame(ctx, c.x, c.y, c.w, c.h, 'raised');
