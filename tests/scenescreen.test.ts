@@ -83,8 +83,9 @@ describe('drawing a scene', () => {
     expect(runs(line).map((r) => r.text)).toContain('SKIP');
   });
 
-  it('shows NEXT beside SKIP on comic panels only, and tapping it moves on', () => {
-    expect(runs(line).map((r) => r.text)).not.toContain('NEXT');
+  it('shows NEXT beside SKIP on every line but not on a choice, and tapping it moves on', () => {
+    expect(runs(line).map((r) => r.text)).toEqual(expect.arrayContaining(['NEXT', 'SKIP']));
+    expect(runs(ask).map((r) => r.text)).not.toContain('NEXT');
     expect(runs({ ...line, panels: ['comic_victory_1'] }).map((r) => r.text)).toEqual(expect.arrayContaining(['NEXT', 'SKIP']));
     expect(sceneHit(SCENE.next.x + SCENE.next.w - 1, SCENE.next.y + 1, line, 5)).toBe('next');
   });
