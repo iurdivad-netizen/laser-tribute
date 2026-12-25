@@ -1,30 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/app';
-import { CALM_DELAY_MS, DUCK_DEPTH, DUCK_RECOVER, MOODS, MUSIC_GAIN, Music, MoodTracker, type Mood } from '../src/audio/music';
-import { Sound, type AudioContextLike, type SoundPlayer } from '../src/audio/sound';
+import { CALM_DELAY_MS, FADES, MOODS, MUSIC_GAIN, Music, MoodTracker, type Mood } from '../src/audio/music';
+import { LOOPS, LOOP_PAD } from '../src/audio/loops';
+import { Sound, type BufferLike, type SoundPlayer } from '../src/audio/sound';
+import { fakeAudio, fakeLoader, fileOf, noStore, readySound, settle } from './fakeaudio';
 import { corridorRows, makeState } from './helpers';
-
-function fakeContext() {
-  const waves: string[] = [];
-  const ctx = {
-    currentTime: 0, sampleRate: 8000, destination: {}, state: 'running',
-    createOscillator() {
-      const o = { type: '', frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, start() {}, stop() {} };
-      waves.push('?');
-      return new Proxy(o, { set(t, k, v) { if (k === 'type') waves[waves.length - 1] = v as string; (t as Record<string | symbol, unknown>)[k] = v; return true; } });
-    },
-    createGain: () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }),
-    createBuffer: (_c: number, n: number) => ({ getChannelData: () => new Float32Array(n) }),
-    createBufferSource: () => ({ buffer: null, connect() {}, start() {}, stop() {} }),
-  };
-  return { ctx, waves };
-}
-
-/** A timer the test runs by hand. */
-function manualTimer() {
-  let fn: (() => void) | null = null;
-  return { schedule: (f: () => void) => { fn = f; return () => { fn = null; }; }, tick: () => fn?.(), running: () => fn !== null };
-}
 
 describe('mood tracker', () => {
   it('starts calm and turns to action as soon as an enemy is seen', () => {
@@ -51,93 +31,143 @@ describe('mood tracker', () => {
 });
 
 describe('music engine', () => {
-  const make = (random = () => 0.3) => {
-    const f = fakeContext();
-    const timer = manualTimer();
-    const music = new Music(f.ctx as unknown as AudioContextLike, {}, () => null, random, timer.schedule);
-    music.start();
-    return { ...f, timer, music };
+  const make = async (mood: Mood = 'calm') => {
+    const audio = fakeAudio();
+    const asked: Mood[] = [];
+    const music = new Music(audio.ctx, {}, (m) => { asked.push(m); return fakeLoader(`${m}.mp3`).then((b) => audio.ctx.decodeAudioData(b)); });
+    music.setMood(mood);
+    await settle();
+    return { ...audio, music, asked, go: async (m: Mood, t: number) => { audio.ctx.currentTime = t; music.setMood(m); await settle(); } };
   };
 
-  it('plays only the drone and bells while calm: no square-wave action parts', () => {
-    const { waves, timer, music } = make();
-    music.setLevel(0.5);
-    timer.tick();
-    expect(waves.length).toBeGreaterThan(0);
-    expect(waves).not.toContain('square');
+  it('loops exactly one bar-perfect stretch of each track, inside its padding', async () => {
+    for (const m of MOODS) {
+      const { sources } = await make(m);
+      expect(sources).toHaveLength(1);
+      expect(fileOf(sources[0])).toBe(m);
+      expect(sources[0].loop).toBe(true);
+      expect(sources[0].loopStart).toBe(LOOP_PAD);
+      expect(sources[0].loopEnd - sources[0].loopStart).toBeCloseTo(LOOPS[m].sec, 6);
+    }
   });
 
-  it('adds the action parts once the mood changes and the clock moves on', () => {
-    const { ctx, waves, timer, music } = make();
-    music.setLevel(0.5);
-    timer.tick();
+  it('fades the new mood in from silence and the old one out, then stops it', async () => {
+    const { go, sources } = await make();
+    await go('action', 20);
+    const [calm, action] = sources;
+    expect(action.target!.gain!.at(20)).toBe(0);
+    expect(action.target!.gain!.at(20 + FADES.action)).toBeGreaterThan(0.9);
+    expect(calm.target!.gain!.at(20 + FADES.action)).toBeLessThan(0.1);
+    expect(calm.stopped).toBeGreaterThan(20 + FADES.action);
+  });
+
+  it('starts a mood from the opening of a section, another one each time', async () => {
+    const { go, sources } = await make();
+    for (let i = 0; i < 4; i++) {
+      await go('action', 20 * i + 10);
+      await go('calm', 20 * i + 20);
+    }
+    const starts = sources.filter((s) => fileOf(s) === 'action').map((s) => s.offset! - LOOP_PAD);
+    const { entries } = LOOPS.action;
+    expect(starts).toEqual([0, 1, 2, 0].map((i) => expect.closeTo(entries[i], 6)));
+  });
+
+  it('asks for a track once while it is in use, readies the action before a fight, and lets old tracks go', async () => {
+    const { go, asked } = await make();
+    expect(asked).toEqual(['calm', 'action']);
+    await go('action', 10);
+    await go('calm', 20);
+    expect(asked).toEqual(['calm', 'action']);
+    await go('planet', 30);
+    await go('base', 40);
+    await go('calm', 50);
+    expect(asked).toEqual(['calm', 'action', 'planet', 'base', 'calm', 'action']);
+  });
+
+  it('plays only the last of several quick changes, however slowly the tracks load', async () => {
+    const audio = fakeAudio();
+    const ready: Partial<Record<Mood, (b: BufferLike) => void>> = {};
+    const music = new Music(audio.ctx, {}, (m) => new Promise((r) => { ready[m] = r; }));
+    music.setMood('planet');
+    music.setMood('base');
+    const buffer = (m: Mood) => ({ url: `${m}.mp3`, duration: 1, sampleRate: 1, getChannelData: () => new Float32Array(1) });
+    ready.base!(buffer('base'));
+    ready.planet!(buffer('planet'));
+    await settle();
+    expect(audio.sources.map(fileOf)).toEqual(['base']);
+  });
+
+  it('never starts a track twice when the mood leaves and comes back while it loads', async () => {
+    const audio = fakeAudio();
+    const ready: (() => void)[] = [];
+    const music = new Music(audio.ctx, {}, (m) => new Promise((r) => { ready.push(() => { void fakeLoader(`${m}.mp3`).then((b) => audio.ctx.decodeAudioData(b)).then(r); }); }));
     music.setMood('action');
-    (ctx as { currentTime: number }).currentTime = 1;
-    timer.tick();
-    expect(waves).toContain('square');
-  });
-
-  it('stops scheduling the action parts once calm has faded back in', () => {
-    const { ctx, waves, timer, music } = make();
-    music.setLevel(0.5);
+    music.setMood('planet');
     music.setMood('action');
-    timer.tick();
-    music.setMood('calm');
-    (ctx as { currentTime: number }).currentTime = 10;
-    waves.length = 0;
-    timer.tick();
-    expect(waves).not.toContain('square');
+    for (const go of ready.splice(0)) go();
+    await settle();
+    expect(audio.sources.map(fileOf)).toEqual(['action']);
+    music.setMood('base'); // still loading when the fight resumes: the action plays on untouched
+    music.setMood('action');
+    for (const go of ready.splice(0)) go();
+    await settle();
+    expect(audio.sources.map(fileOf)).toEqual(['action']);
+    expect(audio.sources[0].stopped).toBeUndefined();
   });
 
-  it('schedules nothing while the level is zero', () => {
-    const { waves, timer, music } = make();
-    music.setLevel(0);
-    timer.tick();
-    expect(waves).toHaveLength(0);
+  it('keeps the last track playing when the next one cannot be loaded', async () => {
+    const audio = fakeAudio();
+    const music = new Music(audio.ctx, {}, (m) => (m === 'base' ? Promise.reject(new Error('offline')) : fakeLoader(`${m}.mp3`).then((b) => audio.ctx.decodeAudioData(b))));
+    music.setMood('planet');
+    await settle();
+    music.setMood('base');
+    await settle();
+    expect(audio.sources[0].stopped).toBeUndefined();
   });
 
-  it('halt stops the timer', () => {
-    const { timer, music } = make();
-    expect(timer.running()).toBe(true);
-    music.halt();
-    expect(timer.running()).toBe(false);
+  it('asks again for a track that could not be loaded the next time', async () => {
+    const audio = fakeAudio();
+    let online = false;
+    const music = new Music(audio.ctx, {}, (m) => (online ? fakeLoader(`${m}.mp3`).then((b) => audio.ctx.decodeAudioData(b)) : Promise.reject(new Error('offline'))));
+    music.setMood('base');
+    await settle();
+    expect(audio.sources).toHaveLength(0);
+    online = true;
+    music.setMood('planet');
+    await settle();
+    music.setMood('base');
+    await settle();
+    expect(audio.sources.map(fileOf)).toEqual(['planet', 'base']);
   });
 });
 
 describe('sound with music', () => {
-  const store = { getItem: () => null, setItem() {} };
-
-  it('starts the soundtrack on unlock and silences it when muted', () => {
-    const f = fakeContext();
-    const timer = manualTimer();
-    const s = new Sound(() => f.ctx as unknown as AudioContextLike, store, () => 0.3, timer.schedule);
-    s.unlock();
-    timer.tick();
-    const playing = f.waves.length;
-    expect(playing).toBeGreaterThan(0);
-    s.toggleMute();
-    (f.ctx as { currentTime: number }).currentTime = 20;
-    timer.tick();
-    expect(f.waves.length).toBe(playing);
+  it('starts the soundtrack on unlock, under the effects, and silences it when muted', async () => {
+    const { sound, music, gains } = await readySound();
+    expect(music().map(fileOf)).toEqual(['calm']);
+    const out = music()[0].target!.target!;
+    expect(out.target).toBe(gains[0]);
+    expect(out.gain!.at(1)).toBeCloseTo(0.5 * MUSIC_GAIN, 4);
+    sound.toggleMute();
+    expect(out.gain!.at(1)).toBeCloseTo(0, 4);
   });
 
-  it('a mood chosen before the first gesture is used once the music starts', () => {
-    const f = fakeContext();
-    const timer = manualTimer();
-    const s = new Sound(() => f.ctx as unknown as AudioContextLike, store, () => 0.3, timer.schedule);
+  it('a mood chosen before the first gesture is used once the music starts', async () => {
+    const audio = fakeAudio();
+    const s = new Sound(() => audio.ctx, noStore, () => 0.3, fakeLoader);
     s.setMood('action');
     s.unlock();
-    (f.ctx as { currentTime: number }).currentTime = 2;
-    timer.tick();
-    expect(f.waves).toContain('square');
+    await settle();
+    expect(audio.sources.map(fileOf)).toEqual(['action']);
   });
 
-  it('has no music without a timer, as in the tests', () => {
-    const f = fakeContext();
-    const s = new Sound(() => f.ctx as unknown as AudioContextLike, store, () => 0.3, null);
+  it('has no music without files, as in the tests', () => {
+    const audio = fakeAudio();
+    const s = new Sound(() => audio.ctx, noStore, () => 0.3);
     s.unlock();
     s.setMood('action');
-    expect(f.waves).toHaveLength(0);
+    expect(s.waiting).toBe(false);
+    expect(audio.sources).toHaveLength(0);
   });
 });
 
@@ -240,114 +270,3 @@ function recordingContext() {
   };
   return { ctx, gains, oscs, at: (t: number) => { ctx.currentTime = t; } };
 }
-
-describe('the story themes in the engine', () => {
-  const make = (random: () => number) => {
-    const f = recordingContext();
-    const timer = manualTimer();
-    const music = new Music(f.ctx as unknown as AudioContextLike, {}, () => null, random, timer.schedule);
-    music.start();
-    music.setLevel(0.5);
-    return { ...f, timer, music };
-  };
-
-  it('does not leak at startup: only the calm drone is scheduled, and the other layers begin silent', () => {
-    const { gains, oscs, timer } = make(() => 0.99);
-    timer.tick();
-    expect(oscs).toHaveLength(4);
-    expect([gains[1], gains[2], gains[3], gains[4]].map((g) => g.calls[0][1])).toEqual([1, 0.0001, 0.0001, 0.0001]);
-  });
-
-  it('plays the planet theme with soft waves only, once calm has faded out', () => {
-    const { oscs, timer, music, at } = make(() => 0.99);
-    music.setMood('planet');
-    at(3.1);
-    timer.tick();
-    expect(oscs).toHaveLength(4); // the pad: three swells and a slightly off triangle, no plucked notes at random 0.99
-    for (const o of oscs) expect(['sine', 'triangle']).toContain(o.type);
-    expect(oscs.map((o) => o.freq)).toContain(220);
-    expect(oscs.map((o) => o.freq)).not.toContain(73.42);
-  });
-
-  it('adds plucked notes and their echoes to the planet theme when the dice allow', () => {
-    const { oscs, timer, music, at } = make(() => 0.34);
-    music.setMood('planet');
-    at(3.1);
-    timer.tick();
-    expect(oscs.filter((o) => o.freq === 369.99).length).toBeGreaterThanOrEqual(3); // F sharp: only the planet scale has it
-    for (const o of oscs) expect(['sine', 'triangle']).toContain(o.type);
-  });
-
-  it('plays the base theme: a deep drone and four heartbeat pulses, soft waves only', () => {
-    const { oscs, timer, music, at } = make(() => 0.99);
-    music.setMood('base');
-    at(3.1);
-    timer.tick();
-    for (const o of oscs) expect(['sine', 'triangle']).toContain(o.type);
-    expect(oscs.map((o) => o.freq)).toContain(36.71);
-    expect(oscs.filter((o) => o.freq === 60)).toHaveLength(4);
-    expect(oscs.length).toBeGreaterThanOrEqual(7);
-    expect(oscs.some((o) => o.freq > 1000)).toBe(false); // no metallic ping at random 0.99
-  });
-
-  it('adds a metallic ping to the base theme when the dice allow', () => {
-    const { oscs, timer, music, at } = make(() => 0);
-    music.setMood('base');
-    at(3.1);
-    timer.tick();
-    expect(oscs.some((o) => Math.abs(o.freq - 1656) < 0.01)).toBe(true); // 600 Hz times 2.76
-  });
-
-  it('goes back to calm cleanly: the planet parts stop once calm has faded in', () => {
-    const { oscs, timer, music, at } = make(() => 0.99);
-    music.setMood('planet');
-    at(3.1);
-    timer.tick();
-    music.setMood('calm');
-    at(6.3);
-    oscs.length = 0;
-    timer.tick();
-    expect(oscs).toHaveLength(4);
-    expect(oscs.map((o) => o.freq)).toContain(73.42);
-    expect(oscs.map((o) => o.freq)).not.toContain(220);
-  });
-
-  it('schedules nothing in any mood while the level is zero', () => {
-    for (const mood of MOODS) {
-      const { oscs, timer, music, at } = make(() => 0.3);
-      music.setLevel(0);
-      music.setMood(mood);
-      at(3.1);
-      timer.tick();
-      expect(oscs, mood).toHaveLength(0);
-    }
-  });
-
-  it('ducks the music for a stinger and brings it back', () => {
-    const { gains, music, at } = make(() => 0.3);
-    const out = gains[0];
-    at(10);
-    out.calls.length = 0;
-    music.duck(3);
-    const level = 0.5 * MUSIC_GAIN;
-    const [a, b, c, d] = out.calls;
-    expect(out.calls).toHaveLength(4);
-    expect(a).toEqual(['set', level, 10]);
-    expect(b[0]).toBe('ramp');
-    expect(b[1]).toBeCloseTo(level * DUCK_DEPTH, 6);
-    expect(b[2]).toBeCloseTo(10.15, 6);
-    expect(c[0]).toBe('set');
-    expect(c[2]).toBeCloseTo(13, 6);
-    expect(d[0]).toBe('ramp');
-    expect(d[1]).toBeCloseTo(level, 6);
-    expect(d[2]).toBeCloseTo(13 + DUCK_RECOVER, 6);
-  });
-
-  it('does not duck a silent music', () => {
-    const { gains, music } = make(() => 0.3);
-    music.setLevel(0);
-    gains[0].calls.length = 0;
-    music.duck(3);
-    expect(gains[0].calls).toHaveLength(0);
-  });
-});
