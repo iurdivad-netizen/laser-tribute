@@ -46,9 +46,16 @@ export function creatureTurn(s: GameState, events: GameEvent[]): void {
   events.push({ type: 'arrived', at: pos });
 }
 
+/** The most hybrids this mission can have; the dead count, so the limit holds all fight. Only soldiers have ids in 'e': generators and captives are on the enemy side too. */
+function mostHybrids(s: GameState): number {
+  if (!s.mopUp) return CREATURES.most;
+  const soldiers = s.units.filter((u) => u.id.startsWith('e')).length;
+  return Math.min(CREATURES.most, Math.max(1, Math.floor(soldiers / CREATURES.perSoldiers)));
+}
+
 function addSpawner(s: GameState, role: SpawnerRole, pos: Pos): void {
   const n = s.units.filter((u) => u.id.startsWith('h')).length;
-  if (n >= CREATURES.most) return;
+  if (n >= mostHybrids(s)) return;
   const hp = CREATURES.hp[role];
   s.units.push({
     id: `h${n + 1}`, name: role === 'portal' ? 'Portal' : 'Egg', side: 'enemy', role, pos: { ...pos }, facing: 4,
