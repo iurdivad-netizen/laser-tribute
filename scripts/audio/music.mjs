@@ -120,10 +120,19 @@ const riser = (sec) => { const w = drift(30); return gain(mix([filt(pink(sec), '
 const boom = () => kept('bo', 2, () => mix([gain(osc(3, (t) => 32 + 55 * Math.exp(-t / 0.09)), ad(0.004, 2.4)), 0, 1], [gain(filt(brown(2.5), 'lp', 220), (t) => Math.exp(-t / 0.5)), 0, 1.2], [bigDrum(50, 1.6), 0, 0.8]));
 /** Wind over rock. */
 const wind = (sec, f, q = 2.5) => [0, 1].map(() => { const a = drift(0.23), b = drift(0.9); return gain(filt(pink(sec), 'bp', (t) => f * (1 + 0.45 * a(t) + 0.12 * b(t)), q), (t) => Math.sin(Math.min(1, t / sec) * Math.PI) ** 0.8 * (0.55 + 0.45 * a(t + 7))); });
+/** A kettledrum: a pitched head with its uneven partials and a felt stick. */
+const timp = (n, sec = 1.8) => { const f = midi(n); return unit(mix([modes(sec, [[f, 1.6, 1], [f * 1.504, 1.2, 0.7], [f * 1.742, 0.6, 0.35], [f * 2, 0.9, 0.45], [f * 2.245, 0.4, 0.22], [f * 2.49, 0.6, 0.25], [f * 0.63, 0.12, 0.5]])], [gain(filt(pink(0.09), 'lp', 900), ad(0.0015, 0.05)), 0, 0.9])); };
+/** A marching snare with loose wires. */
+const fieldSnare = () => { const d = drift(300); return unit(mix([modes(0.2, [[205, 0.11, 0.7], [342, 0.08, 0.4], [488, 0.05, 0.2]])], [gain(filt(gain(white(0.22), (t) => 0.7 + 0.6 * d(t)), 'bp', 3800, 0.45), ad(0.0015, 0.13)), 0.001, 1.8])); };
+/** Two cymbals clashed by hand: the shimmer swells just after the strike. */
+const crash = (sec = 3) => unit(mix([gain(filt(white(sec), 'hp', 2500), (t) => (0.35 + 0.65 * Math.min(1, t / 0.03)) * (0.7 * Math.exp(-t / 0.25) + 0.3 * Math.exp(-t / 0.9)))], [metal(sec, 420, 2.2, 110), 0, 0.12]));
+/** A drum roll by human hands, swelling from g0 to g1. */
+const roll = (song, bus, drum, from, to, g0, g1, rate) => { for (let t = from; t < to; t += R(0.9, 1.1) / rate) song.put(bus, drum(), t, (g0 + (g1 - g0) * ((t - from) / (to - from)) ** 1.5) * R(0.8, 1.1), R(-0.15, 0.15)); };
 
 const hall = () => room({ sec: 2.8, pre: 0.028, size: 0.05, early: 10, bright: 0.35 });
 const cave = () => room({ sec: 5.5, pre: 0.05, size: 0.09, early: 8, bright: 0.2, low: 1.1 });
 const stage = () => room({ sec: 1.3, pre: 0.012, size: 0.03, early: 12, bright: 0.45 });
+const concert = () => room({ sec: 2.1, pre: 0.022, size: 0.045, early: 14, bright: 0.4 });
 
 // ---- the tracks ----
 /** Contact: 138 bpm, 32 bars. Verse, brass theme, a held breath, then everything. */
@@ -261,24 +270,25 @@ function base() {
   return { song, levels: { pulse: -22.5, sub: -26, pad: -26, tune: -21, brass: -25, low: -22, tick: -33, metal: -32, keys: -27, air: -29 }, lufs: -19, squeeze: 2 };
 }
 
-/** The Citadel has fallen: the motif in the major, full orchestra. */
+/** The Citadel has fallen: the motif in the major, full orchestra with a snare driving it. */
 function victory() {
-  const beat = 60 / 92, song = new Song(11, false);
-  const T = [[0, 62, 0.75], [0.75, 66, 0.25], [1, 69, 1], [2, 67, 0.5], [2.5, 71, 0.5], [3, 73, 1], [4, 74, 5]];
-  for (const [b, n, d] of T) {
-    for (const k of [0, -12]) song.put('lead', brass(n + k, d * beat, { bright: 1 }), b * beat, 0.6, k ? -0.2 : 0.2);
-    song.put('strings', strings(n + 12, d * beat, { attack: 0.08, release: d > 2 ? 1.8 : 0.2, bright: 1.4 }), b * beat, 0.7);
+  const beat = 60 / 92, song = new Song(11, false), hit = 4 * beat;
+  for (const [b, n, d] of [[0, 62, 0.7], [0.75, 66, 0.22], [1, 69, 0.95], [2, 67, 0.45], [2.5, 71, 0.45], [3, 73, 0.95], [4, 74, 5]]) {
+    song.put('lead', both(brass(n, d * beat, { bright: 1, attack: 0.03 }), (x) => fadeOut(x, 0.03)), b * beat + R(0, 0.012), 0.8, -0.15);
+    song.put('low', both(brass(n - 12, d * beat, { bright: 0.95, attack: 0.035 }), (x) => fadeOut(x, 0.03)), b * beat + R(0, 0.012), 0.7, 0.25);
+    song.put('strings', strings(n + 12, d * beat, { attack: 0.06, release: d > 2 ? 1.8 : 0.2, bright: 1.2, players: 9 }), b * beat, 0.7);
   }
-  const chord = (at, d, ns) => ns.forEach((n) => { song.put('brass', brass(n, d * beat, { bright: 0.7, attack: 0.08 }), at * beat, 0.4); song.put('strings', strings(n + 12, d * beat, { attack: 0.15, release: d > 2 ? 2 : 0.3 }), at * beat, 0.4); });
-  chord(0, 1, [38, 45, 54]); chord(1, 1, [38, 45, 57]); chord(2, 1, [43, 50, 59]); chord(3, 1, [45, 52, 61]); chord(4, 5, [38, 45, 50, 54, 57]);
-  for (const n of [62, 66, 69]) song.put('choir', choir(n, 5 * beat, { attack: 0.25, open: 1, release: 2 }), 4 * beat, 0.5);
-  for (const b of [0, 1, 2, 3]) song.put('drums', taiko(true), b * beat, 0.8);
-  for (let i = 0; i < 8; i++) song.put('drums', taiko(false), (3 + i / 8) * beat, 0.25 + i * 0.06, i % 2 ? 0.3 : -0.3);
-  song.put('drums', boom(), 4 * beat, 1); song.put('drums', cymbal(4), 4 * beat, 0.45); song.put('drums', riser(beat * 1.5), 2.5 * beat, 0.35);
-  [86, 90, 93, 98].forEach((n, i) => song.put('glass', glass(n), (4.5 + i * 0.5) * beat, 0.35, (i - 1.5) / 2));
-  const h = hall();
-  for (const b of ['lead', 'brass', 'strings', 'choir', 'glass']) song.wet(b, h, 0.7); song.wet('drums', h, 0.45);
-  return { song, levels: { lead: -17, brass: -21, strings: -19.5, choir: -23, drums: -18, glass: -30 }, lufs: -16, squeeze: 2 };
+  const chord = (at, d, ns) => ns.forEach((n) => { song.put('horns', brass(n, d * beat, { bright: 0.7, attack: 0.06 }), at * beat + R(0, 0.015), 0.45, (n - 50) / 20); song.put('strings', strings(n + 12, d * beat, { attack: 0.15, release: d > 2 ? 2 : 0.3 }), at * beat, 0.35); });
+  chord(0, 0.95, [38, 45, 54]); chord(1, 0.95, [38, 45, 57]); chord(2, 0.95, [43, 50, 59]); chord(3, 0.95, [45, 52, 61]); chord(4, 5, [38, 45, 50, 54, 57]);
+  [38, 38, 43, 45].forEach((n, b) => song.put('drums', timp(n), b * beat, 0.8));
+  for (const [b, g] of [[0, 0.8], [0.5, 0.4], [0.75, 0.5], [1, 0.8], [1.5, 0.4], [1.75, 0.5], [2, 0.8], [2.5, 0.5]]) song.put('snare', fieldSnare(), b * beat + R(0, 0.006), g);
+  roll(song, 'snare', fieldSnare, 2.75 * beat, hit, 0.15, 0.8, 17); song.put('snare', fieldSnare(), hit, 1);
+  roll(song, 'drums', () => fadeOut(timp(38, 0.7), 0.2), 5 * beat, 8.4 * beat, 0.15, 0.5, 13);
+  for (const t of [hit, 8.5 * beat]) { song.put('drums', timp(38), t, 1); song.put('drums', bigDrum(48, 1.6), t, 0.8); }
+  song.put('cym', crash(), 0, 0.5); song.put('cym', crash(4), hit, 1);
+  const h = concert();
+  for (const b of ['lead', 'low', 'horns', 'strings', 'cym']) song.wet(b, h, 0.75); song.wet('drums', h, 0.5); song.wet('snare', h, 0.5);
+  return { song, levels: { lead: -17, low: -19, horns: -21, strings: -20, drums: -16.75, snare: -21, cym: -23 }, lufs: -16, squeeze: 1.6 };
 }
 /** The world is lost: the motif comes down a step at a time and the last note gives way. */
 function defeat() {
@@ -298,19 +308,23 @@ function defeat() {
   return { song, levels: { strings: -19, pad: -24, choir: -25, keys: -23, low: -21 }, lufs: -18, squeeze: 1.5 };
 }
 
-/** A mission won: three steps up to a bright chord, short enough to hear every time. */
+/** A mission won: a snare roll and three steps up to a bright chord, short enough to hear every time. */
 function win() {
-  const beat = 60 / 120, song = new Song(4.6, false);
-  for (const [b, n, d] of [[0, 62, 0.5], [0.5, 66, 0.5], [1, 69, 0.5], [1.5, 74, 3.2]]) {
-    song.put('lead', brass(n, d * beat, { bright: 1, attack: 0.03 }), b * beat, 0.6, 0.15); song.put('lead', brass(n - 12, d * beat, { bright: 0.9, attack: 0.03 }), b * beat, 0.6, -0.15);
-    song.put('strings', strings(n + 12, d * beat, { attack: 0.06, release: d > 1 ? 1.2 : 0.12, bright: 1.4 }), b * beat, 0.6);
-    song.put('drums', taiko(d > 1), b * beat, d > 1 ? 1 : 0.5);
+  const beat = 60 / 120, song = new Song(5, false), hit = 1.5 * beat;
+  for (const [b, n, d] of [[0, 62, 0.3], [0.5, 66, 0.3], [1, 69, 0.3], [1.5, 74, 3.4]]) {
+    song.put('lead', both(brass(n, d * beat, { bright: 1, attack: 0.03 }), (x) => fadeOut(x, 0.03)), b * beat + R(0, 0.012), 0.8, -0.15);
+    song.put('low', both(brass(n - 12, d * beat, { bright: 0.9, attack: 0.03 }), (x) => fadeOut(x, 0.03)), b * beat, 0.7, 0.25);
+    song.put('strings', strings(n + 12, d * beat, { attack: 0.05, release: d > 1 ? 1.2 : 0.12, bright: 1.1, players: 9 }), b * beat, 0.6);
+    song.put('drums', timp(d > 1 ? 38 : 45), b * beat, d > 1 ? 1 : 0.55);
   }
-  for (const n of [38, 45, 50, 54, 57]) { song.put('brass', brass(n, 3.2 * beat, { bright: 0.7 }), 1.5 * beat, 0.4); song.put('strings', strings(n + 12, 3.2 * beat, { attack: 0.1, release: 1.2 }), 1.5 * beat, 0.35); }
-  song.put('drums', cymbal(), 1.5 * beat, 0.3);
-  const h = hall();
-  for (const b of ['lead', 'brass', 'strings']) song.wet(b, h, 0.6); song.wet('drums', h, 0.4);
-  return { song, levels: { lead: -17, brass: -21, strings: -19, drums: -19 }, lufs: -17, squeeze: 2 };
+  for (const n of [50, 54, 57, 66, 69]) song.put('horns', brass(n, 3.4 * beat, { bright: 0.75, attack: 0.05 }), hit, 0.45, (n - 58) / 20);
+  song.put('low', brass(38, 3.4 * beat, { bright: 0.9 }), hit, 0.8, 0.3);
+  roll(song, 'snare', fieldSnare, 0.02, hit, 0.12, 0.6, 17); song.put('snare', fieldSnare(), hit, 1);
+  roll(song, 'drums', () => fadeOut(timp(38, 0.7), 0.2), hit + 0.5 * beat, hit + 2.9 * beat, 0.18, 0.5, 13); song.put('drums', timp(38), hit + 3 * beat, 0.9);
+  song.put('cym', crash(), hit, 1);
+  const h = concert();
+  for (const b of ['lead', 'low', 'horns', 'strings', 'cym']) song.wet(b, h, 0.75); song.wet('drums', h, 0.525); song.wet('snare', h, 0.525);
+  return { song, levels: { lead: -17, low: -19, horns: -21, strings: -20, drums: -18, snare: -22, cym: -24 }, lufs: -17, squeeze: 1.6 };
 }
 /** A mission lost: a half step down, and the floor goes. */
 function lose() {
