@@ -127,7 +127,7 @@ export interface GameState {
   ambush?: { role: SpawnerRole; turn: number };
   /** A defence: the enemies come for the squad instead of patrolling. */
   assault?: boolean;
-  /** Story mode: the last two enemies show on the map, so no fight ends in a search. */
+  /** Set in story mode only: the last two enemies show on the map, so no fight ends in a search, and creatures are limited by the number of soldiers. */
   mopUp?: boolean;
   /** Story mode: a win within this many turns pays a bonus. */
   bonusTurns?: number;

@@ -8,6 +8,7 @@ import { ATTACK_MS, STAB_LANDS_MS, FALL_MS, creatureFigure, flashed, hybridFigur
 import { corpseLook } from '../src/art/corpse';
 import { applyCommand } from '../src/core/apply';
 import { runEnemyTurn } from '../src/core/ai';
+import { breed } from '../src/core/creatures';
 import { CREATURES, WEAPONS, WEAPON_IDS, unlockedWeapons } from '../src/core/config';
 import { defaultLoadout } from '../src/core/loadout';
 import { STASH_KEYS, emptyStash, nextStash } from '../src/core/stash';
@@ -291,6 +292,24 @@ describe('hybrid creatures', () => {
     let q = kill(full, 0);
     for (let seed = 1; q.ok && q.state.units[1].alive; seed++) q = kill(full, seed);
     expect(q.ok && q.state.units).toHaveLength(full.units.length);
+  });
+
+  it.each([[4, 1], [7, 1], [8, 2], [11, 2], [12, 3], [16, 3]])('a story fight against %i soldiers has at most %i', (soldiers, most) => {
+    const hybrids = (story: boolean): number => {
+      const s = makeState(corridorRows('P.....' + 'E'.repeat(soldiers)));
+      s.mopUp = story;
+      const [player, victim] = s.units;
+      s.units.push({ ...victim, id: 'g1', role: 'generator', pos: { x: 3, y: player.pos.y } }); // on the enemy side, but no soldier
+      const killer = { ...victim, id: 'killer', role: 'broodwarden' } as Unit;
+      for (const u of s.units.filter((x) => x.id.startsWith('e'))) {
+        u.side = 'player'; // or the killer has no quarrel with them
+        u.alive = false;
+        breed(s, [{ type: 'died', unitId: u.id, at: { ...u.pos } }], killer);
+      }
+      return s.units.filter((u) => u.id.startsWith('h')).length;
+    };
+    expect(hybrids(true)).toBe(most);
+    expect(hybrids(false)).toBe(CREATURES.most);
   });
 
   it('are set up from mission 7 of the campaign, portal and egg by turns', () => {

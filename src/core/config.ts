@@ -33,6 +33,8 @@ export const CREATURES = {
   turn: 1,
   /** The most hybrids one mission can have: the first, and those that come from the ones they kill. */
   most: 3,
+  /** Story mode: one hybrid for every this many enemy soldiers at the start, at least one and never over `most`. */
+  perSoldiers: 4,
   /** The first portal or egg appears at least this many tiles from every human, of either side. */
   clear: 6,
   hp: { portal: 60, egg: 40 },
