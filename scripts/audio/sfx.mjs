@@ -133,6 +133,29 @@ const squelch = (sec, n = 12) => scatter(sec, n / sec, () => {
   return gain(filt(white(0.05), 'bp', (t) => f * (1 + (up - 1) * Math.min(1, t / 0.04)), 5), (t) => R(0.8, 1) * Math.sin(Math.min(1, t / 0.05) * Math.PI));
 });
 
+/** Uneven electric discharges, about `rate` a second, dying away. */
+const arcs = (sec, rate) => {
+  const out = new Float64Array(Math.round(sec * 44100));
+  for (let t = 0; t < sec; t += R(0.75, 1.3) / rate) add(out, gain(filt(white(0.012), 'bp', R(900, 4200), 0.6), ad(0.0002, R(0.004, 0.012))), t, R(0.35, 1) * Math.exp(-t / (sec * 0.35)));
+  return out;
+};
+/** A long steel wire struck at one end: high notes travel along it faster, so each pass arrives as a falling chirp. */
+const wire = (sec, v) => {
+  const out = new Float64Array(Math.round(sec * 44100));
+  for (let k = 0; k < 3; k++) {
+    const s = 0.016 * (1 + k * 2), long = Math.min(sec, s * 14), j = drift(300), f = (t) => 140 * v + (9000 * v) / (1 + (t / s) * 3) ** 2;
+    add(out, gain(mix([osc(long, f)], [filt(white(long), 'bp', f, 7), 0, 1.3]), (t) => Math.min(1, t / 0.0006) * Math.exp(-t / (s * 3.2)) * (1 + 0.35 * j(t))), k * 0.05, 0.55 ** k);
+  }
+  return out;
+};
+/** A mouthful leaving the throat. */
+const gob = () => mix([thump(0.07, 190, 85, 0.012, 0.06), 0, 0.8], [gain(filt(torn(0.12, 300), 'bp', fall(2400, 800, 0.03), 0.6), ad(0.0015, 0.08)), 0, 2.2]);
+/** Something wet bursting on a wall, droplets after it. */
+const splat = (sec) => mix(
+  [gain(filt(torn(sec, 220), 'bp', fall(2600, 700, 0.04), 0.6), ad(0.001, sec * 0.7)), 0, 2], [squelch(sec, 16), 0.005, 1.1],
+  [scatter(sec * 1.4, (t) => 160 * Math.exp(-t / 0.08), () => gain(filt(white(0.006), 'bp', R(1500, 6000), 1.5), ad(0.0004, R(0.002, 0.006)))), 0.01, 0.9],
+);
+
 // ---- cues ----
 /** A clean glassy note for the interface: a struck tine with a soft body. */
 const tine = (n, dec = 0.5, level = 1) => {
@@ -177,22 +200,19 @@ export const SFX = {
     add(out[0], slap, 0.21, 0.12); add(out[1], slap, 0.27, 0.16);
     return out;
   }),
-  // the riftstalker's lance: a coil charging, a tearing discharge, the air ringing after it
+  // the riftstalker's lance: a rush of air, the discharge tearing it open, sparks and a struck-wire ring behind it
   lance: S(2, -9.5, () => {
-    const v = vary(0.4), z = drift(90);
-    const charge = gain(mix([osc(0.13, (t) => (220 + 1500 * (t / 0.13) ** 2) * v, 'saw'), 0, 0.5], [osc(0.13, (t) => (331 + 2100 * (t / 0.13) ** 2) * v, 'square'), 0, 0.2]), (t) => (t / 0.13) ** 1.5);
-    const arc = gain(mix([osc(0.5, (t) => (90 + 1500 * Math.exp(-t / 0.05)) * v * (1 + 0.12 * z(t)), 'saw'), 0, 0.8], [filt(torn(0.5, 500), 'bp', fall(5200, 900, 0.08), 0.8), 0, 2]), ad(0.001, 0.32));
-    const ring = modes(1.1, [[512 * v, 0.9, 0.4], [771 * v, 0.7, 0.3], [1290 * v, 0.5, 0.2], [2087 * v, 0.35, 0.12]]);
-    const x = mix([unit(filt(charge, 'lp', 5000)), 0, 0.35], [drive(unit(arc), 2.6), 0.12, 1], [thump(0.5, 190, 38, 0.03, 0.4), 0.12, 0.9], [ring, 0.13, 0.35]);
-    return place(x, 'hall', 0.55);
+    const v = vary(0.6), at = 0.13;
+    const rush = gain(filt(torn(0.14, 60), 'bp', (t) => 500 + 5200 * (t / 0.14) ** 2, 5), (t) => (t / 0.14) ** 2);
+    const tear = gain(filt(torn(0.5, 500), 'bp', fall(5200, 700, 0.07), 0.8), (t) => Math.exp(-t / 0.118));
+    const tail = gain(filt(torn(1.2, 40), 'lp', fall(1400, 160, 0.12), 0.6), (t) => Math.min(1, t / 0.004) * Math.exp(-t / 0.264));
+    const crack = mix([make(0.004, (t) => (t < 0.0012 ? 1 - t / 0.0006 : 0)), 0, 1], [gain(filt(white(0.03), 'hp', 1200), ad(0.0002, 0.014)), 0, 1.2]);
+    return place(drive(unit(mix([unit(rush), 0, 0.3], [crack, at, 1.1], [unit(tear), at, 1], [unit(arcs(0.5, 118 * v)), at, 0.75], [unit(wire(0.6, v)), at, 0.5], [thump(0.5, 190, 40, 0.03, 0.38), at, 1], [unit(tail), at, 0.7])), 2.4), 'open', 0.6);
   }),
-  // the broodwarden's spitter: three wet pops out of a deep throat
-  spitter: S(2, -10.5, () => { // three gobs and the slime that trails them
-    const bell = (len, p = 1) => (t) => Math.sin(Math.min(1, t / len) ** p * Math.PI);
-    const blobs = (sec, rate, lo, hi) => scatter(sec, rate, () => { const f = R(lo, hi), u = R(1.5, 3), d = R(0.02, 0.07); return gain(osc(d, (t) => f * (1 + u * (t / d) ** 2)), bell(d)); });
-    const wet = gain(filt(torn(0.5, 35), 'bp', (t) => 700 + 1100 * Math.sin(20 * t) ** 2, 1.6), bell(0.5, 0.4));
-    const gob = () => mix([blobs(0.13, 120, 200, 700), 0, 0.8], [gain(filt(torn(0.12, 60), 'bp', 1500, 0.7), bell(0.1, 0.4)), 0, 1.6]);
-    return place(drive(unit(mix([gob()], [gob(), 0.12], [gob(), 0.24], [blobs(0.6, 40, 250, 900), 0.3, 0.5], [wet, 0.3, 1])), 1.8), 'hall', 0.3);
+  // the broodwarden's spitter: a short snarl, then three gobs that burst wet where they land
+  spitter: S(2, -10.5, () => {
+    const snarl = beast({ sec: 0.34, f0: line([0, 95], [0.12, 130], [0.34, 60]), env: (t) => Math.sin(Math.sqrt(Math.min(1, t / 0.34)) * Math.PI) });
+    return place(drive(unit(mix([unit(snarl), 0, 0.8], ...[0.1, 0.22, 0.34].flatMap((t) => [[unit(gob()), t, 0.7], [unit(splat(0.22)), t + 0.02, 0.85]]), [unit(squelch(0.45, 20)), 0.4, 0.5])), 1.7), 'hall', 0.35);
   }),
 
   hit: S(4, -13, () => place(drive(unit(mix( // plate and cloth taking the round, the body behind it
@@ -245,25 +265,26 @@ export const SFX = {
     const env = (t) => Math.min(1, t / 0.35) * Math.min(1, (2.6 - t) / 0.9);
     return place(gain(mix([unit(flames(2.6)), 0, 0.5], [crackle(2.6, 26), 0, 0.6]), env), 'close', 0.35);
   }),
-  // two blades slapping the air, the engine under them, coming in over the squad and away
+  // blades beating the air, the tail rotor's buzz and the engine's hiss, passing over the squad and away
   helicopter: S(1, -13, () => {
-    const sec = 5, rate = 11.2, env = line([0, 0], [1.2, 0.8], [2.2, 1], [3.4, 0.7], [sec, 0]), out = [];
-    for (let c = 0; c < 2; c++) {
-      const x = new Float64Array(44100 * sec);
-      for (let i = 0; i / rate < sec - 0.2; i++) {
-        const t = i / rate + R(-0.002, 0.002), near = env(t), odd = (i % 2 ? 0.82 : 1) * R(0.88, 1.08);
-        add(x, gain(filt(torn(0.12, 250), 'bp', fall(1300 * (0.5 + near), 260, 0.018), 0.8), ad(0.006, 0.085)), t, 2.6 * odd);
-        add(x, thump(0.12, 105, 48, 0.02, 0.1), t, 1.25 * odd);
-      }
-      const whine = drift(3);
-      add(x, gain(filt(osc(sec, (t) => (412 - 30 * (t / sec)) * (1 + 0.004 * whine(t)), 'saw'), 'bp', 1650, 2), 0.03));
-      add(x, gain(filt(torn(sec, 300), 'bp', 900, 0.4), (t) => 0.5 + 0.35 * Math.sin(t * rate * 6.283)));
-      add(x, gain(filt(brown(sec), 'lp', 300), 0.5));
-      add(x, gain(filt(torn(sec, 60), 'bp', 2600, 0.5), 0.4));
-      const side = c ? line([0, 0.5], [sec, 1]) : line([0, 1], [sec, 0.5]);
-      out.push(gain(filt(x, 'lp', (t) => 900 + 5200 * env(t) ** 2), (t) => env(t) * side(t)));
+    const sec = 5, rate = 13, near = line([0, 0.05], [1.2, 0.55], [2.3, 1], [3.4, 0.55], [sec, 0.03]), pitch = line([0, 1.045], [1.7, 1.03], [2.9, 0.97], [sec, 0.955]);
+    const x = new Float64Array(44100 * sec), wob = drift(4), am = drift(9);
+    for (let i = 0, t = 0.02; t < sec - 0.15; i++, t += (1 / (rate * pitch(t))) * R(0.985, 1.015)) {
+      const g = (i % 2 ? 0.86 : 1) * R(0.85, 1.12), w = R(0.0045, 0.006);
+      add(x, make(w * 8, (u) => { const a = (u - w * 4) / w; return (a * a - 1) * Math.exp((-a * a) / 2); }), t, 0.68 * g); // the blade's pressure pulse
+      add(x, gain(filt(torn(0.1, 400), 'bp', fall(900, 260, 0.02), 0.6), ad(0.008, 0.075)), t, 3.5 * g);
     }
-    return inRoom(out, space('open'), 0.25);
+    add(x, gain(filt(osc(sec, (t) => rate * 4.6 * pitch(t) * (1 + 0.004 * wob(t)), 'saw'), 'bp', 340, 0.6), (t) => 0.32 * (0.8 + 0.4 * am(t))));
+    add(x, gain(filt(torn(sec, 300), 'bp', 1500, 0.35), (t) => 0.55 * (0.75 + 0.25 * am(t + 5))));
+    add(x, filt(white(sec), 'bp', (t) => 3900 * pitch(t), 30), 0, 0.35);
+    add(x, filt(brown(sec), 'lp', 160), 0, 0.8);
+    const st = [0, 1].map((c) => {
+      // the ground sends back a second copy, its delay changing as the machine passes
+      const y = x.map((v, i) => { const p = i - (0.0012 + 0.0065 * near(i / 44100) + c * 0.0004) * 44100, k = Math.floor(p); return k > 0 ? v + 0.6 * (x[k] * (1 - p + k) + x[k + 1] * (p - k)) : v; });
+      return gain(filt(y, 'lp', (t) => 500 + 9000 * near(t) ** 1.6, 0.6), (t) => near(t) ** 1.1 * (1 + (c ? 1 : -1) * 0.22 * Math.sin((t - 2.3) * 0.9)));
+    });
+    const top = Math.max(...st.map(peak));
+    return place(both(st, (y) => drive(gain(y, 1 / top), 1.6)), 'open', 0.35);
   }),
 
   deathSoldier: S(4, -12, () => {
