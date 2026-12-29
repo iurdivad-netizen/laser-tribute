@@ -7,6 +7,10 @@ import {
 } from '../src/core/world/planet';
 
 describe('planet data', () => {
+  it('gives Corvid Station the map that tested best, not the one its id would pick', () => {
+    expect(REGIONS[18]).toMatchObject({ name: 'Corvid Station', variation: 3 });
+  });
+
   it('has 30 regions whose id is their index', () => {
     expect(REGIONS.length).toBe(30);
     expect(REGIONS.every((r, i) => r.id === i)).toBe(true);

@@ -40,7 +40,7 @@ describe('newWorld', () => {
     expect(w.credits).toBe(150);
     expect(incomePerDay(w)).toBe(4);
     expect(incomePerDay(newWorld(1, 'standard'))).toBe(3);
-    expect(incomePerDay(newWorld(1, 'pressure'))).toBe(2);
+    expect(incomePerDay(newWorld(1, 'pressure'))).toBe(3);
   });
 
   it('can attack only the enemy regions linked to held ground', () => {

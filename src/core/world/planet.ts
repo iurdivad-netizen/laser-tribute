@@ -95,6 +95,9 @@ const GOALS: Partial<Record<number, RegionGoal>> = {
   7: 'rescue', 13: 'rescue', 18: 'rescue',
 };
 
+/** Regions that do not take their map variation from their id. Corvid Station's own had one way in: a single door onto a guarded yard. */
+const MAPS: Partial<Record<number, number>> = { 18: 3 };
+
 /** The capital also needs this many regions held, the landing zone included: two gates alone are three fights away. */
 export const CAPITAL_REGIONS = 8;
 
@@ -112,7 +115,7 @@ export const REGIONS: readonly Region[] = ROWS.map(([name, x, y, kind, type], id
     links: EDGES.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])).sort((a, b) => a - b),
     kind,
     type: fights ? type : 0,
-    variation: fights ? (id * 2) % 5 : 0,
+    variation: MAPS[id] ?? (fights ? (id * 2) % 5 : 0),
     garrison,
     maxGarrison: fights ? garrison + GROWTH_ROOM : 0,
     reward: REWARDS[id],

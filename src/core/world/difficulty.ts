@@ -28,7 +28,7 @@ export const DIFFICULTIES: Record<DifficultyId, Difficulty> = {
   },
   pressure: {
     name: 'PRESSURE', blurb: 'They fight back. Regions can fall.',
-    growthEvery: 6, growthCap: 5, counterEvery: 15, income: 2,
+    growthEvery: 9, growthCap: 4, counterEvery: 15, income: 3,
   },
 };
 

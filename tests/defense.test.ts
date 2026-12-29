@@ -3,6 +3,7 @@ import { generateMission } from '../src/core/gen';
 import { runEnemyTurn } from '../src/core/ai';
 import { applyCommand } from '../src/core/apply';
 import { createMission } from '../src/core/missions';
+import { HOLD_TURNS } from '../src/core/objectives';
 import type { GameState } from '../src/core/types';
 import { REGIONS, START_REGION, missionDifficulty } from '../src/core/world/planet';
 import { advance, defenseFor, leaveToGarrison, newWorld, resolve, wait, type Holder, type World } from '../src/core/world/world';
@@ -52,7 +53,7 @@ describe('a counterattack the squad can answer', () => {
     const near = () => Math.min(...s.units.filter((u) => u.side === 'enemy').map((e) =>
       Math.min(...s.units.filter((u) => u.side === 'player').map((p) => Math.abs(p.pos.x - e.pos.x) + Math.abs(p.pos.y - e.pos.y)))));
     const before = near();
-    for (let turn = 0; turn < 6 && s.status === 'playing'; turn++) {
+    for (let turn = 0; turn < HOLD_TURNS && s.status === 'playing'; turn++) {
       const ended = applyCommand(s, { type: 'EndTurn' });
       if (!ended.ok) break;
       s = runEnemyTurn(ended.state).state;

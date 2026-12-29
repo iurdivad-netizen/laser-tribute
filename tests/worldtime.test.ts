@@ -25,10 +25,10 @@ describe('advance: garrison growth', () => {
     expect(garrisons(advance(w, 120))).toEqual(plus(3));
   });
 
-  it('grows by one every 6 days on PRESSURE, up to +5', () => {
+  it('grows by one every 9 days on PRESSURE, up to +4', () => {
     const w = newWorld(1, 'pressure');
-    expect(garrisons(advance(w, 6))).toEqual(plus(1));
-    expect(garrisons(advance(w, 120))).toEqual(plus(5));
+    expect(garrisons(advance(w, 9))).toEqual(plus(1));
+    expect(garrisons(advance(w, 120))).toEqual(plus(4));
   });
 
   it('counts days across calls, not per call', () => {
