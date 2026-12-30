@@ -7,6 +7,7 @@ import { createUiState, type UiState } from '../src/input/uiState';
 import { Effects } from '../src/render/effects';
 import { RANGE_COLORS, blastTiles, shotTiles, throwTiles } from '../src/render/ranges';
 import { drawGame } from '../src/render/renderer';
+import { onText, type TextRun } from '../src/ui/text';
 
 class FakeCanvas implements CanvasLike {
   constructor(public width: number, public height: number) {}
@@ -216,5 +217,45 @@ describe('review fixes', () => {
     ui.hover = at;
     drawGame(ctx, state, ui, new Effects(), 0, new Atlas((w, h) => new FakeCanvas(w, h)));
     expect(order.lastIndexOf(RANGE_COLORS.foe)).toBeGreaterThan(order.indexOf('rgba(255,255,255,0.5)'));
+  });
+});
+
+describe('the AP cost over the tile to move to', () => {
+  const costs = (state: GameState, ui: UiState) => {
+    const runs: TextRun[] = [];
+    const stop = onText((r) => { if (/^\d+ AP$/.test(r.text) && ['#ffffff', '#ff6b6b'].includes(r.colour)) runs.push(r); });
+    draw(state, ui);
+    stop();
+    return runs;
+  };
+
+  it('prints the cost above the tile, red when the soldier cannot pay it', () => {
+    const { state, p } = setup();
+    const ui = createUiState(p.id);
+    const [x, y] = [state.width >> 1, state.height >> 1]; // in the middle of the view
+    ui.hover = { x, y };
+    ui.previewCost = p.ap;
+    expect(costs(state, ui)).toMatchObject([{ text: `${p.ap} AP`, x: x * 16 + 8, y: y * 16 - 9, colour: '#ffffff' }]);
+    ui.previewCost = p.ap + 1;
+    expect(costs(state, ui)).toMatchObject([{ text: `${p.ap + 1} AP`, colour: '#ff6b6b' }]);
+  });
+
+  it('stays inside the map in the corners', () => {
+    const { state, p } = setup();
+    const ui = createUiState(p.id);
+    ui.previewCost = 88;
+    for (const hover of [{ x: 0, y: 0 }, { x: state.width - 1, y: 0 }]) {
+      ui.hover = hover;
+      const [r] = costs(state, ui);
+      expect(r.x - r.width / 2).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.width / 2).toBeLessThanOrEqual(state.width * 16);
+    }
+  });
+
+  it('prints nothing without a path', () => {
+    const { state, p } = setup();
+    const ui = createUiState(p.id);
+    ui.hover = { x: 10, y: 10 };
+    expect(costs(state, ui)).toEqual([]);
   });
 });

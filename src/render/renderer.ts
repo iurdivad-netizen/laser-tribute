@@ -17,7 +17,8 @@ import type { GameState, Pos, Unit } from '../core/types';
 import { visibleGrid } from '../core/vision';
 import { chebyshev, distance } from '../core/geometry';
 import type { UiState } from '../input/uiState';
-import type { Layout } from '../ui/layout';
+import { clearArea, type Layout } from '../ui/layout';
+import { textWidth } from '../ui/font';
 import { drawText } from '../ui/text';
 import { type Camera, createCamera, originOf } from './camera';
 import type { Effects } from './effects';
@@ -395,6 +396,19 @@ export function drawGame(
   if (ui.hover) {
     ctx.strokeStyle = 'rgba(255,255,255,0.5)';
     ctx.strokeRect(ui.hover.x * T + 0.5, ui.hover.y * T + 0.5, T - 1, T - 1);
+  }
+
+  if (selected && ui.hover && ui.previewCost !== null) {
+    // what the move costs, over its last tile and never past the edge of the view: red when the soldier has too few AP
+    const label = `${ui.previewCost} AP`;
+    const half = textWidth(label) / 2;
+    const px = origin.tile / T;
+    const view = clearArea(layout);
+    const left = (view.x - origin.x) / px;
+    const lx = Math.round(Math.min(left + view.w / px - half - 2, Math.max(left + half + 1, ui.hover.x * T + T / 2)));
+    const ly = Math.ceil(Math.max((view.y - origin.y) / px + 1, ui.hover.y * T - 9));
+    drawText(ctx, label, lx + 1, ly + 1, '#000000', 'center');
+    drawText(ctx, label, lx, ly, ui.previewCost > selected.ap ? '#ff6b6b' : '#ffffff', 'center');
   }
 
   if (selected && aiming && ui.mode !== 'throw') {
