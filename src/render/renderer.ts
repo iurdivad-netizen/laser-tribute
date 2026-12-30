@@ -15,14 +15,14 @@ import { isSquad } from '../core/factions';
 import { EXIT_RADIUS } from '../core/objectives';
 import type { GameState, Pos, Unit } from '../core/types';
 import { visibleGrid } from '../core/vision';
-import { chebyshev, distance } from '../core/geometry';
+import { chebyshev, distance, posEq } from '../core/geometry';
 import type { UiState } from '../input/uiState';
 import { clearArea, type Layout } from '../ui/layout';
 import { textWidth } from '../ui/font';
 import { drawText } from '../ui/text';
 import { type Camera, createCamera, originOf } from './camera';
 import type { Effects } from './effects';
-import { DEFAULT_LAYOUT, type PanelExtras, drawPanel } from './panel';
+import { DEFAULT_LAYOUT, type PanelExtras, actionCost, drawPanel } from './panel';
 import { drawCard } from './card';
 import { drawLight, shadeFloor, shadeProp } from './lighting';
 import { sceneryOf } from './scenery';
@@ -398,18 +398,20 @@ export function drawGame(
     ctx.strokeRect(ui.hover.x * T + 0.5, ui.hover.y * T + 0.5, T - 1, T - 1);
   }
 
-  if (selected && ui.hover && ui.previewCost !== null) {
-    // what the move costs, over its last tile and never past the edge of the view: red when the soldier has too few AP
-    const label = `${ui.previewCost} AP`;
+  /** What an action costs, at its tile and never past the edge of the view: red when the soldier has too few AP. */
+  const drawCost = (cost: number, at: Pos, dy: number): void => {
+    const label = `${cost} AP`;
     const half = textWidth(label) / 2;
     const px = origin.tile / T;
     const view = clearArea(layout);
     const left = (view.x - origin.x) / px;
-    const lx = Math.round(Math.min(left + view.w / px - half - 2, Math.max(left + half + 1, ui.hover.x * T + T / 2)));
-    const ly = Math.ceil(Math.max((view.y - origin.y) / px + 1, ui.hover.y * T - 9));
+    const top = (view.y - origin.y) / px;
+    const lx = Math.round(Math.min(left + view.w / px - half - 2, Math.max(left + half + 1, at.x * T + T / 2)));
+    const ly = Math.ceil(Math.min(top + view.h / px - 10, Math.max(top + 1, at.y * T + dy)));
     drawText(ctx, label, lx + 1, ly + 1, '#000000', 'center');
-    drawText(ctx, label, lx, ly, ui.previewCost > selected.ap ? '#ff6b6b' : '#ffffff', 'center');
-  }
+    drawText(ctx, label, lx, ly, cost > selected!.ap ? '#ff6b6b' : '#ffffff', 'center');
+  };
+  if (selected && ui.hover && ui.previewCost !== null) drawCost(ui.previewCost, ui.hover, -9);
 
   if (selected && aiming && ui.mode !== 'throw') {
     // the chance each visible enemy in reach would be hit by the next shot, over the enemy: green when likely, red when not
@@ -420,6 +422,8 @@ export function drawGame(
       const ly = Math.max(0, foe.pos.y * T - 9);
       drawText(ctx, label, lx + 1, ly + 1, '#000000', 'center');
       drawText(ctx, label, lx, ly, colour, 'center');
+      // under the target: the hit chance is over it
+      if (ui.hover && posEq(foe.pos, ui.hover)) drawCost(actionCost(selected, ui.mode as 'snap' | 'aimed')!, foe.pos, T + 2);
     }
   }
 
@@ -430,6 +434,7 @@ export function drawGame(
       const inset = v.friend ? 2 : 0; // friends get an inner box, so the selection outline cannot hide it
       ctx.strokeRect(v.unit.pos.x * T + 0.5 + inset, v.unit.pos.y * T + 0.5 + inset, T - 1 - 2 * inset, T - 1 - 2 * inset);
     }
+    drawCost(THROWABLES[selected.throwable].apCost, blastAt, -9);
   }
 
   effects.draw(ctx, now, art);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Atlas, type CanvasLike } from '../src/art/atlas';
 import { HEAD_RISE } from '../src/art/figure';
+import { THROWABLES, WEAPONS } from '../src/core/config';
 import { createMission, MISSIONS } from '../src/core/missions';
 import type { GameState } from '../src/core/types';
 import { createUiState, type UiState } from '../src/input/uiState';
@@ -250,6 +251,28 @@ describe('the AP cost over the tile to move to', () => {
       expect(r.x - r.width / 2).toBeGreaterThanOrEqual(0);
       expect(r.x + r.width / 2).toBeLessThanOrEqual(state.width * 16);
     }
+  });
+
+  it('prints the cost of a shot under the enemy aimed at, and of a throw over its tile', () => {
+    const { state, p } = setup();
+    const foe = state.units.find((u) => u.side === 'enemy')!;
+    const t = shotTiles(state, p).find((q) => !state.units.some((u) => u.pos.x === q.x && u.pos.y === q.y))!;
+    foe.pos = { ...t };
+    const ui = createUiState(p.id);
+    for (const [mode, cost] of [['snap', WEAPONS[p.weapon].snapAp], ['aimed', WEAPONS[p.weapon].aimedAp]] as const) {
+      ui.mode = mode;
+      ui.hover = null;
+      expect(costs(state, ui)).toEqual([]);
+      ui.hover = { ...t };
+      p.ap = cost;
+      expect(costs(state, ui)).toMatchObject([{ text: `${cost} AP`, colour: '#ffffff' }]);
+      p.ap = cost - 1;
+      expect(costs(state, ui)).toMatchObject([{ text: `${cost} AP`, colour: '#ff6b6b' }]);
+    }
+    ui.mode = 'throw';
+    ui.hover = { ...throwTiles(state, p)[0] };
+    p.ap = 60;
+    expect(costs(state, ui)).toMatchObject([{ text: `${THROWABLES[p.throwable].apCost} AP`, colour: '#ffffff' }]);
   });
 
   it('prints nothing without a path', () => {
