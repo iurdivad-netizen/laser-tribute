@@ -5,11 +5,13 @@ import { type Holder, type World } from '../src/core/world/world';
 import type { GameState } from '../src/core/types';
 import { DIFFICULTY_SCREEN } from '../src/screens/difficulty';
 import { PLANET, STORY_EQUIPMENT_BACK } from '../src/screens/planet';
+import { RESULT } from '../src/screens/result';
 import { SQUAD } from '../src/screens/squad';
 import { TITLE } from '../src/screens/title';
 import { CAMPAIGN_SAVE_KEY, LAST_KEY, LastMode, SAVE_KEY, SaveStore, type SaveStorage } from '../src/save';
 import { STORY_SAVE_KEY, StoryStore } from '../src/storysave';
 import { CAMPAIGN_LENGTH } from '../src/core/gen';
+import { onText, type TextRun } from '../src/ui/text';
 import { corridorRows, makeState } from './helpers';
 
 const mid = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
@@ -240,6 +242,53 @@ describe('fighting', () => {
     expect(app.screen).toBe('end');
     expect(app.story?.status).toBe('lost');
     expect(storage.data.has(STORY_SAVE_KEY)).toBe(false);
+  });
+});
+
+describe('the hint on the result card', () => {
+  const HINT = 'Rest and rebuild, then attack again';
+  const ctx = new Proxy({}, { get: () => () => ({ width: 0 }), set: () => true }) as unknown as CanvasRenderingContext2D;
+  const hint = (app: App) => {
+    const found: TextRun[] = [];
+    const stop = onText((r) => { if (r.text === HINT) found.push(r); });
+    app.draw(ctx, 0);
+    stop();
+    expect(app.screen).toBe('result');
+    return found;
+  };
+
+  it('advises rebuilding after a lost attack, inside the card', () => {
+    const { app, newStory, attack, finishMission } = setup();
+    newStory();
+    attack(1);
+    finishMission('lost');
+    const [run] = hint(app);
+    expect(run.x + run.width).toBeLessThanOrEqual(RESULT.card.x + RESULT.card.w - 8);
+  });
+
+  it('stays away after a win, a lost defence and the end of the story', () => {
+    const won = setup();
+    won.newStory();
+    won.attack(1);
+    won.finishMission('won');
+    expect(hint(won.app)).toEqual([]);
+
+    const defence = setup();
+    defence.newStory();
+    defence.app.story = { ...hold(defence.app.story!, [1]), assault: { region: 1, day: 1 } };
+    defence.click(mid(PLANET.defend));
+    defence.click(mid(SQUAD.start));
+    defence.finishMission('lost');
+    expect(defence.app.story?.status).toBe('active');
+    expect(hint(defence.app)).toEqual([]);
+
+    const over = setup();
+    over.newStory();
+    over.app.story = hold(hold(over.app.story!, [START_REGION], 'enemy'), [5], 'allied');
+    over.attack(1);
+    over.finishMission('lost');
+    expect(over.app.story?.status).toBe('lost');
+    expect(hint(over.app)).toEqual([]);
   });
 });
 

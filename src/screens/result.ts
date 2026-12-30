@@ -25,6 +25,8 @@ export interface ResultView {
   gear?: string[];
   /** The soldiers who went; with them a won mission shows the squad debrief instead of the card. */
   squad?: DebriefSoldier[];
+  /** A lost story attack, with the story still going: the card advises rebuilding before the next one. */
+  lostAttack?: boolean;
 }
 
 export interface DebriefSoldier {
@@ -101,6 +103,7 @@ export function drawResult(ctx: CanvasRenderingContext2D, v: ResultView, art: Ar
   if (v.nextBudget !== undefined) {
     drawText(ctx, v.nextBudget === null ? 'The campaign is over' : `Next mission budget: ${v.nextBudget}`, x, c.y + 116, UI.accent);
   }
+  if (v.lostAttack) drawText(ctx, 'Rest and rebuild, then attack again', x, c.y + 116, UI.accent);
   if (v.loot) drawText(ctx, clipText(`Loot: ${v.loot}`, room), x, c.y + 128, UI.accent);
   const promoTop = v.loot ? c.y + 140 : c.y + 128;
   promotionLines(v.promoted).forEach((line, i) => {
