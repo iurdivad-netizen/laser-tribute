@@ -1702,6 +1702,7 @@ export class App {
         loot: this.loot,
         gear: this.gear,
         squad: debriefSoldiers(c.state.units, this.promoted),
+        lostAttack: !this.result!.won && this.story?.status === 'active' && !!this.pendingSpec && !this.pendingSpec.defense,
       }, this.titleArt));
     }
   }
